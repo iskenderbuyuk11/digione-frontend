@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="az">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>İdarəetmə — Digione.az</title>
+    <link rel="icon" href="/assets/icons/favicon.svg?v=digione-gold-mark" />
+    <link rel="stylesheet" href="/admin/assets/admin.css?v=demo-checkout-1" />
+    <script src="/admin/assets/admin.js?v=demo-checkout-1" type="module"></script>
+  </head>
+  <body>
+    <div class="a-layout" data-layout>
+      <aside class="a-sidebar" aria-label="İdarəetmə menyusu">
+        <a class="a-brand" href="/admin"
+          ><img
+            src="/assets/brands/digione-logo.png"
+            width="40"
+            height="40"
+            alt=""
+          /><span
+            >digione<span>.az</span><small>İDARƏETMƏ MƏRKƏZİ</small></span
+          ></a
+        >
+        <nav data-navigation></nav>
+        <div class="a-sidebar-bottom">
+          <a href="/" target="_blank" rel="noopener">Müştəri saytını aç</a
+          ><button type="button" data-command="logout">Çıxış</button>
+        </div>
+      </aside>
+      <button
+        class="a-sidebar-scrim"
+        type="button"
+        data-command="sidebar"
+        aria-label="Menyunu bağla"
+      ></button>
+      <div class="a-workspace">
+        <header class="a-topbar">
+          <button
+            class="a-icon-button"
+            type="button"
+            data-command="sidebar"
+            aria-label="Menyunu aç və ya bağla"
+            title="Menyu"
+          >
+            <svg><use href="/assets/icons/lucide.svg#grid-2x2"></use></svg>
+          </button>
+          <div class="a-global-search">
+            <svg><use href="/assets/icons/lucide.svg#search"></use></svg
+            ><input
+              type="search"
+              placeholder="Məhsul, xəbər və ya bölmə axtar…"
+              aria-label="Paneldə axtar"
+              maxlength="160"
+              data-global-search
+            /><span>/</span>
+            <div class="a-search-results" data-search-results hidden></div>
+          </div>
+          <div class="a-top-actions">
+            <a class="a-site-link" href="/" target="_blank" rel="noopener"
+              >Sayta bax</a
+            ><button
+              class="a-icon-button"
+              type="button"
+              data-command="theme"
+              aria-label="Görünüş rejimini dəyiş"
+              title="Görünüş"
+            >
+              <svg><use href="/assets/icons/lucide.svg#sun"></use></svg></button
+            ><button
+              class="a-icon-button a-notification-button"
+              type="button"
+              data-command="notifications"
+              aria-label="Bildirişlər"
+              title="Bildirişlər"
+            >
+              <svg><use href="/assets/icons/lucide.svg#mail"></use></svg
+              ><span data-unread hidden></span></button
+            ><button
+              class="a-profile"
+              type="button"
+              data-command="profile"
+              aria-expanded="false"
+            >
+              <span class="a-avatar" data-avatar>A</span
+              ><span data-profile-name></span
+              ><svg>
+                <use href="/assets/icons/lucide.svg#chevron-down"></use>
+              </svg>
+            </button>
+            <div class="a-profile-menu" data-profile-menu hidden>
+              <button type="button" data-command="own-profile">Profilim</button
+              ><button type="button" data-command="password">
+                Şifrəni dəyiş</button
+              ><button type="button" data-command="mfa">
+                İki mərhələli təsdiq</button
+              ><button type="button" data-command="logout">Çıxış</button>
+            </div>
+          </div>
+        </header>
+        <main class="a-main" id="a-main" tabindex="-1" data-main>
+          <div class="a-skeleton"></div>
+          <div class="a-skeleton a-skeleton--large"></div>
+        </main>
+        <footer class="a-page-footer">
+          Digione.az idarəetmə mərkəzi
+          <span>PostgreSQL · Canlı məlumatlar</span>
+        </footer>
+      </div>
+    </div>
+    <div
+      class="a-toast"
+      role="status"
+      aria-live="polite"
+      data-toast
+      hidden
+    ></div>
+    <dialog class="a-dialog" aria-labelledby="a-dialog-title" data-dialog>
+      <header>
+        <h2 id="a-dialog-title"></h2>
+        <button
+          type="button"
+          class="a-icon-button"
+          data-dialog-close
+          aria-label="Pəncərəni bağla"
+        >
+          <svg><use href="/assets/icons/lucide.svg#x"></use></svg>
+        </button>
+      </header>
+      <div data-dialog-body></div>
+      <footer data-dialog-footer></footer>
+    </dialog>
+  </body>
+</html>

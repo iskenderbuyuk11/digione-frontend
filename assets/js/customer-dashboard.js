@@ -1,0 +1,607 @@
+(() => {
+  "use strict";
+  const pagePath =
+    location.pathname === "/profil" ? "/profile" : location.pathname;
+  if (!["/balance", "/profile"].includes(pagePath)) return;
+  const root = document.querySelector("[data-account]"),
+    api = window.DigioneApi;
+  if (!root) return;
+  const esc = (v) =>
+    String(v ?? "").replace(
+      /[&<>"']/g,
+      (c) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[c],
+    );
+  const icon = (n) =>
+    `<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg?v=cabinet#${n}"></use></svg>`;
+  const money = (v) =>
+    (Number(v || 0) / 100).toFixed(2).replace(".", ",") + " ₼";
+  const date = (v) =>
+    new Date(v).toLocaleString("az-AZ", {
+      dateStyle: "short",
+      timeStyle: "short",
+      timeZone: "Asia/Baku",
+    });
+  const labels = {
+    pending: "Gözləyir",
+    payment_confirmed: "Ödəniş təsdiqlənib",
+    preparing: "Hazırlanır",
+    completed: "Tamamlanıb",
+    cancelled: "Ləğv edilib",
+    refunded: "Geri qaytarılıb",
+    paid: "Ödənilib",
+    unpaid: "Ödənilməyib",
+    failed: "Uğursuz",
+  };
+  const methods = {
+    manual: "Bank köçürməsi",
+    configured: "Ödəniş provayderi",
+    manual_refund: "Geriödəmə",
+  };
+  const types = {
+    order: ["Sifariş", "package-check"],
+    payment: ["Ödəniş", "wallet-cards"],
+    campaign: ["Kampaniya", "gift"],
+    system: ["Sistem", "layers-2"],
+  };
+  const tabs = [
+    ["profile", "Profilim", "user-round-plus"],
+    ["orders", "Sifarişlərim", "package-check"],
+    ["payments", "Ödənişlərim", "wallet-cards"],
+    ["notifications", "Bildirişlər", "mail"],
+  ];
+  const state = {
+    tab: new URLSearchParams(location.search).get("tab") || "profile",
+    pages: { orders: 1, payments: 1, notifications: 1 },
+    filters: {},
+    walletMode: "real",
+    historyMode: "real",
+    amount: "20",
+    method: "card",
+    unread: 0,
+  };
+  let summary,
+    demo = { balance: 0, entries: [] },
+    token = 0;
+  const dialog = document.createElement("dialog");
+  dialog.className = "cd-dialog";
+  dialog.setAttribute("aria-label", "Sifariş detalları");
+  document.body.append(dialog);
+  let detailToken = 0;
+  dialog.addEventListener("click", (e) => {
+    if (e.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    if (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    )
+      dialog.close();
+  });
+  dialog.addEventListener("close", () => {
+    detailToken++;
+    dialog.innerHTML = "";
+  });
+  const button = (text, attrs = "", kind = "") =>
+    `<button type="button" class="cd-button ${kind}" ${attrs}>${text}</button>`;
+  const badge = (s) =>
+    `<span class="cd-badge" data-state="${esc(s)}">${esc(labels[s] || s)}</span>`;
+  const empty = (title, text, glyph = "layers-2") =>
+    `<div class="cd-empty"><span>${icon(glyph)}</span><h3>${title}</h3><p>${text}</p></div>`;
+  const field = (name, label, value = "", type = "text", extra = "") =>
+    `<label class="cd-field">${label}<span class="cd-input-wrap"><input name="${name}" type="${type}" value="${esc(value)}" ${extra}>${type === "password" ? `<button type="button" data-cd-eye aria-label="Şifrəni göstər">${icon("eye")}</button>` : ""}</span><small data-cd-field-error="${name}" hidden></small></label>`;
+  function notice(title, message = "") {
+    window.DigioneNotify?.show({ title, message, icon: "circle-check" });
+  }
+  function error(node, e) {
+    const status = node.querySelector("[data-form-status]") || node;
+    status.textContent = e.message || String(e);
+    status.classList.add("is-error");
+    status.hidden = false;
+    if (e.fields)
+      for (const [key, text] of Object.entries(e.fields)) {
+        const item = node.querySelector(`[data-cd-field-error="${key}"]`);
+        if (item) {
+          item.textContent = text;
+          item.hidden = false;
+        }
+      }
+  }
+  function secureRedirect() {
+    location.replace(
+      "/login?next=" + encodeURIComponent(location.pathname + location.search),
+    );
+  }
+  async function reloadSummary() {
+    summary = await api.request("customer/summary");
+    state.unread =
+      summary.unreadNotifications ??
+      summary.notifications.filter((n) => !n.read_at).length;
+  }
+  async function updateIdentity() {
+    await api.refreshSession();
+    document.dispatchEvent(new Event("digione:auth-change"));
+  }
+  async function logout() {
+    await api.request("auth/customer/logout", { method: "POST" });
+    await api.refreshSession();
+    location.assign("/");
+  }
+  function getDemo() {
+    try {
+      const d = JSON.parse(
+        sessionStorage.getItem("digione-wallet-demo:" + summary.customer.id) ||
+          "null",
+      );
+      if (
+        d &&
+        Number.isSafeInteger(d.balance) &&
+        d.balance >= 0 &&
+        Array.isArray(d.entries)
+      )
+        demo = { balance: d.balance, entries: d.entries.slice(0, 50) };
+    } catch {}
+  }
+  function saveDemo() {
+    try {
+      sessionStorage.setItem(
+        "digione-wallet-demo:" + summary.customer.id,
+        JSON.stringify(demo),
+      );
+    } catch {}
+  }
+  function wallet() {
+    document.title = "Balans — Digione.az";
+    const simulated = state.walletMode === "demo",
+      amount = simulated ? demo.balance : summary.walletBalanceCents;
+    root.innerHTML = `<div class="cd-page-heading"><div><span class="cd-eyebrow">PULQABI</span><h1>Balansınızı idarə edin</h1><p>Vəsaitiniz, bonuslarınız və əməliyyatlarınız bir yerdə.</p></div><a class="cd-button cd-button--soft" href="/profile">${icon("user-round-plus")}Şəxsi kabinet</a></div><div class="cd-wallet-layout"><section class="cd-wallet-card ${simulated ? "is-demo" : ""}"><div class="cd-wallet-top"><span>${icon("wallet-cards")}${simulated ? "Demo pulqabı" : "Hesab balansı"}</span><div class="cd-wallet-switch">${button("Real", 'data-wallet-mode="real" aria-pressed="' + !simulated + '"')}${button("Demo", 'data-wallet-mode="demo" aria-pressed="' + simulated + '"')}</div></div><span class="cd-wallet-label">${simulated ? "Test vəsaiti · real pul deyil" : "İstifadə edilə bilən balans"}</span><strong class="cd-wallet-amount" data-wallet-amount>${money(amount)}</strong><div class="cd-wallet-bottom"><div><small>HESAB SAHİBİ</small><b>${esc(summary.customer.name)}</b></div><a class="cd-wallet-bonus" id="bonus" href="/bonuses">${icon("gift")}<b>${summary.balance}</b> bonus xalı</a></div><div class="cd-wallet-orbit" aria-hidden="true"></div></section><section class="cd-card cd-topup"><div class="cd-card-heading"><h2>Balansı artır</h2><span class="cd-demo-tag">DEMO REJİMİ</span></div><p class="cd-demo-note">Bu, sınaq əməliyyatıdır. Pul çəkilmir və real hesab balansı dəyişmir.</p><form data-demo-form novalidate><label class="cd-label" for="cd-topup">Məbləği seçin</label><div class="cd-amounts">${[5, 10, 20, 50, 100].map((n) => button(n + " ₼", `data-amount="${n}" aria-pressed="${state.amount === String(n)}"`, "cd-button--soft")).join("")}</div><label class="cd-field">Digər məbləğ (₼)<input id="cd-topup" name="amount" inputmode="decimal" value="${esc(state.amount)}" maxlength="9" placeholder="Məbləği daxil edin"></label><span class="cd-label">Test ödəniş üsulu</span><div class="cd-methods">${[
+      ["card", "Bank kartı", "wallet-cards"],
+      ["wallet", "Elektron pulqabı", "layers-2"],
+    ]
+      .map(
+        ([id, label, glyph]) =>
+          `<label><input type="radio" name="method" value="${id}" ${state.method === id ? "checked" : ""}>${icon(glyph)}<span>${label}<small>Demo</small></span></label>`,
+      )
+      .join(
+        "",
+      )}</div><p class="cd-form-status" data-form-status hidden role="alert"></p><button class="cd-button cd-button--primary cd-full" type="submit">${icon("plus")}Balansı artır <span class="cd-button-demo">DEMO</span></button><small class="cd-help">1–10 000 ₼ · Kart məlumatları tələb olunmur.</small></form></section></div><section class="cd-card cd-wallet-history"><div class="cd-card-heading"><div><span class="cd-eyebrow">ƏMƏLİYYATLAR</span><h2>Son balans əməliyyatları</h2></div><div class="cd-segment">${button("Real tarixçə", `data-history-mode="real" aria-pressed="${state.historyMode === "real"}"`)}${button("Demo tarixçə", `data-history-mode="demo" aria-pressed="${state.historyMode === "demo"}"`)}</div></div>${walletHistory()}</section>`;
+    root.querySelector("[data-demo-form]").onsubmit = async (e) => {
+      e.preventDefault();
+      const form = e.currentTarget,
+        v = form.elements.amount.value.trim().replace(",", "."),
+        cents = Math.round(Number(v) * 100);
+      state.amount = form.elements.amount.value;
+      state.method = form.elements.method.value;
+      if (
+        !/^\d{1,5}(\.\d{1,2})?$/.test(v) ||
+        !Number.isSafeInteger(cents) ||
+        cents < 100 ||
+        cents > 1000000
+      ) {
+        error(
+          form,
+          new Error("1–10 000 ₼ aralığında düzgün məbləğ daxil edin."),
+        );
+        return;
+      }
+      const b = form.querySelector("[type=submit]");
+      b.disabled = true;
+      b.setAttribute("aria-busy", "true");
+      await new Promise((r) => setTimeout(r, 300));
+      demo.balance += cents;
+      demo.entries.unshift({
+        id: crypto.randomUUID(),
+        amount: cents,
+        method: state.method,
+        date: new Date().toISOString(),
+      });
+      demo.entries = demo.entries.slice(0, 50);
+      saveDemo();
+      state.walletMode = "demo";
+      state.historyMode = "demo";
+      wallet();
+      notice(
+        "Demo balans yeniləndi",
+        money(cents) +
+          " test pulqabınıza əlavə edildi. Real balans dəyişməyib.",
+      );
+    };
+  }
+  function walletHistory() {
+    const simulation = state.historyMode === "demo",
+      rows = simulation ? demo.entries : summary.walletLedger;
+    if (!rows.length)
+      return empty(
+        simulation
+          ? "Demo tarixçəniz hələ boşdur"
+          : "Hələ balans əməliyyatı yoxdur",
+        simulation
+          ? "Yuxarıdan sınaq məbləği əlavə edib sistemi yoxlayın."
+          : "Real əməliyyatlarınız bu bölmədə görünəcək.",
+        "wallet-cards",
+      );
+    return `<div class="cd-table-wrap"><table><thead><tr><th>Əməliyyat</th><th>Tarix</th><th>Məbləğ</th><th>Status</th></tr></thead><tbody>${rows
+      .slice(0, 10)
+      .map(
+        (r) =>
+          `<tr><td><strong>${simulation ? "Demo balans artırma" : esc(r.reason)}</strong><small>${simulation ? "Test · " + (r.method === "card" ? "Bank kartı" : "Elektron pulqabı") : "Hesab əməliyyatı"}</small></td><td>${date(r.date || r.created_at)}</td><td class="cd-positive">${(r.amount || r.amount_cents) > 0 ? "+" : ""}${money(r.amount || r.amount_cents)}</td><td>${simulation ? '<span class="cd-demo-tag">DEMO</span>' : badge("completed")}</td></tr>`,
+      )
+      .join("")}</tbody></table></div>`;
+  }
+  function shell() {
+    document.title = "Şəxsi kabinet — Digione.az";
+    if (!tabs.some((t) => t[0] === state.tab)) state.tab = "profile";
+    root.innerHTML = `<div class="cd-page-heading"><div><span class="cd-eyebrow">ŞƏXSİ KABİNET</span><h1>Salam, ${esc(summary.customer.name.split(/\s+/)[0])}.</h1><p>Hesabınızı bir yerdən idarə edin.</p></div><a href="/balance" class="cd-button cd-button--soft">${icon("wallet-cards")}Balansım · ${money(summary.walletBalanceCents)}</a></div><div class="cd-cabinet"><aside class="cd-sidebar"><div class="cd-sidebar-user">${window.DigioneAuth.avatarMarkup(summary.customer)}<div><strong>${esc(summary.customer.name)}</strong><small>${esc(summary.customer.email)}</small></div></div><nav aria-label="Şəxsi kabinet bölmələri">${tabs.map(([id, label, glyph]) => `<a href="/profile${id === "profile" ? "" : "?tab=" + id}" data-cd-tab="${id}" ${state.tab === id ? 'aria-current="page"' : ""}>${icon(glyph)}<span>${label}</span>${id === "notifications" ? `<b data-sidebar-unread ${state.unread ? "" : "hidden"}>${state.unread}</b>` : ""}</a>`).join("")}<button type="button" class="cd-logout" data-cd-logout>${icon("log-out")}Hesabdan çıxış</button></nav><div class="cd-sidebar-footer">${icon("shield-check")}Təhlükəsiz şəxsi hesab</div></aside><div class="cd-content" data-cd-content></div></div>`;
+    renderTab();
+  }
+  function renderTab() {
+    if (!tabs.some((t) => t[0] === state.tab)) state.tab = "profile";
+    token++;
+    const content = root.querySelector("[data-cd-content]");
+    root.querySelectorAll("[data-cd-tab]").forEach((n) => {
+      if (n.dataset.cdTab === state.tab) n.setAttribute("aria-current", "page");
+      else n.removeAttribute("aria-current");
+    });
+    if (state.tab === "profile") {
+      profile(content);
+      return;
+    }
+    listing(content, state.tab);
+  }
+  function profile(content) {
+    const c = summary.customer;
+    content.innerHTML = `<div class="cd-stats"><a href="/balance" class="cd-stat"><span>${icon("wallet-cards")}Cari balans</span><strong>${money(summary.walletBalanceCents)}</strong><small>Pulqabınıza keçin</small></a><a class="cd-stat" href="/bonuses"><span>${icon("gift")}Bonus balansı</span><strong>${summary.balance}<small> xal</small></strong><small>Bonus hesabınıza keçin</small></a><div class="cd-stat"><span>${icon("package-check")}Sifarişlər</span><strong>${summary.stats.orderCount}</strong><small>Ümumi sifariş sayı</small></div></div><div class="cd-profile-grid"><section class="cd-card"><div class="cd-card-heading"><h2>Şəxsi məlumatlar</h2>${icon("user-round-plus")}</div><div class="cd-photo">${window.DigioneAuth.avatarMarkup(c)}<div>${button(icon("camera") + "Şəkli dəyiş", "data-cd-photo", "cd-button--soft")}<input type="file" accept="image/png,image/jpeg,image/webp,image/avif" data-cd-photo-input hidden><small>PNG, JPG, WebP, AVIF · 8 MB-a qədər</small><p data-photo-status role="status"></p></div></div><form data-profile-form novalidate><div class="cd-form-grid">${field("name", "Ad və soyad", c.name, "text", 'required maxlength="120" autocomplete="name"')}${field("phone", "Telefon nömrəsi", c.phone, "tel", 'required maxlength="20" autocomplete="tel" placeholder="+994501234567"')}</div>${field("email", "E-poçt ünvanı", c.email, "email", 'required maxlength="254" autocomplete="email"')}<div data-email-password hidden>${field("currentPassword", "E-poçtu dəyişmək üçün cari şifrə", "", "password", 'autocomplete="current-password" maxlength="128"')}</div><div class="cd-registered">${icon("clock")}Qeydiyyat tarixi <span>${date(c.created_at)}</span></div><p class="cd-form-status" data-form-status hidden role="alert"></p><button type="submit" class="cd-button cd-button--primary">Dəyişiklikləri yadda saxla</button></form></section><section class="cd-card"><div class="cd-card-heading"><div><h2>Şifrəni dəyiş</h2><p>Hesabınızın təhlükəsizliyini qoruyun.</p></div>${icon("shield-check")}</div><form data-password-form novalidate>${field("currentPassword", "Cari şifrə", "", "password", 'required autocomplete="current-password" maxlength="128"')}${field("newPassword", "Yeni şifrə", "", "password", 'required minlength="14" maxlength="128" autocomplete="new-password"')}${field("confirmPassword", "Yeni şifrəni təkrarlayın", "", "password", 'required minlength="14" maxlength="128" autocomplete="new-password"')}<small class="cd-help">Ən azı 14 simvol. Dəyişiklikdən sonra digər giriş sessiyaları bağlanır.</small><p class="cd-form-status" data-form-status hidden role="alert"></p><button type="submit" class="cd-button cd-button--primary cd-full">Şifrəni yenilə</button></form></section></div>`;
+    const form = content.querySelector("[data-profile-form]");
+    form.elements.email.oninput = () => {
+      form.querySelector("[data-email-password]").hidden =
+        form.elements.email.value.trim().toLowerCase() === c.email;
+    };
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const b = form.querySelector("[type=submit]");
+      b.disabled = true;
+      form.querySelector("[data-form-status]").hidden = true;
+      try {
+        await api.request("customer/profile", {
+          method: "PATCH",
+          body: Object.fromEntries(new FormData(form)),
+        });
+        await reloadSummary();
+        await updateIdentity();
+        shell();
+        notice("Profil məlumatları yadda saxlanıldı");
+      } catch (e) {
+        error(form, e);
+      } finally {
+        b.disabled = false;
+      }
+    };
+    const pwd = content.querySelector("[data-password-form]");
+    pwd.onsubmit = async (e) => {
+      e.preventDefault();
+      const b = pwd.querySelector("[type=submit]");
+      b.disabled = true;
+      pwd.querySelector("[data-form-status]").hidden = true;
+      try {
+        const v = Object.fromEntries(new FormData(pwd));
+        if (
+          !v.currentPassword ||
+          v.newPassword.length < 14 ||
+          v.newPassword !== v.confirmPassword
+        )
+          throw new Error(
+            "Cari şifrəni və ən azı 14 simvolluq, eyni yeni şifrələri daxil edin.",
+          );
+        await api.request("customer/password", { method: "POST", body: v });
+        pwd.reset();
+        notice("Şifrəniz yeniləndi");
+      } catch (e) {
+        error(pwd, e);
+      } finally {
+        b.disabled = false;
+      }
+    };
+    const input = content.querySelector("[data-cd-photo-input]");
+    content.querySelector("[data-cd-photo]").onclick = () => input.click();
+    input.onchange = async () => {
+      const file = input.files[0];
+      if (!file) return;
+      const status = content.querySelector("[data-photo-status]"),
+        b = content.querySelector("[data-cd-photo]");
+      if (file.size > 8388608) {
+        status.textContent = "Şəkil maksimum 8 MB ola bilər.";
+        return;
+      }
+      b.disabled = true;
+      status.textContent = "Yüklənir…";
+      try {
+        const body = new FormData();
+        body.set("image", file);
+        await api.request("customer/avatar", { method: "POST", body });
+        await reloadSummary();
+        await updateIdentity();
+        shell();
+        notice("Profil şəkliniz yeniləndi");
+      } catch (e) {
+        status.textContent = e.message;
+      } finally {
+        b.disabled = false;
+      }
+    };
+  }
+  function listing(content, type) {
+    const titles = {
+      orders: ["Sifarişlərim", "Alışlarınızın gedişatını izləyin."],
+      payments: ["Ödənişlərim", "Bütün təsdiqlənmiş əməliyyatlarınız."],
+      notifications: ["Bildirişlər", "Hesabınızdakı yenilikləri izləyin."],
+    };
+    const f = state.filters[type] || {};
+    const statuses =
+      type === "orders"
+        ? [
+            "pending",
+            "payment_confirmed",
+            "preparing",
+            "completed",
+            "cancelled",
+            "refunded",
+          ]
+        : type === "payments"
+          ? ["paid", "refunded"]
+          : ["unread", "read"];
+    content.innerHTML = `<div class="cd-section-heading"><div><h2>${titles[type][0]}</h2><p>${titles[type][1]}</p></div>${type === "notifications" ? button(icon("badge-check") + "Hamısını oxunmuş et", "data-read-all", "cd-button--soft") : ""}</div><div data-payment-stats></div><form class="cd-filters" data-list-filters><div>${type === "orders" ? `<label class="cd-filter-search">Sifariş axtarışı<input type="search" name="q" value="${esc(f.q || "")}" placeholder="Sifariş nömrəsi və ya məhsul adı"></label>` : ""}<label>Status<select name="status"><option value="">Hamısı</option>${statuses.map((s) => `<option value="${s}" ${f.status === s ? "selected" : ""}>${esc(labels[s] || { unread: "Oxunmamış", read: "Oxunmuş" }[s])}</option>`).join("")}</select></label>${
+      type === "notifications"
+        ? `<label>Bildiriş növü<select name="type"><option value="">Bütün növlər</option>${Object.entries(
+            types,
+          )
+            .map(
+              ([id, [label]]) =>
+                `<option value="${id}" ${f.type === id ? "selected" : ""}>${label}</option>`,
+            )
+            .join("")}</select></label>`
+        : `<label>Başlanğıc<input type="date" name="from" value="${esc(f.from || "")}"></label><label>Son<input type="date" name="to" value="${esc(f.to || "")}"></label>`
+    }<button class="cd-button cd-button--soft" type="submit">${icon("sliders-horizontal")}Tətbiq et</button></div></form><div data-list-results><div class="cd-skeleton"></div></div>`;
+    content.querySelector("[data-list-filters]").onsubmit = (e) => {
+      e.preventDefault();
+      state.filters[type] = Object.fromEntries(new FormData(e.currentTarget));
+      state.pages[type] = 1;
+      fetchList(type);
+    };
+    content
+      .querySelector("[data-read-all]")
+      ?.addEventListener("click", async (e) => {
+        const b = e.currentTarget;
+        b.disabled = true;
+        try {
+          await api.request("customer/notifications/read", {
+            method: "PATCH",
+            body: { all: true },
+          });
+          await fetchList(type);
+          document.dispatchEvent(new Event("digione:auth-change"));
+        } catch (e) {
+          error(content.querySelector("[data-list-results]"), e);
+        } finally {
+          b.disabled = false;
+        }
+      });
+    fetchList(type);
+  }
+  async function fetchList(type) {
+    const current = ++token,
+      target = root.querySelector("[data-list-results]");
+    if (!target) return;
+    target.innerHTML = '<div class="cd-skeleton"></div>';
+    try {
+      const data = await api.request(
+        "customer/" +
+          type +
+          "?" +
+          new URLSearchParams({
+            ...state.filters[type],
+            page: state.pages[type],
+          }),
+      );
+      if (current !== token || state.tab !== type) return;
+      if (!data.items.length && state.pages[type] > 1) {
+        state.pages[type] = 1;
+        return fetchList(type);
+      }
+      if (type === "payments")
+        root.querySelector("[data-payment-stats]").innerHTML =
+          `<div class="cd-stats"><div class="cd-stat"><span>Ümumi ödəniş</span><strong>${money(data.totals.paid)}</strong></div><div class="cd-stat"><span>Geriödəmələr</span><strong>${money(data.totals.refunded)}</strong></div><div class="cd-stat"><span>Əməliyyat sayı</span><strong>${data.totals.count}</strong></div></div>`;
+      if (type === "notifications") {
+        state.unread = data.unread;
+        const b = root.querySelector("[data-sidebar-unread]");
+        b.hidden = !data.unread;
+        b.textContent = data.unread;
+        root.querySelector("[data-read-all]").disabled = !data.unread;
+      }
+      target.innerHTML = data.items.length
+        ? (type === "orders"
+            ? orderRows(data.items)
+            : type === "payments"
+              ? paymentRows(data.items)
+              : notificationRows(data.items)) +
+          `<div class="cd-pagination"><span>${data.total} nəticə</span><div>${button(icon("chevron-left"), `data-cd-page="${state.pages[type] - 1}" aria-label="Əvvəlki səhifə" ${state.pages[type] <= 1 ? "disabled" : ""}`, "cd-button--soft")}<span>${state.pages[type]}</span>${button(icon("chevron-right"), `data-cd-page="${state.pages[type] + 1}" aria-label="Növbəti səhifə" ${state.pages[type] * data.limit >= data.total ? "disabled" : ""}`, "cd-button--soft")}</div></div>`
+        : empty(
+            type === "orders"
+              ? "Hələ sifarişiniz yoxdur"
+              : type === "payments"
+                ? "Ödəniş əməliyyatı tapılmadı"
+                : "Bütün yeniliklər buraya gələcək",
+            "Filtrləri dəyişdirə və ya daha sonra yenidən yoxlaya bilərsiniz.",
+            type === "orders"
+              ? "package-check"
+              : type === "payments"
+                ? "wallet-cards"
+                : "mail",
+          );
+    } catch (e) {
+      if (current !== token) return;
+      if (e.status === 401) {
+        secureRedirect();
+        return;
+      }
+      target.innerHTML =
+        empty("Məlumatlar yüklənmədi", esc(e.message), "layers-2") +
+        button("Yenidən yoxla", "data-cd-retry", "cd-button--soft");
+    }
+  }
+  function orderRows(rows) {
+    return `<div class="cd-table-wrap cd-card"><table><thead><tr><th>Məhsul / sifariş</th><th>Tarix</th><th>Məbləğ</th><th>Status</th><th></th></tr></thead><tbody>${rows.map((o) => `<tr><td><div class="cd-product-mini"><img src="${esc(o.items[0]?.image || "/assets/brands/digione-logo-160.png")}" alt="" width="46" height="46"><div><strong>${esc(o.items[0]?.name || "Rəqəmsal məhsul")}</strong><small>DGN-${esc(o.number)}${o.items.length > 1 ? " · " + o.items.length + " məhsul" : ""}</small></div></div></td><td>${date(o.created_at)}</td><td><strong>${money(o.total_cents)}</strong></td><td>${badge(o.status)}</td><td>${button(icon("eye") + "Ətraflı bax", `data-cd-order="${esc(o.id)}"`, "cd-button--soft")}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+  function paymentRows(rows) {
+    return `<div class="cd-table-wrap cd-card"><table><thead><tr><th>Əməliyyat / tarix</th><th>Ödəniş üsulu</th><th>Məbləğ</th><th>Növ</th><th>Status</th></tr></thead><tbody>${rows.map((p) => `<tr><td><strong>${esc(p.reference)}</strong><small>${date(p.verified_at)} · DGN-${esc(p.number)}</small></td><td>${esc(methods[p.provider] || p.provider)}</td><td><strong>${money(p.amount_cents)}</strong></td><td>${p.status === "refunded" ? "Geriödəmə" : "Sifariş ödənişi"}</td><td>${badge(p.status)}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+  function notificationRows(rows) {
+    return `<div class="cd-notification-list">${rows.map((n) => `<article class="cd-inbox-card ${n.read_at ? "" : "is-unread"}"><span class="cd-inbox-icon">${icon(types[n.type]?.[1] || "mail")}</span><div><div class="cd-inbox-meta"><span>${types[n.type]?.[0] || "Sistem"}</span><small>${date(n.created_at)}</small><b>${n.read_at ? "Oxunub" : "Oxunmayıb"}</b></div><h3>${esc(n.title)}</h3><p>${esc(n.message)}</p></div><div class="cd-inbox-actions">${!n.read_at ? button(icon("badge-check"), `data-cd-read="${esc(n.id)}" aria-label="Oxunmuş kimi işarələ"`, "cd-button--soft") : ""}${button(icon("trash-2"), `data-cd-delete="${esc(n.id)}" aria-label="Bildirişi sil"`, "cd-button--soft")}</div></article>`).join("")}</div>`;
+  }
+  async function orderModal(id) {
+    const version = ++detailToken;
+    dialog.innerHTML = `<div class="cd-dialog-heading"><h2>Sifariş detalları</h2>${button(icon("x"), 'data-cd-close aria-label="Pəncərəni bağla"', "cd-button--soft")}</div><div class="cd-skeleton"></div>`;
+    if (!dialog.open) dialog.showModal();
+    try {
+      const o = await api.request("customer/orders/" + id);
+      if (version !== detailToken || !dialog.open) return;
+      dialog.innerHTML = `<div class="cd-dialog-heading"><div><span class="cd-eyebrow">SİFARİŞ</span><h2>DGN-${esc(o.number)}</h2><small>${date(o.created_at)}</small></div>${button(icon("x"), 'data-cd-close aria-label="Pəncərəni bağla"', "cd-button--soft")}</div><div class="cd-order-status">${badge(o.status)}${badge(o.payment_status)}</div><div class="cd-order-items">${o.items.map((i) => `<div><span><strong>${esc(i.name)}</strong><small>${i.quantity} ədəd · ${money(i.unit_cents)}</small>${i.game_account?.playerId ? `<small class="pg-order-account">PUBG Mobile ID: ${esc(i.game_account.playerId)} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><b>${money(i.unit_cents * i.quantity)}</b></div>`).join("")}</div><div class="cd-order-total"><span>Yekun məbləğ</span><strong>${money(o.total_cents)}</strong></div>${o.payment_status === "unpaid" ? `<div class="cd-order-instructions"><h3>Ödəniş məlumatı</h3><p>${esc(summary.paymentInstructions || "Ödəniş təlimatları üçün dəstək bölməsinə müraciət edin.")}</p></div>` : ""}${o.codes?.length ? `<h3>Məhsul kodlarınız</h3>${o.codes.map((c) => `<div class="cd-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><code>${esc(c.code)}</code></div>`).join("")}` : ""}<h3>Sifariş tarixçəsi</h3><ol class="cd-order-history">${o.history.map((h) => `<li><strong>${esc(labels[h.status] || h.status)}</strong><small>${date(h.created_at)}</small><p>${esc(h.note)}</p></li>`).join("")}</ol>`;
+    } catch (e) {
+      if (version === detailToken && dialog.open)
+        dialog.innerHTML = `${button(icon("x"), 'data-cd-close aria-label="Bağla"', "cd-button--soft")}${empty("Sifariş yüklənmədi", esc(e.message))}`;
+    }
+  }
+  dialog.addEventListener("click", (e) => {
+    if (e.target.closest("[data-cd-close]")) dialog.close();
+  });
+  root.addEventListener("click", async (e) => {
+    const b = e.target.closest("button,a");
+    if (!b) return;
+    if (b.hasAttribute("data-cd-eye")) {
+      const input = b.parentElement.querySelector("input"),
+        show = input.type === "password";
+      input.type = show ? "text" : "password";
+      b.setAttribute("aria-label", show ? "Şifrəni gizlət" : "Şifrəni göstər");
+      b.innerHTML = icon(show ? "eye-off" : "eye");
+      return;
+    }
+    if (b.dataset.cdTab) {
+      e.preventDefault();
+      state.tab = b.dataset.cdTab;
+      history.pushState(
+        {},
+        "",
+        "/profile" + (state.tab === "profile" ? "" : "?tab=" + state.tab),
+      );
+      renderTab();
+      return;
+    }
+    if (b.hasAttribute("data-cd-logout")) {
+      b.disabled = true;
+      try {
+        await logout();
+      } catch (error) {
+        b.disabled = false;
+        notice("Çıxış alınmadı", error.message);
+      }
+      return;
+    }
+    if (b.dataset.walletMode) {
+      state.walletMode = b.dataset.walletMode;
+      wallet();
+      return;
+    }
+    if (b.dataset.historyMode) {
+      state.historyMode = b.dataset.historyMode;
+      wallet();
+      return;
+    }
+    if (b.dataset.amount) {
+      state.amount = b.dataset.amount;
+      const input = root.querySelector("[name=amount]");
+      input.value = state.amount;
+      root
+        .querySelectorAll("[data-amount]")
+        .forEach((n) => n.setAttribute("aria-pressed", String(n === b)));
+      return;
+    }
+    if (b.dataset.cdOrder) {
+      orderModal(b.dataset.cdOrder);
+      return;
+    }
+    if (b.dataset.cdPage) {
+      state.pages[state.tab] = Number(b.dataset.cdPage);
+      fetchList(state.tab);
+      return;
+    }
+    if (b.hasAttribute("data-cd-retry")) {
+      fetchList(state.tab);
+      return;
+    }
+    if (b.dataset.cdRead || b.dataset.cdDelete) {
+      b.disabled = true;
+      try {
+        if (b.dataset.cdRead)
+          await api.request("customer/notifications/read", {
+            method: "PATCH",
+            body: { ids: [b.dataset.cdRead] },
+          });
+        else
+          await api.request("customer/notifications/" + b.dataset.cdDelete, {
+            method: "DELETE",
+          });
+        await fetchList("notifications");
+        document.dispatchEvent(new Event("digione:auth-change"));
+      } catch (e) {
+        notice("Əməliyyat tamamlanmadı", e.message);
+        b.disabled = false;
+      }
+    }
+  });
+  root.addEventListener(
+    "error",
+    (e) => {
+      if (
+        e.target instanceof HTMLImageElement &&
+        e.target.closest(".cd-product-mini") &&
+        !e.target.dataset.fallback
+      ) {
+        e.target.dataset.fallback = "true";
+        e.target.src = "/assets/brands/digione-logo-160.png";
+      }
+    },
+    true,
+  );
+  window.addEventListener("popstate", () => {
+    if (pagePath === "/profile") {
+      state.tab = new URLSearchParams(location.search).get("tab") || "profile";
+      renderTab();
+    }
+  });
+  (async () => {
+    root.classList.add("cd-host");
+    root.innerHTML = '<div class="cd-skeleton"></div>';
+    try {
+      if (!(await api.session())) {
+        secureRedirect();
+        return;
+      }
+      await reloadSummary();
+      getDemo();
+      if (pagePath === "/balance") wallet();
+      else shell();
+    } catch (e) {
+      if (e.status === 401) {
+        secureRedirect();
+        return;
+      }
+      root.innerHTML = empty("Şəxsi kabinet yüklənmədi", esc(e.message));
+    }
+  })();
+})();

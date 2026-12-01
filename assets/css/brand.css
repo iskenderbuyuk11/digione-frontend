@@ -1,0 +1,688 @@
+/* Digione brand palette. Loaded after components on every page. */
+:root {
+  --dg-yellow: #f6cf32;
+  --dg-yellow-hover: #ffe064;
+  --dg-yellow-light: #ffe88c;
+  --dg-yellow-ink: #141414;
+  --dg-page-bg: #f5f5f5;
+  --dg-surface: #ffffff;
+  --dg-surface-soft: #ededed;
+  --dg-text: #191919;
+  --dg-text-muted: #626262;
+  --dg-line: #dedede;
+  --dg-accent: #765b00;
+  --dg-accent-soft: #fff7d6;
+  --dg-accent-border: #cfb75b;
+  --dg-focus: #8a6800;
+}
+:root[data-theme="dark"] {
+  --dg-page-bg: var(--dg-brand-background, #0c0c0c);
+  --dg-surface: #161616;
+  --dg-surface-soft: #202020;
+  --dg-text: #f5f5f5;
+  --dg-text-muted: #aaaaaa;
+  --dg-line: #2e2e2e;
+  --dg-accent: #f6cf32;
+  --dg-accent-soft: #292512;
+  --dg-accent-border: #665a27;
+  --dg-focus: #f6cf32;
+}
+::selection {
+  color: #111;
+  background: var(--dg-yellow);
+}
+:root :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: var(--dg-focus);
+}
+:root .dg-header {
+  --dg-ink: var(--dg-text);
+  --dg-muted: var(--dg-text-muted);
+  --dg-blue: var(--dg-accent);
+  --dg-green: var(--dg-accent);
+  --dg-border: var(--dg-line);
+  background: color-mix(in srgb, var(--dg-surface) 97%, transparent);
+}
+:root .dg-brand__mark {
+  background: linear-gradient(140deg, var(--dg-yellow-hover), var(--dg-yellow));
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--dg-yellow) 12%, transparent);
+}
+:root .dg-brand__mark .dg-icon {
+  color: #141414;
+}
+:root .dg-brand:hover .dg-brand__mark {
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--dg-yellow) 20%, transparent);
+}
+:root .dg-brand__domain {
+  color: var(--dg-accent);
+}
+:root .dg-brand__tagline {
+  color: var(--dg-text-muted);
+}
+:root .dg-header__edge {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--dg-yellow) 35%,
+    var(--dg-yellow-hover) 70%,
+    transparent
+  );
+}
+:root .dg-search {
+  background: var(--dg-surface-soft);
+  border-color: var(--dg-line);
+}
+:root .dg-search:hover {
+  background: var(--dg-surface-soft);
+  border-color: var(--dg-accent-border);
+}
+:root .dg-search:focus-within {
+  background: var(--dg-surface);
+  border-color: var(--dg-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--dg-yellow) 10%, transparent);
+}
+:root .dg-search__icon,
+:root .dg-search__input::placeholder {
+  color: var(--dg-text-muted);
+}
+:root .dg-search__shortcut {
+  background: var(--dg-surface);
+  color: var(--dg-text-muted);
+  border-color: var(--dg-line);
+}
+:root .dg-search__submit {
+  background: var(--dg-yellow);
+  color: var(--dg-yellow-ink) !important;
+}
+:root .dg-search__submit:hover {
+  background: var(--dg-yellow-hover);
+}
+:root .dg-search__clear:hover {
+  background: var(--dg-line);
+}
+:root .dg-cart-count {
+  background: var(--dg-yellow);
+  color: #111;
+  border-color: var(--dg-surface);
+}
+:root .dg-register {
+  background-image: linear-gradient(
+    115deg,
+    var(--dg-yellow),
+    var(--dg-yellow-light),
+    var(--dg-yellow)
+  );
+  color: var(--dg-yellow-ink) !important;
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--dg-yellow) 12%, transparent);
+}
+:root .dg-register:hover {
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--dg-yellow) 22%, transparent);
+}
+:root .dg-panel {
+  background: var(--dg-surface);
+}
+:root :is(.dg-panel p, .dg-panel__eyebrow) {
+  color: var(--dg-text-muted);
+}
+:root .dg-panel__close {
+  color: var(--dg-text-muted) !important;
+  background: var(--dg-surface-soft);
+}
+:root .dg-panel__illustration {
+  background: var(--dg-accent-soft);
+  color: var(--dg-accent);
+}
+:root .dg-panel__link {
+  background: var(--dg-yellow);
+  color: var(--dg-yellow-ink) !important;
+  border-color: transparent;
+}
+:root .dg-panel__link:hover {
+  background: var(--dg-yellow-hover);
+}
+:root .dg-skip-link {
+  background: var(--dg-yellow);
+  color: #111;
+}
+:root .dg-subnav {
+  --dg-nav-bg: var(--dg-surface);
+  --dg-nav-ink: var(--dg-text);
+  --dg-nav-muted: var(--dg-text-muted);
+  --dg-nav-border: var(--dg-line);
+  --dg-nav-hover: var(--dg-accent-soft);
+  --dg-nav-accent: var(--dg-accent);
+  --dg-nav-soft: var(--dg-accent-soft);
+}
+:root .dg-catalog__toggle {
+  background: var(--dg-yellow);
+  color: var(--dg-yellow-ink) !important;
+  border-color: transparent;
+}
+:root .dg-catalog__toggle:is(:hover, [aria-expanded="true"]) {
+  background: var(--dg-yellow-hover);
+  border-color: transparent;
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--dg-yellow) 10%, transparent);
+}
+:root .dg-theme-toggle:hover {
+  background: var(--dg-accent-soft);
+  border-color: var(--dg-accent-border);
+}
+:root :is(.dg-theme-toggle__sun, .dg-theme-toggle__moon) {
+  color: var(--dg-accent);
+}
+/* Hero and the two complementary feature cards. */
+:root .dg-hero {
+  --hero-accent: var(--dg-accent);
+  --hero-soft: var(--dg-accent-soft);
+}
+:root .dg-slider {
+  background: #101010;
+  box-shadow: 0 10px 35px rgb(0 0 0 / 16%);
+}
+:root .dg-slide__image {
+  filter: grayscale(0.75) sepia(0.65) saturate(0.9);
+}
+:root .dg-slide::after {
+  background:
+    linear-gradient(
+      90deg,
+      rgb(5 5 5 / 92%),
+      rgb(5 5 5 / 62%) 38%,
+      rgb(5 5 5 / 5%) 85%
+    ),
+    linear-gradient(0deg, rgb(5 5 5 / 75%), transparent 40%);
+}
+:root .dg-slide__tag {
+  color: var(--dg-yellow);
+}
+:root .dg-slide__copy p {
+  color: #d2d2d2;
+}
+:root :is(.dg-hero-button, .dg-hero-button--bright) {
+  color: var(--dg-yellow-ink) !important;
+  border-color: transparent;
+  background: var(--dg-yellow);
+}
+:root .dg-hero-button:hover {
+  background: var(--dg-yellow-hover);
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--dg-yellow) 15%, transparent);
+}
+:root .dg-slider__dot[aria-current="true"]::after {
+  background: var(--dg-yellow);
+}
+:root .dg-slider__progress span {
+  background: var(--dg-yellow);
+}
+:root :is(.dg-bestseller h3 span, .dg-bestseller__heading .dg-icon) {
+  color: var(--dg-accent);
+}
+:root .dg-rewards {
+  color: #141414;
+  background:
+    radial-gradient(
+      ellipse at 100% 100%,
+      var(--dg-yellow-light),
+      transparent 65%
+    ),
+    var(--dg-yellow);
+  border-color: var(--dg-yellow);
+}
+:root .dg-rewards__eyebrow {
+  color: #493a00;
+}
+:root .dg-rewards__copy p {
+  color: #4b3d08;
+}
+:root .dg-rewards__button {
+  background: #151515;
+  color: var(--dg-yellow-hover) !important;
+  border-color: #151515;
+}
+:root .dg-rewards__button:hover {
+  background: #333;
+  color: #fff0ae !important;
+}
+:root .dg-rewards__ticket {
+  background: #161616;
+  color: var(--dg-yellow-hover);
+}
+:root .dg-rewards__ticket small {
+  color: #d1c89d;
+}
+:root .dg-rewards__ticket-divider {
+  border-color: #796d36;
+}
+:root .dg-rewards__ticket-divider::before,
+:root .dg-rewards__ticket-divider::after {
+  background: #fbd94e;
+}
+/* One accent for all catalogue shelves, filters, cart and favorite states. */
+:root :is(.dg-deals, .dg-storefront) {
+  --shop-accent: var(--dg-accent);
+  --shop-soft: var(--dg-accent-soft);
+}
+:root .dg-category-shelf {
+  --shelf-accent: var(--dg-accent) !important;
+}
+:root .dg-category-tile {
+  --category-accent: var(--dg-accent) !important;
+}
+:root :is(.dg-store-heading__title > .dg-icon, .dg-product__saving) {
+  color: var(--dg-accent);
+}
+:root .dg-deals__title-icon {
+  color: var(--dg-accent);
+  background: var(--dg-accent-soft);
+  border-color: var(--dg-accent-border);
+}
+:root :is(.dg-product, .dg-mini-product):hover {
+  border-color: var(--dg-accent-border);
+}
+:root :is(.dg-deals__more, .dg-load-more) {
+  border-color: var(--dg-line);
+}
+:root :is(.dg-deals__more, .dg-load-more):hover {
+  border-color: var(--dg-accent-border);
+  background: var(--dg-accent-soft);
+}
+:root .dg-shelf-logo--dark {
+  background: #161616;
+  border-color: #3b3b3b;
+}
+:root .dg-product__badge {
+  color: #141414;
+  background: var(--dg-yellow);
+  border-color: transparent;
+}
+:root .dg-product__quick {
+  background: var(--dg-yellow);
+  color: var(--dg-yellow-ink) !important;
+  border-color: transparent;
+}
+:root .dg-product__quick:hover {
+  background: var(--dg-yellow-hover);
+}
+:root .dg-product__add {
+  color: var(--dg-yellow-ink) !important;
+  border-color: transparent;
+  background-image: linear-gradient(
+    110deg,
+    var(--dg-yellow),
+    var(--dg-yellow-light),
+    var(--dg-yellow)
+  );
+}
+:root .dg-product__add:hover {
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--dg-yellow) 16%, transparent);
+}
+:root :is(.dg-product__cart, .dg-mini-product__cart) {
+  background: var(--dg-accent-soft);
+  color: var(--dg-accent) !important;
+  border-color: var(--dg-accent-border);
+}
+:root :is(.dg-product__cart, .dg-mini-product__cart):hover,
+:root .dg-mini-product__cart.is-added {
+  background: var(--dg-yellow);
+  color: var(--dg-yellow-ink) !important;
+  border-color: var(--dg-yellow);
+}
+:root .dg-favorite {
+  background: rgb(15 15 15 / 88%);
+  border-color: rgb(255 255 255 / 25%);
+  color: #e8e8e8 !important;
+}
+:root .dg-favorite:hover {
+  color: var(--dg-yellow) !important;
+}
+:root .dg-favorite[aria-pressed="true"] {
+  background: var(--dg-yellow);
+  border-color: var(--dg-yellow);
+  color: var(--dg-yellow-ink) !important;
+}
+:root .dg-mini-product .dg-favorite[aria-pressed="true"] {
+  background: var(--dg-yellow);
+  color: var(--dg-yellow-ink) !important;
+}
+:root .dg-rating__fill .dg-rating__row {
+  color: var(--dg-accent);
+}
+:root .dg-filter-tabs button[aria-pressed="true"] {
+  border-color: var(--dg-accent-border);
+  color: var(--dg-accent);
+  background: var(--dg-accent-soft);
+}
+/* A yellow ribbon with filled black lettering. */
+:root .dg-marquee {
+  color: #141414;
+  background: linear-gradient(112deg, #efc329, #ffdf63 50%, var(--dg-yellow));
+}
+:root .dg-marquee::before {
+  background:
+    radial-gradient(
+      ellipse at 20% 40%,
+      rgb(255 255 255 / 35%),
+      transparent 42%
+    ),
+    radial-gradient(ellipse at 75% 60%, rgb(255 246 199 / 25%), transparent 43%);
+}
+:root .dg-marquee::after {
+  border-color: rgb(255 237 163 / 60%);
+  box-shadow: inset 0 1px 8px rgb(255 255 255 / 15%);
+}
+:root :is(.dg-marquee__text, .dg-marquee__separator) {
+  color: #141414;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+:root .dg-marquee__pause {
+  background: #161616;
+  color: var(--dg-yellow);
+  border-color: #343028;
+}
+:root .dg-marquee__pause:hover {
+  background: #333;
+}
+/* Editorial, reviews, three benefits and FAQ share the same warm accent. */
+:root
+  :is(.dg-community, .dg-community-overlays, .dg-editorial, .dg-site-footer) {
+  --dc-accent: var(--dg-accent);
+  --dc-soft: var(--dg-accent-soft);
+}
+:root :is(.dc-button, .dc-arrow):hover {
+  border-color: var(--dg-accent-border);
+  background: var(--dg-accent-soft);
+}
+:root .dc-button--solid {
+  background: var(--dg-yellow);
+  color: var(--dg-yellow-ink) !important;
+  border-color: transparent;
+}
+:root .dc-button--solid:hover {
+  background: var(--dg-yellow-hover);
+  border-color: transparent;
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--dg-yellow) 12%, transparent);
+}
+:root .dc-review:hover {
+  border-color: var(--dg-accent-border);
+  background: var(--dg-surface);
+}
+:root .dc-review__avatar {
+  background: var(--dg-accent-soft);
+  color: var(--dg-accent);
+}
+:root .dc-review__quote {
+  color: var(--dg-accent-border);
+}
+:root
+  :is(.dc-stars, .dc-stars__partial > span, .dc-rating-options .is-selected) {
+  color: var(--dg-accent);
+}
+:root .dc-stars .is-empty,
+:root .dc-stars__partial {
+  color: var(--dg-line);
+}
+:root .dc-news-card:hover {
+  border-color: var(--dg-accent-border);
+}
+:root .dc-benefit,
+:root .dc-benefit[data-tone] {
+  --dc-card-accent: var(--dg-accent);
+  --dc-card-tint: var(--dg-accent-soft);
+}
+:root .dc-benefit:hover {
+  box-shadow: 0 12px 30px rgb(0 0 0 / 10%);
+}
+:root .dc-faq__icon {
+  background: var(--dg-accent-soft);
+  color: var(--dg-accent);
+}
+:root .dc-faq-item.is-open {
+  border-color: var(--dg-accent-border);
+  background: color-mix(in srgb, var(--dg-accent-soft) 45%, var(--dg-surface));
+}
+:root .dc-review-form :is(input, textarea):focus {
+  border-color: var(--dg-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dg-yellow) 10%, transparent);
+}
+:root :is(.dg-price-error, .dc-form-status[data-error="true"]) {
+  color: var(--dg-accent);
+}
+/* A permanent black footer, including the newsletter, in both display modes. */
+:root .dg-site-footer {
+  --dc-accent: var(--dg-yellow);
+  --dc-soft: #292512;
+  background: #090909;
+  color: #f5f5f5;
+}
+:root .dg-site-footer::before {
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, var(--dg-yellow) 5%, transparent),
+    transparent 70%
+  );
+}
+:root .dc-newsletter {
+  color: var(--dg-yellow);
+  background:
+    radial-gradient(
+      ellipse at 100% 0%,
+      color-mix(in srgb, var(--dg-yellow) 9%, transparent),
+      transparent 60%
+    ),
+    #181818;
+  border-color: #3d3823;
+}
+:root .dc-newsletter p {
+  color: #bcbcbc;
+}
+:root .dc-subscribe__status[data-error="true"] {
+  color: var(--dg-yellow-hover);
+}
+:root .dc-newsletter__eyebrow {
+  color: var(--dg-yellow);
+}
+:root .dc-newsletter::before,
+:root .dc-newsletter::after {
+  border-color: color-mix(in srgb, var(--dg-yellow) 10%, transparent);
+}
+:root .dc-subscribe__field {
+  background: #0e0e0e;
+  border-color: #3b3b3b;
+}
+:root .dc-subscribe__field:focus-within {
+  border-color: var(--dg-yellow);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--dg-yellow) 9%, transparent);
+}
+:root .dc-subscribe input {
+  color: #f5f5f5;
+}
+:root .dc-subscribe input::placeholder,
+:root .dc-subscribe__field > .dg-icon {
+  color: #a0a0a0;
+}
+:root .dc-footer-brand .dg-brand__domain {
+  color: var(--dg-yellow);
+}
+:root
+  :is(
+    .dc-footer-about,
+    .dc-footer-links a,
+    .dc-footer-links button,
+    .dc-footer-contact
+  ) {
+  color: #bcbcbc;
+}
+:root .dc-footer-links :is(a, button):hover {
+  color: var(--dg-yellow);
+}
+:root .dc-footer-contact .dg-icon {
+  color: #d5bd63;
+}
+:root .dc-footer-sample {
+  color: #aaa;
+  border-color: #333;
+}
+:root .dc-socials :is(a, button) {
+  background: #1a1a1a;
+  border-color: #353535;
+  color: #c8c8c8;
+}
+:root .dc-socials :is(a, button):hover {
+  background: var(--dg-yellow);
+  border-color: var(--dg-yellow);
+  color: #141414;
+}
+:root .dc-support-button {
+  background: #292512;
+  color: var(--dg-yellow);
+  border-color: #655b2d;
+}
+:root .dc-support-button:hover {
+  background: var(--dg-yellow);
+  color: #141414;
+  border-color: var(--dg-yellow);
+}
+:root .dc-footer-bottom {
+  color: #a0a0a0;
+  border-color: #2e2e2e;
+}
+:root .dc-footer-language {
+  color: #ccc;
+}
+:root .dc-back-top {
+  color: var(--dg-yellow);
+  background: #1d1d1d;
+  border-color: #414141;
+}
+:root .dc-back-top:hover {
+  background: var(--dg-yellow);
+  color: #141414;
+}
+/* Supplied gold-and-charcoal monogram; original artwork and colors are preserved. */
+.dg-brand {
+  --dg-logo-width: 52px;
+  --dg-logo-height: 52px;
+}
+.dc-footer-brand {
+  --dg-logo-width: 46px;
+  --dg-logo-height: 46px;
+}
+:root :is(.dg-brand, .dc-footer-brand) .dg-brand__mark {
+  position: relative;
+  width: var(--dg-logo-width);
+  height: var(--dg-logo-height);
+  padding: 3px;
+  overflow: hidden;
+  border: 1px solid #dedede;
+  border-radius: 11px;
+  background: #f3f3f3;
+  box-shadow: 0 3px 12px rgb(0 0 0 / 8%);
+  transform: none;
+  animation: dg-logo-arrive 300ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  transition:
+    transform 280ms ease,
+    border-color 280ms ease,
+    box-shadow 280ms ease;
+}
+.dg-brand__logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: 50% 50%;
+  transition:
+    transform 280ms ease,
+    filter 280ms ease;
+}
+:root :is(.dg-brand, .dc-footer-brand) .dg-brand__mark::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+      110deg,
+      transparent 35%,
+      rgb(255 255 255 / 65%) 48%,
+      transparent 62%
+    )
+    170% 50% / 250% 100% no-repeat;
+  -webkit-mask: url("../brands/digione-logo.png") center / contain no-repeat;
+  mask: url("../brands/digione-logo.png") center / contain no-repeat;
+  mask-mode: alpha;
+  transition: opacity 200ms ease;
+}
+:root
+  :is(.dg-brand, .dc-footer-brand):is(:hover, :focus-visible)
+  .dg-brand__mark {
+  transform: translateY(-2px);
+  border-color: #80642d;
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--dg-yellow) 13%, transparent);
+}
+:root
+  :is(.dg-brand, .dc-footer-brand):is(:hover, :focus-visible)
+  .dg-brand__logo {
+  transform: scale(1.045) rotate(-2deg);
+  filter: drop-shadow(
+    0 2px 4px color-mix(in srgb, var(--dg-yellow) 20%, transparent)
+  );
+}
+:root
+  :is(.dg-brand, .dc-footer-brand):is(:hover, :focus-visible)
+  .dg-brand__mark::after {
+  opacity: 1;
+  animation: dg-logo-shine 350ms ease both;
+}
+@keyframes dg-logo-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes dg-logo-shine {
+  from {
+    background-position: 170% 50%;
+  }
+  to {
+    background-position: -70% 50%;
+  }
+}
+@media (max-width: 900px) {
+  .dg-brand {
+    --dg-logo-width: 42px;
+    --dg-logo-height: 42px;
+  }
+}
+@media (max-width: 767px) {
+  .dc-footer-brand {
+    --dg-logo-width: 34px;
+    --dg-logo-height: 34px;
+  }
+}
+@media (max-width: 600px) {
+  .dg-brand {
+    --dg-logo-width: 34px;
+    --dg-logo-height: 34px;
+  }
+}
+@media (max-width: 340px) {
+  .dg-brand {
+    --dg-logo-width: 30px;
+    --dg-logo-height: 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root :is(.dg-brand, .dc-footer-brand) :is(.dg-brand__mark, .dg-brand__logo),
+  :root :is(.dg-brand, .dc-footer-brand) .dg-brand__mark::after {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  :root :is(.dg-brand, .dc-footer-brand) .dg-brand__mark::after {
+    display: none;
+  }
+}

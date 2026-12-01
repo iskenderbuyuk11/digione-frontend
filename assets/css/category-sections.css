@@ -1,0 +1,31 @@
+.dg-category-shelves { margin-block: 48px; }
+.dg-category-shelves[hidden] + .dg-all-products { margin-top: 56px; }
+.dg-category-shelf + .dg-category-shelf { margin-top: 44px; }
+.dg-category-shelf { --shelf-accent: #6c6c6c; }
+.dg-shelf-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 20px; }
+.dg-shelf-heading__identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.dg-shelf-heading__identity::before { content: ""; flex: 0 0 3px; height: 26px; border-radius: 3px; background: var(--shelf-accent); }
+.dg-shelf-logo { display: grid; place-items: center; width: 46px; height: 44px; flex: 0 0 auto; padding: 4px; overflow: hidden; border: 1px solid color-mix(in srgb,var(--shelf-accent) 18%,var(--dg-line)); border-radius: 10px; background: #fff; }
+.dg-shelf-logo img { display: block; max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; }
+.dg-shelf-logo--dark { background: #292929; border-color: #414141; }
+.dg-shelf-logo--icon { color: var(--shelf-accent); background: color-mix(in srgb,var(--shelf-accent) 7%,var(--dg-surface)); }
+.dg-shelf-logo .dg-icon { width: 27px; height: 27px; stroke-width: 1.6; }
+.dg-shelf-heading h2 { margin: 0; color: var(--dg-text); font-size: clamp(26px,2.2vw,31px); line-height: 1.3; font-weight: 800; letter-spacing: -.8px; }
+.dg-category-shelf .dg-deals__more { color: var(--shelf-accent) !important; border-color: color-mix(in srgb,var(--shelf-accent) 20%,var(--dg-line)); }
+.dg-category-shelf .dg-deals__more:hover { background: color-mix(in srgb,var(--shelf-accent) 6%,var(--dg-surface)); border-color: color-mix(in srgb,var(--shelf-accent) 48%,var(--dg-line)); }
+[data-theme="dark"] .dg-category-shelf .dg-deals__more { color: color-mix(in srgb,var(--shelf-accent) 65%,white) !important; }
+[data-theme="dark"] .dg-shelf-logo--icon { color: color-mix(in srgb,var(--shelf-accent) 65%,white); }
+@media (max-width: 600px) {
+  .dg-category-shelves { margin-block: 44px; }
+  .dg-category-shelves[hidden] + .dg-all-products { margin-top: 48px; }
+  .dg-category-shelf + .dg-category-shelf { margin-top: 40px; }
+  .dg-shelf-heading { gap: 10px; margin-bottom: 16px; }
+  .dg-shelf-heading__identity { gap: 8px; }
+  .dg-shelf-heading__identity::before { height: 22px; flex-basis: 2px; }
+  .dg-shelf-logo { width: 34px; height: 34px; border-radius: 8px; padding: 3px; }
+  .dg-shelf-logo .dg-icon { width: 23px; height: 23px; }
+  .dg-shelf-heading h2 { font-size: 23px; letter-spacing: -.5px; }
+  .dg-category-shelf .dg-deals__more { min-height: 34px; padding-inline: 9px; gap: 5px; font-size: 14px !important; }
+  .dg-category-shelf .dg-deals__more .dg-icon { width: 13px; height: 13px; }
+}
+@media (max-width: 359px) { .dg-shelf-heading h2 { font-size: 21px; } .dg-shelf-heading__identity { gap: 7px; } .dg-shelf-logo { width: 30px; height: 32px; } }

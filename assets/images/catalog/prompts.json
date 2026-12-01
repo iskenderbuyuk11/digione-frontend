@@ -1,0 +1,21 @@
+{
+  "generator": "built-in image_gen",
+  "assets": [
+    {
+      "name": "cinema",
+      "prompt": "Use case: product-mockup. Asset type: premium digital entertainment ecommerce category image, landscape 16:10. An elegant sculptural cinema scene: a slim dark widescreen display glowing with abstract cinematic red light, a metallic film reel and a few clean unbranded translucent subscription cards, on a midnight studio plinth. Rich black, deep crimson and restrained ruby highlights, beautiful premium 3D product advertising, tactile surfaces, dramatic high-end lighting. Centered composition with generous margins, whole objects visible, suitable for a compact category thumbnail and streaming subscription product card. No text, letters, numbers, logos, watermark, UI or brand marks.",
+      "files": [
+        "assets/images/catalog/cinema-400.webp",
+        "assets/images/catalog/cinema-800.webp"
+      ]
+    },
+    {
+      "name": "social",
+      "prompt": "Use case: product-mockup. Asset type: premium digital social media ecommerce category image, landscape 16:10. A beautifully rendered dark smartphone floating at a slight angle above a small glossy midnight podium, its screen filled with abstract flowing cyan and magenta light ribbons, a few blank luminous silver digital coin discs nearby, stylish short-video entertainment and virtual credits concept. Deep graphite, electric cyan and subtle magenta palette, sophisticated clean studio product render, crisp materials and restrained premium lighting. Objects centered, fully visible with generous margins, suitable for a category thumbnail and digital credit product card. No text, letters, numbers, logos, watermark, UI or brand marks.",
+      "files": [
+        "assets/images/catalog/social-400.webp",
+        "assets/images/catalog/social-800.webp"
+      ]
+    }
+  ]
+}

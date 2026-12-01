@@ -1,0 +1,271 @@
+/* Operation feedback only; the storefront and admin button systems remain unchanged. */
+.dg-notifications {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 11px;
+  width: min(380px, calc(100vw - 48px));
+  pointer-events: none;
+  font-family: Manrope, sans-serif;
+}
+.dg-notification {
+  --notice-accent: var(--dg-accent, #f6cf32);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 39px minmax(0, 1fr) 25px;
+  align-items: start;
+  gap: 12px;
+  overflow: hidden;
+  padding: 18px 15px 18px 17px;
+  border: 1px solid color-mix(in srgb, var(--dg-line, #ddd) 72%, transparent);
+  border-radius: 17px;
+  background:
+    linear-gradient(
+      145deg,
+      rgb(255 255 255 / 13%),
+      transparent 48%,
+      rgb(255 255 255 / 3%)
+    ),
+    color-mix(in srgb, var(--dg-surface, #fff) 85%, transparent);
+  color: var(--dg-text, #191919);
+  backdrop-filter: blur(22px) saturate(1.5);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow:
+    0 14px 42px rgb(0 0 0 / 15%),
+    inset 0 1px 0 rgb(255 255 255 / 20%),
+    inset 0 -1px 0 rgb(0 0 0 / 4%);
+  pointer-events: auto;
+  animation: dg-notice-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.dg-notification::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 0 0,
+    color-mix(in srgb, var(--dg-yellow, #f6cf32) 10%, transparent),
+    transparent 65%
+  );
+}
+.dg-notification::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 47%),
+    transparent 34%,
+    transparent 68%,
+    rgb(255 255 255 / 14%)
+  );
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+}
+.dg-notification__icon {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  border: 1px solid
+    color-mix(in srgb, var(--dg-accent-border, #cfb75b) 55%, transparent);
+  border-radius: 12px;
+  background: color-mix(
+    in srgb,
+    var(--dg-accent-soft, #fff7d6) 70%,
+    transparent
+  );
+  color: var(--notice-accent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 15%);
+}
+.dg-notification__icon .dg-icon {
+  width: 19px;
+  height: 19px;
+}
+.dg-notification__copy {
+  min-width: 0;
+  padding-top: 1px;
+}
+.dg-notification__copy > strong {
+  display: block;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 800;
+  letter-spacing: -0.15px;
+}
+.dg-notification__copy > p {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--dg-text-muted, #626262);
+  overflow-wrap: anywhere;
+}
+.dg-notification__controls {
+  display: grid;
+  gap: 5px;
+}
+.dg-notification__controls button {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dg-text-muted, #626262);
+  cursor: pointer;
+  transition:
+    background 220ms,
+    color 220ms;
+}
+.dg-notification__controls button:hover {
+  background: var(--dg-surface-soft, #ededed);
+  color: var(--dg-text, #191919);
+}
+.dg-notification__controls .dg-icon {
+  width: 15px;
+  height: 15px;
+}
+.dg-notification__action {
+  display: inline-flex;
+  margin: 9px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--notice-accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  text-underline-offset: 3px;
+}
+.dg-notification__action:hover {
+  text-decoration: underline;
+}
+.dg-notification button:focus-visible {
+  outline: 2px solid var(--dg-focus, #8a6800);
+  outline-offset: 3px;
+}
+.dg-notification__progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: color-mix(in srgb, var(--dg-line, #ddd) 40%, transparent);
+}
+.dg-notification__progress::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: color-mix(in srgb, var(--dg-yellow, #f6cf32) 65%, transparent);
+  transform-origin: left;
+  animation: dg-notice-progress var(--notice-duration, 5000ms) linear forwards;
+}
+.dg-notification.is-paused .dg-notification__progress::after {
+  animation-play-state: paused;
+}
+.dg-notification.is-leaving {
+  animation: dg-notice-out 230ms ease both;
+  pointer-events: none;
+}
+.dg-notification[data-tone="warning"] {
+  --notice-accent: #bd873b;
+}
+.dg-notification[data-tone="error"] {
+  --notice-accent: #d07171;
+}
+.dg-notification-live {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@keyframes dg-notice-in {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 9px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes dg-notice-out {
+  to {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0) scale(0.98);
+  }
+}
+@keyframes dg-notice-progress {
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (max-width: 600px) {
+  .dg-notifications {
+    right: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    width: calc(100vw - 32px);
+    gap: 9px;
+  }
+  .dg-notification {
+    backdrop-filter: blur(13px);
+    -webkit-backdrop-filter: blur(13px);
+    padding: 15px 12px 16px 14px;
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-notification,
+  .dg-notification.is-leaving,
+  .dg-notification__progress::after {
+    animation: none;
+  }
+  .dg-notification__controls button {
+    transition: none;
+  }
+  .dg-notification.is-leaving {
+    opacity: 0;
+  }
+}
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .dg-notification {
+    background: var(--dg-surface, #fff);
+  }
+}
+@media (forced-colors: active) {
+  .dg-notification {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+  }
+  .dg-notification::before,
+  .dg-notification::after,
+  .dg-notification__progress {
+    display: none;
+  }
+}

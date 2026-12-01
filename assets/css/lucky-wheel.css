@@ -1,0 +1,470 @@
+/* A standalone glass treatment; existing header controls keep their own styles. */
+.dg-header .dg-luck {
+  --luck-glass: rgb(249 247 255 / 86%);
+  --luck-ink: #3e2c66;
+  --luck-muted: #756283;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 8px;
+  height: 50px;
+  padding: 0 13px 0 6px;
+  overflow: hidden;
+  border: 1px solid rgb(171 143 222 / 48%);
+  border-radius: 15px;
+  background:
+    linear-gradient(
+      115deg,
+      rgb(160 119 234 / 13%),
+      rgb(100 160 238 / 12%) 53%,
+      rgb(239 193 100 / 17%)
+    ),
+    var(--luck-glass);
+  color: var(--luck-ink);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 90%),
+    inset 0 -1px 0 rgb(112 77 169 / 8%),
+    0 3px 14px rgb(101 74 155 / 12%);
+  backdrop-filter: blur(12px) saturate(1.3);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  transform: translateZ(0);
+  transition:
+    transform 300ms cubic-bezier(0.2, 0.8, 0.25, 1.3),
+    box-shadow 300ms ease,
+    border-color 300ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.dg-luck::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  background: linear-gradient(
+      115deg,
+      #ac84ef,
+      #87b9ff 28%,
+      #f2d68d 51%,
+      #c4a2f4 72%,
+      #ac84ef
+    )
+    border-box;
+  background-size: 240% 100%;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) padding-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) padding-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.65;
+  pointer-events: none;
+  animation: dg-luck-border 10s ease-in-out infinite;
+}
+.dg-luck::after {
+  content: "";
+  position: absolute;
+  inset: 1px 1px 48%;
+  border-radius: 14px 14px 45% 45%;
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 40%),
+    rgb(255 255 255 / 4%)
+  );
+  pointer-events: none;
+}
+.dg-luck__sheen {
+  position: absolute;
+  z-index: 1;
+  top: -45%;
+  bottom: -45%;
+  left: -65%;
+  width: 48%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgb(255 255 255 / 44%) 48%,
+    rgb(255 238 194 / 25%) 54%,
+    transparent
+  );
+  transform: translateX(-130%) skewX(-16deg);
+  pointer-events: none;
+  animation: dg-luck-sheen 9s ease-in-out infinite;
+}
+.dg-luck__emblem {
+  position: relative;
+  z-index: 3;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 44px;
+}
+.dg-luck__wheel {
+  display: block;
+  width: 40px;
+  height: 44px;
+  overflow: visible;
+}
+.dg-luck__rotor,
+.dg-luck__boost {
+  transform-box: view-box;
+  transform-origin: 32px 34px;
+}
+.dg-luck__rotor {
+  animation: dg-luck-spin 32s linear infinite;
+}
+.dg-luck__boost {
+  animation: dg-luck-spin 3.5s linear infinite paused;
+}
+.dg-luck__copy {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  white-space: nowrap;
+}
+.dg-luck__copy strong {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.2px;
+}
+.dg-luck__copy small {
+  color: var(--luck-muted);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.dg-luck__spark {
+  position: absolute;
+  z-index: 4;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #f9dc91;
+  box-shadow: 0 0 5px rgb(230 186 93 / 70%);
+  pointer-events: none;
+  animation: dg-luck-spark 5.5s ease-in-out infinite;
+}
+.dg-luck__spark--one {
+  top: 8px;
+  left: 2px;
+}
+.dg-luck__spark--two {
+  right: 0;
+  bottom: 7px;
+  width: 2px;
+  height: 2px;
+  background: #b8b4ff;
+  animation-delay: -2.7s;
+}
+.dg-header .dg-luck:is(:hover, :focus-visible) {
+  transform: translateY(-1px) scale(1.035);
+  border-color: #bea1ef;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 90%),
+    0 0 0 2px rgb(168 132 229 / 9%),
+    0 4px 19px rgb(137 95 204 / 22%);
+}
+.dg-luck:is(:hover, :focus-visible)::before {
+  opacity: 1;
+}
+.dg-luck:is(:hover, :focus-visible) .dg-luck__boost {
+  animation-play-state: running;
+}
+.dg-header .dg-luck:active {
+  transform: scale(0.93);
+  transition: transform 100ms ease-out;
+}
+.dg-header .dg-luck.is-pressed {
+  animation: dg-luck-press 440ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
+}
+[data-theme="dark"] .dg-header .dg-luck {
+  --luck-glass: rgb(34 26 54 / 83%);
+  --luck-ink: #f4edff;
+  --luck-muted: #c4b2df;
+  border-color: rgb(175 143 222 / 45%);
+  box-shadow:
+    inset 0 1px 0 rgb(228 210 255 / 17%),
+    inset 0 -1px 0 rgb(255 213 134 / 7%),
+    0 3px 16px rgb(42 20 78 / 26%);
+}
+[data-theme="dark"] .dg-luck::after {
+  opacity: 0.4;
+}
+[data-theme="dark"] .dg-luck__sheen {
+  opacity: 0.65;
+}
+[data-theme="dark"] .dg-header .dg-luck:is(:hover, :focus-visible) {
+  box-shadow:
+    inset 0 1px 0 rgb(238 220 255 / 25%),
+    0 0 0 2px rgb(168 132 229 / 12%),
+    0 0 19px rgb(157 107 232 / 23%);
+}
+@keyframes dg-luck-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes dg-luck-border {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+@keyframes dg-luck-sheen {
+  0%,
+  72% {
+    transform: translateX(-130%) skewX(-16deg);
+    opacity: 0;
+  }
+  76% {
+    opacity: 0.9;
+  }
+  92%,
+  100% {
+    transform: translateX(480%) skewX(-16deg);
+    opacity: 0;
+  }
+}
+@keyframes dg-luck-spark {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: translateY(1px) scale(0.6);
+  }
+  48% {
+    opacity: 0.85;
+    transform: translateY(-3px) scale(1.15);
+  }
+}
+@keyframes dg-luck-press {
+  0% {
+    transform: scale(0.94);
+  }
+  45% {
+    transform: scale(1.045);
+  }
+  72% {
+    transform: scale(0.985);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (max-width: 1300px) {
+  .dg-header .dg-luck {
+    width: 46px;
+    padding: 0 3px;
+    gap: 0;
+  }
+  .dg-luck__copy {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .dg-header .dg-luck {
+    width: 32px;
+    height: 40px;
+    padding: 0;
+    margin-inline: -3px;
+    border-radius: 11px;
+  }
+  .dg-luck__emblem {
+    width: 30px;
+    height: 36px;
+    flex-basis: 30px;
+  }
+  .dg-luck__wheel {
+    width: 30px;
+    height: 36px;
+  }
+  .dg-luck__spark--one {
+    left: 1px;
+    top: 5px;
+  }
+}
+@media (max-width: 360px) {
+  .dg-header .dg-luck {
+    width: 26px;
+    margin-inline: -4px;
+  }
+  .dg-luck__emblem {
+    width: 24px;
+    flex-basis: 24px;
+  }
+  .dg-luck__wheel {
+    width: 24px;
+  }
+}
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .dg-header .dg-luck {
+    --luck-glass: #f1ecfb;
+  }
+  [data-theme="dark"] .dg-header .dg-luck {
+    --luck-glass: #282136;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-header .dg-luck,
+  .dg-luck::before,
+  .dg-luck::after,
+  .dg-luck * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .dg-luck__sheen {
+    display: none;
+  }
+  .dg-header .dg-luck:is(:hover, :active, :focus-visible) {
+    transform: none;
+  }
+}
+
+/* Fixed-size promotional slot: one message every two seconds. */
+.dg-header .dg-luck {
+  width: 175px;
+  padding-right: 9px;
+  gap: 6px;
+  overflow: visible;
+}
+.dg-luck__surface {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.dg-luck__copy {
+  width: 110px;
+  flex: 0 0 110px;
+}
+.dg-luck__slot {
+  display: block;
+  height: 18px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+  letter-spacing: -0.1px;
+}
+.dg-luck__track {
+  display: block;
+  animation: dg-luck-slot 16s linear infinite;
+}
+.dg-luck__track > span {
+  display: block;
+  height: 18px;
+  line-height: 18px;
+}
+.dg-luck__badge {
+  position: absolute;
+  top: -6px;
+  right: 7px;
+  z-index: 5;
+  padding: 1px 5px;
+  border: 1px solid #fff0b7;
+  border-radius: 5px;
+  background: linear-gradient(115deg, #f9e5a3, #e9b954);
+  color: #513516;
+  font-size: 8px;
+  line-height: 12px;
+  letter-spacing: 0.5px;
+  font-weight: 850;
+  box-shadow: 0 1px 7px #deb75744;
+  pointer-events: none;
+  animation: dg-luck-free 3.4s ease-in-out infinite;
+}
+@keyframes dg-luck-slot {
+  0%,
+  10.3% {
+    transform: translateY(0);
+  }
+  12.5%,
+  22.8% {
+    transform: translateY(-18px);
+  }
+  25%,
+  35.3% {
+    transform: translateY(-36px);
+  }
+  37.5%,
+  47.8% {
+    transform: translateY(-54px);
+  }
+  50%,
+  60.3% {
+    transform: translateY(-72px);
+  }
+  62.5%,
+  72.8% {
+    transform: translateY(-90px);
+  }
+  75%,
+  85.3% {
+    transform: translateY(-108px);
+  }
+  87.5%,
+  97.8% {
+    transform: translateY(-126px);
+  }
+  100% {
+    transform: translateY(-144px);
+  }
+}
+@keyframes dg-luck-free {
+  0%,
+  100% {
+    transform: translateY(0);
+    box-shadow: 0 1px 7px #deb75744;
+  }
+  50% {
+    transform: translateY(-1px);
+    box-shadow: 0 1px 11px #deb75766;
+  }
+}
+@media (max-width: 1300px) {
+  .dg-header .dg-luck {
+    width: 46px;
+    padding: 0 3px;
+    gap: 0;
+  }
+  .dg-luck__badge {
+    right: -2px;
+    font-size: 6px;
+    line-height: 10px;
+    padding: 0 3px;
+  }
+}
+@media (max-width: 600px) {
+  .dg-header .dg-luck {
+    width: 32px;
+    padding: 0;
+  }
+  .dg-luck__badge {
+    right: -4px;
+    font-size: 5.5px;
+    padding-inline: 2px;
+    letter-spacing: 0;
+  }
+}
+@media (max-width: 360px) {
+  .dg-header .dg-luck {
+    width: 26px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-luck__track,
+  .dg-luck__badge {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,928 @@
+/* Shared customer authentication; all styles are scoped to the auth screen/popover. */
+.dg-auth-entry {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+.dg-auth-popover {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 13px);
+  right: 0;
+  width: 316px;
+  padding: 23px;
+  border: 1px solid color-mix(in srgb, var(--dg-line) 75%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--dg-surface) 88%, transparent);
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow:
+    0 14px 40px rgb(0 0 0 / 12%),
+    inset 0 1px 0 rgb(255 255 255 / 16%);
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 -7px;
+  pointer-events: none;
+  transition:
+    opacity 240ms,
+    translate 240ms,
+    visibility 240ms;
+  color: var(--dg-text);
+}
+.dg-auth-popover::before {
+  content: "";
+  position: absolute;
+  inset: -15px 0 auto;
+  height: 16px;
+}
+.dg-auth-entry.is-open .dg-auth-popover {
+  opacity: 1;
+  visibility: visible;
+  translate: 0 0;
+  pointer-events: auto;
+}
+.dg-auth-popover__mark {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border-radius: 11px;
+  background: var(--dg-accent-soft);
+  color: var(--dg-accent);
+}
+.dg-auth-popover p {
+  font-size: 14px;
+  line-height: 1.75;
+  margin: 14px 0 19px;
+}
+.dg-auth-popover > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+:root .dg-auth-profile {
+  background: var(--dg-surface-soft);
+  color: var(--dg-text) !important;
+  border-color: var(--dg-line);
+  box-shadow: none;
+  animation: none;
+}
+.dg-auth-host.dg-account {
+  padding: 48px 24px 64px;
+  min-height: 65vh;
+}
+.dg-auth-shell {
+  width: min(1040px, 100%);
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--dg-line);
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--dg-surface);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 4%);
+  min-height: 630px;
+}
+.dg-auth-form-panel {
+  grid-column: 1;
+  grid-row: 1;
+  padding: 42px 48px;
+  align-self: center;
+  view-transition-name: dg-auth-form;
+  animation: dg-auth-enter 320ms ease both;
+  min-width: 0;
+}
+.is-register .dg-auth-form-panel {
+  grid-column: 2;
+  padding-block: 32px;
+}
+.dg-auth-form-heading {
+  margin-bottom: 28px;
+}
+.dg-auth-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  color: var(--dg-accent);
+  margin-bottom: 17px;
+}
+.dg-auth-eyebrow .dg-icon {
+  width: 15px;
+  height: 15px;
+}
+.dg-auth-host.dg-account .dg-auth-form-heading h1 {
+  font-size: 30px;
+  letter-spacing: -1.1px;
+  line-height: 1.25;
+  margin: 0 0 10px;
+}
+.dg-auth-host.dg-account .dg-auth-form-heading p {
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0;
+}
+.dg-auth-host.dg-account .dg-auth-field {
+  margin-bottom: 17px;
+}
+.dg-auth-host.dg-account .dg-auth-field > label {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0 0 8px;
+  display: block;
+}
+.dg-auth-input-wrap {
+  position: relative;
+}
+.dg-auth-host.dg-account .dg-auth-field input:not([type="checkbox"]),
+.dg-auth-host.dg-account .dg-auth-phone select {
+  width: 100%;
+  min-width: 0;
+  height: 47px;
+  margin: 0;
+  border: 1px solid var(--dg-line);
+  border-radius: 10px;
+  padding: 0 13px;
+  font: inherit;
+  font-size: 14px;
+  background: color-mix(in srgb, var(--dg-surface-soft) 40%, var(--dg-surface));
+  color: var(--dg-text);
+  outline: none;
+  transition:
+    border-color 250ms,
+    box-shadow 250ms;
+}
+.dg-auth-host.dg-account .dg-auth-field input:focus,
+.dg-auth-host.dg-account .dg-auth-phone select:focus {
+  border-color: var(--dg-accent-border);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dg-yellow) 13%, transparent);
+}
+.dg-auth-host.dg-account .dg-auth-field input[aria-invalid="true"] {
+  border-color: #d16a6a;
+}
+.dg-auth-host.dg-account input[type="password"],
+.dg-auth-host.dg-account input#dg-auth-password {
+  padding-right: 46px;
+}
+.dg-auth-eye {
+  position: absolute;
+  right: 7px;
+  top: 5px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  color: var(--dg-text-muted);
+  cursor: pointer;
+}
+.dg-auth-eye:hover {
+  background: var(--dg-surface-soft);
+  color: var(--dg-text);
+}
+.dg-auth-eye .dg-icon {
+  width: 18px;
+  height: 18px;
+}
+.dg-auth-host.dg-account .dg-auth-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 3px 0 24px;
+}
+.dg-auth-host.dg-account :is(.dg-auth-options, .dg-auth-consent) label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.8;
+  font-weight: 500;
+  margin: 0;
+}
+.dg-auth-host.dg-account
+  :is(.dg-auth-options, .dg-auth-consent)
+  input[type="checkbox"] {
+  appearance: auto;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  padding: 0;
+  margin: 3px 0 0;
+  accent-color: var(--dg-accent);
+}
+.dg-auth-options button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dg-accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.dg-auth-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 11px 16px;
+  border: 1px solid color-mix(in srgb, var(--dg-yellow) 60%, transparent);
+  border-radius: 11px;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--dg-yellow-hover) 90%, transparent),
+    color-mix(in srgb, var(--dg-yellow) 85%, transparent)
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 40%),
+    0 3px 8px rgb(0 0 0 / 4%);
+  color: #141414 !important;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 250ms,
+    background 250ms,
+    box-shadow 250ms;
+}
+.dg-auth-button:hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 60%),
+    0 5px 14px rgb(0 0 0 / 9%);
+  transform: translateY(-1px);
+}
+.dg-auth-button:active {
+  transform: scale(0.98);
+}
+.dg-auth-button--secondary,
+.dg-auth-google {
+  background: color-mix(in srgb, var(--dg-surface) 88%, transparent);
+  border-color: var(--dg-line);
+  color: var(--dg-text) !important;
+}
+.dg-auth-submit,
+.dg-auth-google {
+  width: 100%;
+}
+.dg-auth-google:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+  transform: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%);
+}
+.dg-auth-host.dg-account .dg-auth-service-note {
+  display: block;
+  text-align: center;
+  font-size: 10px;
+  margin: 6px 0 0;
+  color: var(--dg-text-muted);
+}
+.dg-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: var(--dg-text-muted);
+  font-size: 11px;
+  margin: 20px 0;
+}
+.dg-auth-divider::before,
+.dg-auth-divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--dg-line);
+}
+.dg-auth-host.dg-account .dg-auth-switch {
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 23px 0 0;
+}
+.dg-auth-host.dg-account .dg-auth-switch a {
+  color: var(--dg-accent);
+  font-weight: 800;
+}
+.dg-auth-names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.dg-auth-phone {
+  display: grid;
+  grid-template-columns: 109px minmax(0, 1fr);
+  gap: 8px;
+}
+.dg-auth-strength {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin: -5px 0 17px;
+}
+.dg-auth-strength > span {
+  height: 3px;
+  background: var(--dg-line);
+  border-radius: 4px;
+  transition: background 250ms;
+}
+.dg-auth-strength small {
+  grid-column: 1/-1;
+  font-size: 10px;
+}
+.dg-auth-strength[data-strength="1"] > span:first-child {
+  background: #d2755a;
+}
+.dg-auth-strength[data-strength="2"] > span:nth-child(-n + 2) {
+  background: #c39a32;
+}
+.dg-auth-strength[data-strength="3"] > span:nth-child(-n + 3),
+.dg-auth-strength[data-strength="4"] > span {
+  background: #4d9c78;
+}
+.dg-auth-consent {
+  margin-bottom: 19px;
+}
+.dg-auth-consent a {
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dg-auth-host.dg-account [data-error] {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #c86464;
+  line-height: 1.5;
+}
+.dg-auth-host.dg-account [data-error][hidden] {
+  display: none;
+}
+.dg-auth-host.dg-account .dg-auth-notice {
+  font-size: 12px;
+  border: 1px solid var(--dg-line);
+  background: var(--dg-surface-soft);
+  border-radius: 9px;
+  padding: 11px 13px;
+  margin: 0 0 15px;
+}
+.dg-auth-spinner {
+  display: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgb(20 20 20 / 24%);
+  border-top-color: #141414;
+  border-radius: 50%;
+  animation: dg-auth-spin 700ms linear infinite;
+}
+[aria-busy="true"] .dg-auth-spinner {
+  display: block;
+}
+[aria-busy="true"] .dg-auth-submit {
+  opacity: 0.7;
+  cursor: wait;
+}
+.dg-auth-visual {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  overflow: hidden;
+  isolation: isolate;
+  background: #111715;
+  min-height: 100%;
+  view-transition-name: dg-auth-visual;
+}
+.is-register .dg-auth-visual {
+  grid-column: 1;
+}
+.dg-auth-art {
+  position: absolute;
+  inset: -75px -10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+  transform: rotate(-8deg) scale(1.1);
+  opacity: 0.82;
+}
+.dg-auth-rail {
+  align-self: start;
+  animation: dg-auth-drift 42s linear infinite;
+}
+.dg-auth-rail:nth-child(2) {
+  animation-direction: reverse;
+  animation-duration: 48s;
+}
+.dg-auth-rail:nth-child(3) {
+  animation-duration: 38s;
+}
+.dg-auth-rail-group {
+  display: grid;
+  gap: 13px;
+  padding-bottom: 13px;
+}
+.dg-auth-art-card {
+  position: relative;
+  aspect-ratio: 0.82;
+  overflow: hidden;
+  background: #24302d;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 17px;
+}
+.dg-auth-art-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dg-auth-art-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgb(0 0 0 / 82%), transparent 60%);
+}
+.dg-auth-art-card span {
+  position: absolute;
+  z-index: 1;
+  bottom: 13px;
+  left: 12px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+}
+.dg-auth-visual__veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, #101513, transparent 24%, transparent 75%, #101513),
+    radial-gradient(ellipse at center, rgb(9 18 14 / 60%), rgb(0 0 0 / 13%));
+}
+.dg-auth-signature {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 25px;
+  color: #fff;
+  text-align: center;
+}
+.dg-auth-signature > span {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  padding: 6px;
+  border-radius: 20px;
+  background: #f5f5f3;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 15%);
+}
+.dg-auth-signature img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.dg-auth-signature > strong {
+  font-size: 29px;
+  letter-spacing: -1px;
+}
+.dg-auth-signature strong span {
+  color: var(--dg-yellow);
+}
+.dg-auth-host.dg-account .dg-auth-signature p {
+  font-size: 20px;
+  font-weight: 600;
+  color: #eef1ee;
+  line-height: 1.5;
+  margin: 0;
+  text-shadow: 0 2px 12px #000;
+}
+.dg-auth-shell:focus-within .dg-auth-rail {
+  animation-play-state: paused;
+}
+:is(.dg-auth-host, .dg-auth-entry) :is(button, a, input, select):focus-visible {
+  outline: 2px solid var(--dg-focus);
+  outline-offset: 4px;
+}
+::view-transition-group(dg-auth-form),
+::view-transition-group(dg-auth-visual) {
+  animation-duration: 360ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes dg-auth-drift {
+  to {
+    transform: translateY(-33.3333333333%);
+  }
+}
+@keyframes dg-auth-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes dg-auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 900px) {
+  .dg-auth-form-panel {
+    padding-inline: 30px;
+  }
+  .dg-auth-host.dg-account .dg-auth-form-heading h1 {
+    font-size: 27px;
+  }
+}
+@media (max-width: 700px) {
+  .dg-auth-host.dg-account {
+    padding: 28px 16px 40px;
+  }
+  .dg-auth-shell {
+    display: block;
+    max-width: 480px;
+    min-height: 0;
+  }
+  .dg-auth-form-panel,
+  .is-register .dg-auth-form-panel {
+    padding: 28px 23px;
+  }
+  .dg-auth-visual {
+    display: none;
+  }
+  .dg-auth-host.dg-account .dg-auth-field input:not([type="checkbox"]),
+  .dg-auth-host.dg-account .dg-auth-phone select {
+    font-size: 16px;
+  }
+  .dg-auth-popover {
+    position: fixed;
+    top: 76px;
+    right: 16px;
+    width: min(316px, calc(100vw - 32px));
+  }
+  .dg-auth-popover::before {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .dg-auth-names {
+    gap: 9px;
+  }
+  .dg-auth-form-panel,
+  .is-register .dg-auth-form-panel {
+    padding: 25px 18px;
+  }
+  .dg-auth-options {
+    gap: 7px !important;
+  }
+  .dg-auth-options label,
+  .dg-auth-options button {
+    font-size: 11px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-auth-rail,
+  .dg-auth-form-panel {
+    animation: none;
+  }
+  :is(.dg-auth-host, .dg-auth-entry) * {
+    transition: none !important;
+  }
+  ::view-transition-group(dg-auth-form),
+  ::view-transition-group(dg-auth-visual) {
+    animation: none;
+  }
+}
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .dg-auth-popover {
+    background: var(--dg-surface);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dg-auth-spinner {
+    animation: none;
+  }
+  :is(.dg-auth-host, .dg-auth-entry) .dg-auth-button {
+    transform: none !important;
+  }
+}
+/* Signed-in customer identity and account menu. */
+:root .dg-header .dg-register.dg-auth-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 49px;
+  width: auto;
+  max-width: 205px;
+  padding: 5px 11px 5px 6px;
+  border-radius: 14px;
+  background: var(--dg-surface-soft);
+  color: var(--dg-text) !important;
+  border: 1px solid var(--dg-line);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%);
+  animation: none;
+}
+:root .dg-header .dg-register.dg-auth-profile:hover {
+  background: var(--dg-surface);
+  border-color: var(--dg-accent-border);
+  transform: translateY(-1px);
+}
+.dg-user-avatar,
+:root .dg-header .dg-register.dg-auth-profile .dg-user-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  clip-path: none;
+  margin: 0;
+  border-radius: 11px;
+  background: var(--dg-accent-soft);
+  border: 1px solid var(--dg-accent-border);
+  color: var(--dg-accent);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+.dg-user-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+:root .dg-header .dg-register.dg-auth-profile .dg-user-summary {
+  position: static;
+  display: grid;
+  gap: 3px;
+  width: auto;
+  height: auto;
+  max-width: 110px;
+  min-width: 0;
+  overflow: hidden;
+  clip-path: none;
+  margin: 0;
+}
+.dg-user-summary strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 800;
+  text-align: left;
+}
+.dg-user-summary small {
+  font-size: 11px;
+  color: var(--dg-accent);
+  font-weight: 750;
+  line-height: 1.3;
+  text-align: left;
+  white-space: nowrap;
+}
+:root .dg-header .dg-register.dg-auth-profile > .dg-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--dg-text-muted);
+}
+.dg-user-popover {
+  padding: 10px;
+  width: 320px;
+  max-height: calc(100dvh - 110px);
+  overflow: visible;
+  overscroll-behavior: contain;
+}
+.dg-auth-popover.dg-user-popover > .dg-user-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 9px 18px;
+  border-bottom: 1px solid var(--dg-line);
+  margin-bottom: 7px;
+}
+.dg-user-card > .dg-user-avatar {
+  width: 47px;
+  height: 47px;
+  border-radius: 14px;
+  font-size: 16px;
+}
+.dg-user-card > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.dg-user-card strong {
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.dg-user-card > div > span {
+  color: var(--dg-text-muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dg-user-menu {
+  display: grid;
+  gap: 3px;
+  max-height: max(120px, calc(100dvh - 230px));
+  overflow-y: auto;
+}
+.dg-user-menu :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 12px;
+  text-align: left;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--dg-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 230ms,
+    color 230ms;
+}
+.dg-user-menu :is(a, button):hover {
+  background: var(--dg-surface-soft);
+  color: var(--dg-accent);
+}
+.dg-user-menu .dg-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--dg-text-muted);
+}
+.dg-user-menu a > .dg-icon:last-child {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  opacity: 0.5;
+}
+.dg-user-menu b {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--dg-accent);
+  font-variant-numeric: tabular-nums;
+}
+.dg-user-menu .dg-user-logout {
+  margin-top: 7px;
+  border-top: 1px solid var(--dg-line);
+  border-radius: 0 0 9px 9px;
+  padding-top: 14px;
+  color: #c96565;
+}
+.dg-user-menu .dg-user-logout:hover {
+  background: rgb(190 70 70 / 9%);
+  color: #d67474;
+}
+.dg-user-logout .dg-icon {
+  color: inherit;
+}
+.dg-user-logout:disabled {
+  cursor: wait;
+  opacity: 0.5;
+}
+.dg-profile-photo {
+  display: flex;
+  gap: 22px;
+  align-items: flex-start;
+}
+.dg-profile-photo > .dg-user-avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 25px;
+  font-size: 30px;
+}
+.dg-profile-photo > div {
+  min-width: 0;
+}
+.dg-profile-photo h2 {
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+.dg-profile-photo p {
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.dg-profile-photo small {
+  display: block;
+  margin-top: 8px;
+}
+.dg-profile-photo input[hidden] {
+  display: none !important;
+}
+.dg-profile-details {
+  margin: 25px 0 0;
+}
+.dg-profile-details > div {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 15px;
+  padding: 18px 0;
+  border-top: 1px solid var(--dg-line);
+}
+.dg-profile-details dt {
+  font-size: 14px;
+  color: var(--dg-text-muted);
+}
+.dg-profile-details dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .dg-header.has-customer .dg-brand__identity {
+    display: none;
+  }
+  :root .dg-header .dg-register.dg-auth-profile {
+    max-width: 170px;
+    min-height: 43px;
+    gap: 7px;
+    padding: 4px 7px 4px 4px;
+  }
+  :root .dg-header .dg-register.dg-auth-profile .dg-user-avatar {
+    width: 31px;
+    height: 31px;
+    border-radius: 9px;
+  }
+  :root .dg-header .dg-register.dg-auth-profile .dg-user-summary {
+    max-width: 84px;
+  }
+  .dg-user-summary strong {
+    font-size: 12px;
+  }
+  .dg-user-summary small {
+    font-size: 10px;
+  }
+  .dg-profile-photo {
+    gap: 14px;
+  }
+  .dg-profile-photo > .dg-user-avatar {
+    width: 65px;
+    height: 65px;
+    border-radius: 18px;
+    font-size: 22px;
+  }
+  .dg-profile-details > div {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-user-menu :is(a, button) {
+    transition: none;
+  }
+  :root .dg-header .dg-register.dg-auth-profile:hover {
+    transform: none;
+  }
+}
+
+:root .dg-header .dg-auth-profile {
+  position: relative;
+}
+:root .dg-header .dg-auth-profile .dg-user-unread {
+  position: absolute;
+  top: -5px;
+  left: 29px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #c45959;
+  color: #fff;
+  border: 2px solid var(--dg-surface);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  z-index: 1;
+}

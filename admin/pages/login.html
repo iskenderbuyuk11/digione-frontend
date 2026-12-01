@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="az">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Administrator girişi — Digione.az</title>
+    <link rel="icon" href="/assets/icons/favicon.svg?v=digione-gold-mark" />
+    <link rel="stylesheet" href="/admin/assets/admin.css" />
+    <script src="/admin/assets/login.js" type="module"></script>
+  </head>
+  <body class="a-auth">
+    <main class="a-auth-shell">
+      <section class="a-auth-intro">
+        <a class="a-brand" href="/"
+          ><img
+            src="/assets/brands/digione-logo.png"
+            width="48"
+            height="48"
+            alt=""
+          /><span
+            >digione<span>.az</span><small>İDARƏETMƏ MƏRKƏZİ</small></span
+          ></a
+        >
+        <div>
+          <span class="a-eyebrow">BÜTÜN İDARƏETMƏ BİR YERDƏ</span>
+          <h1>Rəqəmsal mağazan.<br />Aydın nəzarət.</h1>
+          <p>
+            Məhsulları, sifarişləri və sayt məzmununu vahid idarəetmə
+            mərkəzindən idarə et.
+          </p>
+          <div class="a-auth-highlights">
+            <span>Serverdə səlahiyyət yoxlaması</span
+            ><span>Şifrələnmiş məhsul kodları</span
+            ><span>Administrator fəaliyyət tarixçəsi</span>
+          </div>
+        </div>
+        <a href="/">Müştəri saytına qayıt</a>
+      </section>
+      <section class="a-auth-form">
+        <span class="a-auth-icon"
+          ><svg><use href="/assets/icons/lucide.svg#shield-check"></use></svg
+        ></span>
+        <h2 data-login-title>Yenidən xoş gəldin</h2>
+        <p data-login-description>
+          İdarəetmə panelinə daxil olmaq üçün hesabını təsdiqlə.
+        </p>
+        <form data-login-form novalidate>
+          <div data-setup-fields hidden>
+            <label
+              >Ad və soyad<input
+                name="name"
+                autocomplete="name"
+                maxlength="120" /></label
+            ><label
+              >Birdəfəlik quraşdırma açarı<input
+                name="setupToken"
+                type="password"
+                autocomplete="off"
+              /><small
+                >Açar lokal .runtime/admin-setup-key.txt faylındadır. Standart
+                administrator şifrəsi yoxdur.</small
+              ></label
+            >
+          </div>
+          <div data-credentials>
+            <label
+              >E-poçt ünvanı<input
+                name="email"
+                type="email"
+                autocomplete="username"
+                required
+                placeholder="E-poçt ünvanın" /></label
+            ><label
+              >Şifrə<span class="a-password-input"
+                ><input
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  required
+                  maxlength="128"
+                  placeholder="Şifrən" /><button
+                  type="button"
+                  data-toggle-password
+                  aria-label="Şifrəni göstər"
+                >
+                  <svg>
+                    <use href="/assets/icons/lucide.svg#eye"></use>
+                  </svg></button></span
+            ></label>
+          </div>
+          <div data-mfa-fields hidden>
+            <label
+              >Authenticator / bərpa kodu<input
+                name="code"
+                inputmode="text"
+                autocomplete="one-time-code"
+                placeholder="6 rəqəmli kod və ya bərpa kodu"
+            /></label>
+          </div>
+          <p class="a-form-error" role="alert" data-error hidden></p>
+          <button
+            class="a-button a-button--primary a-button--wide"
+            type="submit"
+            data-submit
+          >
+            Daxil ol
+          </button>
+        </form>
+        <p class="a-auth-note">
+          Bu səhifə yalnız səlahiyyətli administratorlar üçündür.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

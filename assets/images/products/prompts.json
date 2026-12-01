@@ -1,0 +1,41 @@
+{
+  "generator": "built-in image_gen",
+  "assets": [
+    {
+      "name": "valorant",
+      "prompt": "Use case: ads-marketing. Asset type: premium ecommerce product card image, landscape 16:10. Create striking original cinematic game art for a VALORANT 1000 VP digital product example. A sleek original female futuristic tactical agent with short dark hair and streamlined dark armor, framed from waist up amid floating ruby red angular energy shards, deep charcoal and coral crimson light, sophisticated 3D key art with graphic clarity. Product-card composition with main figure centered slightly right, generous framing, upper corners unobstructed for UI badges, bottom 20 percent quiet shadow for HTML product name. Crisp high-quality materials and dramatic lighting, restrained expensive visual style. No guns, no violence, no text, no numbers, no lettering, no logo, no watermark. Original illustrative sample, not an official advertisement.",
+      "files": [
+        "assets/images/products/valorant-400.webp",
+        "assets/images/products/valorant-800.webp",
+        "assets/images/products/valorant-1200.webp"
+      ]
+    },
+    {
+      "name": "steam",
+      "prompt": "Use case: product-mockup. Asset type: premium ecommerce product card image, landscape 16:10. A beautiful unbranded metallic midnight-blue digital gift card standing diagonally on a dark blue glass podium, abstract cyan glowing orbit and tiny digital geometric particles, a small sculptural generic game controller visible behind it, sophisticated realistic 3D ecommerce campaign for a Steam 20 USD Gift Card sample. Cool navy, cobalt and icy cyan palette. Centered composition, entire card visible, upper corners clear for UI badges and bottom 20 percent dark quiet space for HTML product name. Premium tactile materials and beautiful clean studio reflections. No text, no numerals, no letters, no logos or watermarks.",
+      "files": [
+        "assets/images/products/steam-400.webp",
+        "assets/images/products/steam-800.webp",
+        "assets/images/products/steam-1200.webp"
+      ]
+    },
+    {
+      "name": "pubg",
+      "prompt": "Use case: ads-marketing. Asset type: premium ecommerce product card image, landscape 16:10. Cinematic original battle-royale gaming art for a PUBG Mobile 660 UC digital currency example. A fully helmeted modern tactical explorer in a dark jacket seen from chest up, powerful centered silhouette, beautiful cool slate-blue atmosphere with an amber sun rim light, floating subtle bronze digital coin shapes without symbols, smoky distant landscape, sophisticated polished realistic game key art. Upper corners free for UI badges, main subject centered and generously framed, bottom 20 percent quiet dark shadow for HTML product name. No guns, weapons, violence, text, numbers, letters, logos or watermarks. Original illustrative sample rather than official artwork.",
+      "files": [
+        "assets/images/products/pubg-400.webp",
+        "assets/images/products/pubg-800.webp",
+        "assets/images/products/pubg-1200.webp"
+      ]
+    },
+    {
+      "name": "roblox",
+      "prompt": "Use case: ads-marketing. Asset type: premium ecommerce product card image, landscape 16:10. Stylish playful original block-world gaming product art for a Roblox 800 Robux sample. Two friendly high-quality sculptural blocky toy adventurer avatars, one turquoise jacket and one lavender hoodie, floating on a small geometric midnight-purple platform with mint luminous square portals and a few smooth blank silver coins, sophisticated 3D product render, elegant expensive toy materials, clean lighting, deep teal and plum palette with restrained mint accents. Centered balanced composition, upper corners unobstructed for UI badges and bottom 20 percent dark negative space for HTML product name. No text, lettering, numerals, logos, currency signs or watermarks. Not official artwork.",
+      "files": [
+        "assets/images/products/roblox-400.webp",
+        "assets/images/products/roblox-800.webp",
+        "assets/images/products/roblox-1200.webp"
+      ]
+    }
+  ]
+}
