@@ -6,6 +6,11 @@ RewriteEngine On
 RewriteCond %{HTTP_HOST} ^www\.buykon\.com$ [NC]
 RewriteRule ^ https://buykon.com%{REQUEST_URI} [R=301,L]
 
+RewriteRule ^(profile|profil|balance|bonuses|checkout|support|cart|login|register|endirimler|populyar|kateqoriya|xeberler|melumat)/$ /$1 [R=301,L]
+RewriteCond %{QUERY_STRING} (^|&)checkout(?:=|&|$) [NC]
+RewriteRule ^hesab(?:\.html)?/?$ /checkout [R=301,L,QSD]
+RewriteRule ^hesab(?:\.html)?/?$ /profile [R=301,L]
+
 # Block direct requests to physical page/source folders, while allowing internal rewrites.
 RewriteCond %{THE_REQUEST} \s/+((?:admin/)?pages|backend|\.git)(?:[/\s?]) [NC]
 RewriteRule ^ - [R=404,L]
