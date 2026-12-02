@@ -73,6 +73,13 @@
       const customer = await api.refreshSession();
       if (dedicatedAuth) {
         if (customer) {
+          const params = new URLSearchParams(location.search);
+          if (params.get("google") === "success")
+            await window.DigioneNotify?.afterAuth({
+              registered: params.get("registered") === "1",
+              name: customer.name,
+              redirect: true,
+            });
           location.replace(authDestination());
           return;
         }

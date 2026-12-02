@@ -31,11 +31,26 @@
       .map((n) => [...n][0])
       .join("")
       .toLocaleUpperCase("az-AZ");
-    const photo =
+    let photo =
       typeof user.avatar === "string" &&
       /^\/(?:uploads|assets)\/[a-zA-Z0-9_./-]+$/.test(user.avatar)
         ? window.DigioneRuntime?.asset(user.avatar) || user.avatar
         : "";
+    if (!photo && typeof user.avatar === "string") {
+      try {
+        const url = new URL(user.avatar);
+        if (
+          url.protocol === "https:" &&
+          /^lh\d+\.googleusercontent\.com$/.test(url.hostname) &&
+          !url.port &&
+          !url.username &&
+          !url.password
+        )
+          photo = url.href;
+      } catch {
+        /* Keep initials for invalid or unsupported avatar URLs. */
+      }
+    }
     return `<span class="dg-user-avatar" data-initials="${esc(initials)}">${photo ? `<img src="${esc(photo)}" alt="" width="40" height="40">` : esc(initials)}</span>`;
   };
   document.addEventListener(
@@ -241,7 +256,7 @@
   const field = (name, label, type = "text", attrs = "") =>
     `<div class="dg-auth-field" data-auth-field="${name}"><label for="dg-auth-${name}">${label}</label><div class="dg-auth-input-wrap"><input id="dg-auth-${name}" name="${name}" type="${type}" ${attrs} aria-describedby="dg-auth-${name}-error">${type === "password" ? `<button type="button" class="dg-auth-eye" data-auth-eye aria-label="Şifrəni göstər" aria-pressed="false">${icon("eye")}</button>` : ""}</div><small id="dg-auth-${name}-error" data-error="${name}" hidden></small></div>`;
   const google = () =>
-    `<button class="dg-auth-button dg-auth-google" type="button" disabled aria-describedby="dg-auth-google-note"><img src="/assets/brands/google.png" width="18" height="18" alt="">Google ilə davam et</button><small class="dg-auth-service-note" id="dg-auth-google-note">Google girişi hazırda qoşulmayıb.</small>`;
+    `<button class="dg-auth-button dg-auth-google" type="button" data-auth-google disabled aria-describedby="dg-auth-google-note"><img src="/assets/brands/google.png" width="18" height="18" alt="">Google ilə davam et</button><small class="dg-auth-service-note" id="dg-auth-google-note" data-google-note>Google bağlantısı yoxlanılır…</small>`;
   const divider = (text) =>
     `<div class="dg-auth-divider"><span>${text}</span></div>`;
   function mount(root, options = {}) {
@@ -255,6 +270,76 @@
     root.innerHTML = `<section class="dg-auth-shell ${register ? "is-register" : ""}"><div class="dg-auth-form-panel"><div class="dg-auth-form-heading"><span class="dg-auth-eyebrow">${icon("shield-check")}DİGİONE HESABINIZ</span><h1>${register ? "Hesabınızı yaradın" : "Hesabınıza daxil olun"}</h1><p>${register ? "Rəqəmsal dünyaya ilk addımınızı atın." : "Digione.az-a yenidən xoş gəlmisiniz!"}</p></div>${register ? google() + divider("və ya e-poçt ilə") : ""}<form data-account-auth novalidate>${fields}<p class="dg-auth-notice" data-auth-notice hidden role="alert"></p><button class="dg-auth-button dg-auth-submit" type="submit"><span>${register ? "Qeydiyyatdan keç" : "Giriş et"}</span><span class="dg-auth-spinner" aria-hidden="true"></span></button></form>${register ? "" : divider("və ya") + google()}<p class="dg-auth-switch">${register ? "Artıq hesabınız var?" : "Hesabınız yoxdur?"} <a href="${register ? "/login" : "/register"}" data-auth-switch>${register ? "Giriş et" : "Qeydiyyatdan keçin"}</a></p></div>${visual()}</section>`;
     const form = root.querySelector("form"),
       notice = form.querySelector("[data-auth-notice]");
+    const googleButton = root.querySelector("[data-auth-google]");
+    const googleNote = root.querySelector("[data-google-note]");
+    api
+      .request("auth/google/status")
+      .then((status) => {
+        if (!googleButton.isConnected) return;
+        googleButton.disabled = !status.available;
+        if (status.available) {
+          googleNote.innerHTML = register
+            ? "Google ilə davam etmək üçün aşağıdakı istifadə şərtlərini qəbul edin."
+            : 'Davam etməklə <a href="/melumat?topic=terms" target="_blank" rel="noopener">istifadə şərtlərini</a> və <a href="/melumat?topic=privacy" target="_blank" rel="noopener">məxfilik siyasətini</a> qəbul edirsən.';
+        } else googleNote.textContent = "Google ilə giriş hazırda aktiv deyil.";
+      })
+      .catch(() => {
+        if (googleNote.isConnected)
+          googleNote.textContent =
+            "Google bağlantısı alınmadı. E-poçt ilə davam edə bilərsən.";
+      });
+    const googleMessage = {
+      cancelled:
+        "Google ilə giriş ləğv edildi. İstədiyin zaman yenidən yoxlaya bilərsən.",
+      expired: "Google girişinin vaxtı bitib. Düyməyə basıb yenidən yoxla.",
+      failed: "Google hesabını təsdiqləmək mümkün olmadı. Yenidən yoxla.",
+      unavailable: "Google ilə giriş hazırda aktiv deyil.",
+      blocked:
+        "Bu hesaba giriş məhdudlaşdırılıb. Müştəri dəstəyi ilə əlaqə saxla.",
+      conflict:
+        "Bu Google hesabı başqa hesaba bağlıdır. E-poçt və şifrə ilə daxil ol.",
+      link_required:
+        "Bu e-poçtla hesabın artıq var. Google hesabını bağlamaq üçün bir dəfə həmin e-poçt və sayt şifrənlə daxil ol. Sonrakı girişlərdə Google düyməsindən istifadə edə biləcəksən.",
+      registration_disabled: "Hazırda yeni hesabların qeydiyyatı bağlıdır.",
+      terms_required: "Google ilə qeydiyyat üçün istifadə şərtlərini qəbul et.",
+    }[new URLSearchParams(location.search).get("google")];
+    if (googleMessage) {
+      notice.textContent = googleMessage;
+      notice.hidden = false;
+    }
+    googleButton.onclick = async () => {
+      notice.hidden = true;
+      if (register && !form.elements.terms.checked) {
+        showField(
+          "terms",
+          "Google ilə davam etmək üçün istifadə şərtlərini qəbul edin.",
+        );
+        form.elements.terms.focus();
+        return;
+      }
+      googleButton.disabled = true;
+      googleButton.setAttribute("aria-busy", "true");
+      try {
+        const response = await api.request("auth/google/start", {
+          method: "POST",
+          body: {
+            next: new URLSearchParams(location.search).get("next") || "/",
+            mode: register ? "register" : "login",
+            terms: !register || form.elements.terms.checked,
+          },
+        });
+        const url = new URL(response.url);
+        if (url.origin !== "https://accounts.google.com")
+          throw new Error("Google ünvanı etibarlı deyil.");
+        location.assign(url.href);
+      } catch (error) {
+        notice.textContent = error.message;
+        notice.hidden = false;
+        googleButton.disabled = false;
+      } finally {
+        googleButton.removeAttribute("aria-busy");
+      }
+    };
     function showField(name, message) {
       const node = form.querySelector(`[data-error="${name}"]`),
         input = form.elements[name];
