@@ -44,6 +44,8 @@
     all = dialog.querySelector("[data-search-all]"),
     clear = dialog.querySelector("[data-search-clear]");
   let suppressTrigger = false;
+  let returnFocus = trigger;
+  const mobile = matchMedia("(max-width: 768px)");
   trigger.readOnly = true;
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-controls", dialog.id);
@@ -69,12 +71,12 @@
     suppressTrigger = true;
     dialog.close();
     trigger.setAttribute("aria-expanded", "false");
-    if (restoreFocus) trigger.focus();
+    if (restoreFocus) returnFocus.focus({ preventScroll: true });
     queueMicrotask(() => {
       suppressTrigger = false;
     });
   }
-  function open() {
+  function open(options = {}) {
     if (suppressTrigger || dialog.open) return;
     document
       .querySelectorAll(
@@ -83,7 +85,13 @@
       .forEach((button) => button.click());
     query.value = trigger.value;
     render();
-    dialog.showModal();
+    returnFocus =
+      options.returnFocus ||
+      (mobile.matches && document.querySelector("[data-mobile-search]")) ||
+      trigger;
+    dialog.classList.toggle("is-mobile", mobile.matches);
+    if (mobile.matches) dialog.show();
+    else dialog.showModal();
     trigger.setAttribute("aria-expanded", "true");
     query.focus();
     query.select();
@@ -158,6 +166,11 @@
     } else if (event.target.closest("a[data-search-result]")) close(false);
   });
   dialog.addEventListener("keydown", (event) => {
+    if (mobile.matches && event.key === "Escape") {
+      event.preventDefault();
+      close();
+      return;
+    }
     if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
     const items = [...dialog.querySelectorAll("[data-search-result]")],
       current = items.indexOf(document.activeElement);
@@ -186,5 +199,17 @@
     },
     true,
   );
-  window.DigioneSearch = Object.freeze({ open });
+  document.addEventListener("click", (event) => {
+    if (
+      mobile.matches &&
+      dialog.open &&
+      !dialog.contains(event.target) &&
+      !event.target.closest("[data-mobile-search],.dg-search")
+    )
+      close(false);
+  });
+  mobile.addEventListener("change", () => {
+    if (dialog.open) close(false);
+  });
+  window.DigioneSearch = Object.freeze({ open, close });
 })();

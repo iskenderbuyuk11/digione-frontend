@@ -59,6 +59,7 @@
           "/profil",
           "/balance",
           "/bonuses",
+          "/cart",
           "/checkout",
           "/support",
         ].includes(next.pathname)
