@@ -1,4 +1,4 @@
-import { api } from "./api.js";
+import { api } from "./api.js?v=buykon-server-1";
 const form = document.querySelector("[data-login-form]");
 let setup = false,
   challenge = "";

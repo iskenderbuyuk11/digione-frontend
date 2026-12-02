@@ -1,4 +1,4 @@
-import { api, esc, icon, labels } from "./api.js";
+import { api, esc, icon, labels } from "./api.js?v=buykon-server-1";
 let toastTimer;
 export function toast(message, error = false) {
   const node = document.querySelector("[data-toast]");
@@ -19,7 +19,8 @@ export const asset = (value) => {
   if (!value) return "/assets/icons/favicon.svg";
   if (/^[a-z0-9-]+$/.test(value))
     return `/assets/images/hero/${value}-960.webp`;
-  return value.startsWith("assets/") ? "/" + value : value;
+  const url = value.startsWith("assets/") ? "/" + value : value;
+  return window.DigioneRuntime?.asset(url) || url;
 };
 export function modal(title, body, actions = []) {
   const dialog = document.querySelector("[data-dialog]");

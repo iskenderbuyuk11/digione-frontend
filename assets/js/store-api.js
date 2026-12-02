@@ -2,16 +2,17 @@
   "use strict";
   let token = "",
     sessionPromise;
+  const url = (path) => window.DigioneRuntime?.api(path) || "/api/" + path;
   async function request(path, options = {}, retried = false) {
     if (!token) {
-      const r = await fetch("/api/auth/csrf", { credentials: "same-origin" });
+      const r = await fetch(url("auth/csrf"), { credentials: "include" });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "Serverə qoşulmaq mümkün deyil.");
       token = d.csrf;
     }
     const multipart = options.body instanceof FormData;
-    const response = await fetch("/api/" + path, {
-      credentials: "same-origin",
+    const response = await fetch(url(path), {
+      credentials: "include",
       ...options,
       headers: {
         ...(!multipart ? { "Content-Type": "application/json" } : {}),

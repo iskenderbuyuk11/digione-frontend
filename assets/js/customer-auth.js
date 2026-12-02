@@ -34,7 +34,7 @@
     const photo =
       typeof user.avatar === "string" &&
       /^\/(?:uploads|assets)\/[a-zA-Z0-9_./-]+$/.test(user.avatar)
-        ? user.avatar
+        ? window.DigioneRuntime?.asset(user.avatar) || user.avatar
         : "";
     return `<span class="dg-user-avatar" data-initials="${esc(initials)}">${photo ? `<img src="${esc(photo)}" alt="" width="40" height="40">` : esc(initials)}</span>`;
   };

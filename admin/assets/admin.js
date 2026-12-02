@@ -1,4 +1,12 @@
-import { api, esc, icon, money, date, labels, badge } from "./api.js";
+import {
+  api,
+  esc,
+  icon,
+  money,
+  date,
+  labels,
+  badge,
+} from "./api.js?v=buykon-server-1";
 import {
   toast,
   empty,
@@ -10,7 +18,7 @@ import {
   wireFields,
   readFields,
   categoryLabel,
-} from "./ui.js";
+} from "./ui.js?v=buykon-server-1";
 const main = document.querySelector("[data-main]");
 const layout = document.querySelector("[data-layout]");
 const state = {

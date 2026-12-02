@@ -372,7 +372,10 @@
   });
   let pending = false,
     timer;
-  const stream = new EventSource("/api/events");
+  const stream = new EventSource(
+    window.DigioneRuntime?.api("events") || "/api/events",
+    { withCredentials: true },
+  );
   stream.addEventListener("ready", (event) => {
     try {
       if (JSON.parse(event.data).version > Number(site.version || 0)) {

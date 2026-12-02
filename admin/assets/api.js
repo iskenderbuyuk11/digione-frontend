@@ -1,9 +1,10 @@
 let csrf = "";
+const apiUrl = (path) => window.DigioneRuntime?.api(path) || "/api/" + path;
 export async function api(path, options = {}, retried = false) {
   const original = options;
   if (!csrf) {
-    const response = await fetch("/api/auth/csrf", {
-      credentials: "same-origin",
+    const response = await fetch(apiUrl("auth/csrf"), {
+      credentials: "include",
     });
     const body = await response.json();
     csrf = body.csrf;
@@ -13,8 +14,8 @@ export async function api(path, options = {}, retried = false) {
     headers["Content-Type"] = "application/json";
     options = { ...options, body: JSON.stringify(options.body) };
   }
-  const response = await fetch("/api/" + path, {
-    credentials: "same-origin",
+  const response = await fetch(apiUrl(path), {
+    credentials: "include",
     ...options,
     headers,
   });
