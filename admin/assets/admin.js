@@ -114,7 +114,10 @@ async function render() {
   busy();
   try {
     const module = moduleBy(state.module);
-    if (["dashboard", "analytics"].includes(module.id))
+    if (module.id === "support-operators") {
+      const {operatorsPage} = await import("./support-management.js?v=1");
+      await operatorsPage(main, heading(module));
+    } else if (["dashboard", "analytics"].includes(module.id))
       await dashboard(module, version);
     else if (parts[1] === "new" || parts[2] === "edit" || module.singleton)
       await editor(

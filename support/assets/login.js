@@ -11,21 +11,22 @@
       if (d.operator) location.replace("/support-admin");
     })
     .catch(() => {});
+  if (new URLSearchParams(location.search).get("google")) { error.textContent = "Google təsdiqi alınmadı. Təyin edilmiş Gmail hesabınızla yenidən daxil olun."; error.hidden=false; }
   form.onsubmit = async (event) => {
     event.preventDefault();
     const button = form.querySelector("button");
     button.disabled = true;
     error.hidden = true;
     try {
-      await ui.request("support/login", {
+      const result = await ui.request("support/login", {
         method: "POST",
         body: {
           email: form.elements.email.value,
           password: form.elements.password.value,
-          code: form.elements.code.value,
         },
       });
-      location.assign("/support-admin");
+      form.elements.password.value = "";
+      if (result.googleRequired && result.url) location.assign(result.url);
     } catch (e) {
       error.textContent = e.message;
       error.hidden = false;

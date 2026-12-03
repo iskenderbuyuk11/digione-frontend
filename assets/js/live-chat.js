@@ -209,6 +209,7 @@
     notice(error.message, true);
   });
   async function open() {
+    if (session?.settings?.enabled === false) return;
     opened = true;
     panel.hidden = false;
     launcher.setAttribute("aria-expanded", "true");
@@ -465,5 +466,19 @@
     clearInterval(poll);
     socket?.disconnect();
   });
+  async function syncSettings() {
+    try {
+      const settings = await request("chat/settings");
+      if (session) { session.settings = settings; session.ai.available = settings.enabled && settings.aiEnabled; }
+      root.hidden = !settings.enabled;
+      document.querySelectorAll("[data-live-chat-open]").forEach(b => b.hidden = !settings.enabled);
+      const handoff = [...root.querySelectorAll("[data-lc-quick] button")].find(b => b.textContent.includes("Operatora"));
+      if (handoff) handoff.hidden = !settings.operatorsEnabled || !settings.withinHours;
+      if (!settings.enabled && opened) close();
+    } catch {}
+  }
+  syncSettings();
+  const settingsPoll = setInterval(syncSettings, 10000);
+  window.addEventListener("pagehide", () => clearInterval(settingsPoll));
   window.DigioneLiveChat = Object.freeze({ open });
 })();

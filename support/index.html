@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
     <title>Digione Dəstək — Operator paneli</title>
-    <script src="/assets/js/runtime-config.js?v=support-3" defer></script>
-    <link rel="stylesheet" href="/assets/css/live-chat.css?v=support-3" />
-    <link rel="stylesheet" href="/support-assets/panel.css?v=support-3" />
+    <script src="/assets/js/runtime-config.js?v=support-4" defer></script>
+    <link rel="stylesheet" href="/assets/css/live-chat.css?v=support-4" />
+    <link rel="stylesheet" href="/support-assets/panel.css?v=support-4" />
     <script src="/assets/vendor/socket.io.min.js" defer></script>
-    <script src="/assets/js/support-shared.js?v=support-3" defer></script>
-    <script src="/support-assets/panel.js?v=support-3" defer></script>
+    <script src="/assets/js/support-shared.js?v=support-4" defer></script>
+    <script src="/support-assets/panel.js?v=support-4" defer></script>
   </head>
   <body class="support-app">
     <div class="sa-loading" data-boot>
@@ -297,6 +297,7 @@
         </div>
         <div data-details-content hidden>
           <div data-profile></div>
+          <div data-customer-extra></div>
           <section class="sa-detail-section">
             <h3>Son sifarişlər</h3>
             <div data-orders></div>
@@ -328,5 +329,6 @@
       </aside>
     </div>
     <div class="sa-toasts" role="status" aria-live="polite" data-toasts></div>
+    <dialog class="sa-order-dialog" data-order-dialog><div><h2>Sifariş detalları</h2><button type="button" data-order-close aria-label="Bağla">Bağla</button></div><section data-order-body></section></dialog>
   </body>
 </html>

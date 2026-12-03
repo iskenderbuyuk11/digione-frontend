@@ -42,7 +42,7 @@ body.support-app {
 }
 .sa-shell {
   display: grid;
-  grid-template-columns: 68px 300px minmax(340px, 1fr) 292px;
+  grid-template-columns: 72px 330px minmax(340px, 1fr) 330px;
   grid-template-rows: 82px minmax(0, 1fr);
   height: 100dvh;
   max-width: 1920px;
@@ -112,7 +112,7 @@ body.support-app {
   min-width: 0;
 }
 .sa-top-title small {
-  font-size: 8px;
+  font-size: 14px;
   letter-spacing: 1.6px;
   color: var(--sc-muted);
   font-weight: 750;
@@ -138,7 +138,7 @@ body.support-app {
   border-right: 1px solid var(--sc-line);
 }
 .sa-metrics span {
-  font-size: 10px;
+  font-size: 14px;
   color: var(--sc-muted);
   display: flex;
   align-items: center;
@@ -162,7 +162,7 @@ body.support-app {
   box-shadow: 0 0 0 3px #e8ac420e;
 }
 .sa-connection {
-  font-size: 9px;
+  font-size: 14px;
   color: var(--sc-muted);
   white-space: nowrap;
 }
@@ -185,7 +185,7 @@ body.support-app {
   background: #17b78b;
 }
 .sa-presence select {
-  font-size: 11px;
+  font-size: 14px;
   border: 0;
   background: transparent;
   width: 77px;
@@ -214,7 +214,7 @@ body.support-app {
   margin: 0;
 }
 .sa-inbox-title h2 > span {
-  font-size: 10px;
+  font-size: 14px;
   color: var(--sc-muted);
   background: var(--sc-soft);
   padding: 2px 7px;
@@ -247,7 +247,7 @@ body.support-app {
   flex: 1;
   border: 0;
   background: none;
-  font-size: 10px;
+  font-size: 14px;
 }
 .sa-search > span {
   display: flex;
@@ -267,7 +267,7 @@ body.support-app {
 .sa-filters button {
   justify-content: flex-start;
   padding: 9px 12px;
-  font-size: 11px;
+  font-size: 14px;
   color: var(--sc-muted);
   gap: 10px;
   text-align: left;
@@ -286,7 +286,7 @@ body.support-app {
 }
 .sa-filters b {
   margin-left: auto;
-  font-size: 9px;
+  font-size: 14px;
   background: var(--sc-soft);
   border-radius: 5px;
   padding: 1px 5px;
@@ -297,7 +297,7 @@ body.support-app {
   align-items: center;
   justify-content: space-between;
   padding: 16px 23px 10px;
-  font-size: 9px;
+  font-size: 14px;
   letter-spacing: 1px;
   text-transform: uppercase;
   font-weight: 750;
@@ -385,19 +385,19 @@ body.support-app {
   gap: 7px;
 }
 .sa-conversation-copy strong {
-  font-size: 11px;
+  font-size: 14px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 700;
 }
 .sa-conversation-copy time {
-  font-size: 8px;
+  font-size: 14px;
   color: var(--sc-muted);
   white-space: nowrap;
 }
 .sa-conversation-copy p {
-  font-size: 10px;
+  font-size: 14px;
   color: var(--sc-muted);
   margin: 4px 0 7px;
   white-space: nowrap;
@@ -414,7 +414,7 @@ body.support-app {
   gap: 5px;
 }
 .sa-conversation-meta > small:not(.sa-tag) {
-  font-size: 8px;
+  font-size: 14px;
   color: var(--sc-muted);
   max-width: 74px;
   overflow: hidden;
@@ -430,11 +430,11 @@ body.support-app {
   background: #129e98;
   color: #fff;
   border-radius: 50%;
-  font-size: 8px;
+  font-size: 14px;
 }
 .sa-tag {
   display: inline-block;
-  font-size: 8px;
+  font-size: 14px;
   line-height: 1.7;
   padding: 1px 6px;
   border-radius: 4px;
@@ -465,7 +465,7 @@ body.support-app {
   gap: 6px;
   padding: 13px 20px;
   border-top: 1px solid var(--sc-line);
-  font-size: 8px;
+  font-size: 14px;
   color: var(--sc-muted);
 }
 .sa-inbox-foot .sa-dot {
@@ -473,7 +473,7 @@ body.support-app {
   height: 5px;
 }
 .sa-more {
-  font-size: 10px !important;
+  font-size: 14px !important;
   border-top: 1px solid var(--sc-line) !important;
   border-radius: 0 !important;
   padding: 9px !important;
@@ -541,7 +541,7 @@ body.support-app {
   height: 30px;
 }
 .sa-eyebrow {
-  font-size: 9px;
+  font-size: 14px;
   letter-spacing: 1.9px;
   color: var(--sc-accent);
   font-weight: 800;
@@ -553,7 +553,7 @@ body.support-app {
   margin: 12px 0;
 }
 .sa-welcome p {
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.85;
   color: var(--sc-muted);
   max-width: 315px;
@@ -564,7 +564,7 @@ body.support-app {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 14px;
   color: var(--sc-muted);
   margin: 25px 0;
 }
@@ -581,7 +581,7 @@ body.support-app {
     inset 0 1px #ffffff26,
     0 3px 9px #159e9820;
   padding: 9px 13px;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 650;
   border-radius: 8px;
   transition:
@@ -627,7 +627,7 @@ body.support-app {
   margin: 0;
 }
 .sa-thread-head p {
-  font-size: 10px;
+  font-size: 14px;
   color: var(--sc-muted);
   margin: 3px 0 0;
 }
@@ -647,7 +647,7 @@ body.support-app {
   flex-wrap: wrap;
 }
 .sa-thread-actions button:not(.sa-primary) {
-  font-size: 10px;
+  font-size: 14px;
   padding: 6px 8px;
   color: var(--sc-muted);
 }
@@ -675,11 +675,11 @@ body.support-app {
   flex: 1;
   border: 0;
   background: transparent;
-  font-size: 10px;
+  font-size: 14px;
   padding: 4px 0;
 }
 .sa-message-search button {
-  font-size: 9px;
+  font-size: 14px;
   color: var(--sc-muted);
 }
 .sa-message-log {
@@ -694,15 +694,15 @@ body.support-app {
   max-width: min(82%, 520px);
 }
 .sa-message-log .sc-bubble p {
-  font-size: 12px;
+  font-size: 14px;
 }
 .sa-message-log .sc-sender {
-  font-size: 10px;
+  font-size: 14px;
 }
 .sa-typing {
   padding: 4px 27px;
   color: var(--sc-muted);
-  font-size: 10px;
+  font-size: 14px;
 }
 .sa-typing span {
   animation: sa-blink 1.1s infinite;
@@ -721,7 +721,7 @@ body.support-app {
   box-shadow: 0 0 0 3px #41aaa909;
 }
 .sa-composer-hint {
-  font-size: 9px;
+  font-size: 14px;
   color: var(--sc-muted);
   margin: 0 4px 5px;
 }
@@ -729,7 +729,7 @@ body.support-app {
   width: 100%;
   border: 0;
   background: none;
-  font-size: 12px;
+  font-size: 14px;
   resize: none;
   padding: 6px 4px;
   line-height: 1.7;
@@ -750,7 +750,7 @@ body.support-app {
   padding: 6px;
 }
 .sa-compose-tools > .sa-ai-draft-button {
-  font-size: 9px;
+  font-size: 14px;
   color: #9576bd !important;
   margin-left: 3px;
 }
@@ -758,7 +758,7 @@ body.support-app {
   flex: 1;
 }
 .sa-compose-tools > small {
-  font-size: 8px;
+  font-size: 14px;
   color: var(--sc-muted);
   margin-right: 9px;
 }
@@ -778,7 +778,7 @@ body.support-app {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 14px;
   color: #9c82c8;
 }
 .sa-draft > div > span {
@@ -792,12 +792,12 @@ body.support-app {
   margin-left: auto;
 }
 .sa-draft > p {
-  font-size: 11px;
+  font-size: 14px;
   white-space: pre-wrap;
   line-height: 1.8;
 }
 .sa-draft .sa-primary {
-  font-size: 9px;
+  font-size: 14px;
   padding: 5px 9px;
 }
 .sa-templates,
@@ -816,7 +816,7 @@ body.support-app {
 .sa-templates button {
   display: block;
   width: 100%;
-  font-size: 11px;
+  font-size: 14px;
   text-align: left;
   padding: 9px;
   line-height: 1.7;
@@ -847,7 +847,7 @@ body.support-app {
   border: 1px solid var(--sc-line);
   border-radius: 7px;
   background: var(--sc-soft);
-  font-size: 11px;
+  font-size: 14px;
   padding: 6px;
   min-width: 0;
   flex: 1;
@@ -867,7 +867,7 @@ body.support-app {
 }
 .sa-details-title h2 {
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
   letter-spacing: -0.2px;
 }
 .sa-details-close {
@@ -890,7 +890,7 @@ body.support-app {
   margin: 11px 0 3px;
 }
 .sa-profile > span:not(.sc-avatar) {
-  font-size: 10px;
+  font-size: 14px;
   color: var(--sc-muted);
 }
 .sa-profile-fields {
@@ -904,7 +904,7 @@ body.support-app {
   display: grid;
   grid-template-columns: 74px minmax(0, 1fr);
   gap: 8px;
-  font-size: 10px;
+  font-size: 14px;
   line-height: 1.7;
 }
 .sa-profile-fields dt {
@@ -928,7 +928,7 @@ body.support-app {
   border-radius: 9px;
 }
 .sa-balances span {
-  font-size: 8px;
+  font-size: 14px;
   color: var(--sc-muted);
   display: block;
 }
@@ -939,7 +939,7 @@ body.support-app {
   letter-spacing: -0.4px;
 }
 .sa-restricted {
-  font-size: 8px;
+  font-size: 14px;
   color: var(--sc-muted);
   margin: -5px 23px 17px;
 }
@@ -948,7 +948,7 @@ body.support-app {
   padding: 19px 22px;
 }
 .sa-detail-section h3 {
-  font-size: 10px;
+  font-size: 14px;
   display: flex;
   gap: 5px;
   align-items: center;
@@ -965,12 +965,12 @@ body.support-app {
 }
 .sa-detail-section > p {
   color: var(--sc-muted);
-  font-size: 9px;
+  font-size: 14px;
   margin: -4px 0 12px;
 }
 .sa-subtle {
   color: var(--sc-muted);
-  font-size: 9px;
+  font-size: 14px;
   line-height: 1.8;
 }
 .sa-order {
@@ -979,7 +979,7 @@ body.support-app {
   gap: 8px;
   padding: 10px 0;
   border-bottom: 1px dashed var(--sc-line);
-  font-size: 10px;
+  font-size: 14px;
 }
 .sa-order span {
   display: flex;
@@ -990,12 +990,12 @@ body.support-app {
   text-align: right;
 }
 .sa-order small {
-  font-size: 8px;
+  font-size: 14px;
   color: var(--sc-muted);
 }
 .sa-order b,
 .sa-order strong {
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 650;
 }
 .sa-previous {
@@ -1004,7 +1004,7 @@ body.support-app {
   padding: 8px 0 !important;
   width: 100%;
   border-radius: 0 !important;
-  font-size: 10px !important;
+  font-size: 14px !important;
   border-bottom: 1px solid var(--sc-line) !important;
 }
 .sa-detail-section form {
@@ -1017,7 +1017,7 @@ body.support-app {
   width: 100%;
   border: 0;
   background: transparent;
-  font-size: 10px;
+  font-size: 14px;
   resize: vertical;
   min-height: 55px;
   max-height: 150px;
@@ -1029,7 +1029,7 @@ body.support-app {
   background: var(--sc-bg);
   border: 1px solid var(--sc-line);
   padding: 5px 8px;
-  font-size: 9px;
+  font-size: 14px;
 }
 .sa-note {
   padding: 10px 0;
@@ -1037,20 +1037,20 @@ body.support-app {
 }
 .sa-note p {
   white-space: pre-wrap;
-  font-size: 10px;
+  font-size: 14px;
   line-height: 1.7;
   margin: 0 0 5px;
   overflow-wrap: anywhere;
 }
 .sa-note small {
-  font-size: 8px;
+  font-size: 14px;
   color: var(--sc-muted);
 }
 .sa-history-item {
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  font-size: 9px;
+  font-size: 14px;
   padding: 8px 0;
   color: var(--sc-muted);
 }
@@ -1063,7 +1063,7 @@ body.support-app {
   flex-shrink: 0;
 }
 .sa-history-item small {
-  font-size: 8px;
+  font-size: 14px;
   display: block;
   margin-top: 3px;
   opacity: 0.7;
@@ -1086,7 +1086,7 @@ body.support-app {
   box-shadow: var(--sc-shadow);
   border-radius: 10px;
   padding: 12px 18px;
-  font-size: 12px;
+  font-size: 14px;
   animation: sc-message-in 0.2s ease-out;
   color: var(--sc-text);
 }
@@ -1099,7 +1099,7 @@ body.support-app {
   align-content: center;
   gap: 10px;
   height: 100dvh;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--sc-muted);
 }
 .sa-flash {
@@ -1107,7 +1107,7 @@ body.support-app {
 }
 .sa-details .sc-empty {
   min-height: 330px;
-  font-size: 11px;
+  font-size: 14px;
 }
 .sa-details .sc-empty .sc-icon {
   width: 30px;
@@ -1115,7 +1115,7 @@ body.support-app {
 }
 .sa-details .sc-empty p {
   max-width: 180px;
-  font-size: 11px;
+  font-size: 14px;
 }
 .sa-login {
   display: grid;
@@ -1149,7 +1149,7 @@ body.support-app {
 }
 .sa-login-brand > span > span {
   display: block;
-  font-size: 10px;
+  font-size: 14px;
   letter-spacing: 3px;
   color: var(--sc-accent);
   margin-top: 4px;
@@ -1161,7 +1161,7 @@ body.support-app {
   margin: 12px 0;
 }
 .sa-login-card > p {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--sc-muted);
   line-height: 1.8;
   max-width: 330px;
@@ -1176,11 +1176,11 @@ body.support-app {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 650;
 }
 .sa-login-card label > small {
-  font-size: 9px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--sc-muted);
   margin-top: -6px;
@@ -1191,23 +1191,23 @@ body.support-app {
   border-radius: 9px;
   padding: 12px;
   background: var(--sc-soft);
-  font-size: 12px;
+  font-size: 14px;
 }
 .sa-login-card form > .sa-primary {
   padding: 12px;
   justify-content: space-between;
   margin-top: 3px;
-  font-size: 12px;
+  font-size: 14px;
 }
 .sa-login-card .sa-login-foot {
-  font-size: 10px;
+  font-size: 14px;
   border-top: 1px solid var(--sc-line);
   padding-top: 22px;
   margin-top: 27px;
   max-width: 100%;
 }
 .sa-login-error {
-  font-size: 11px;
+  font-size: 14px;
   color: #c94858;
   margin: 0;
 }
@@ -1231,13 +1231,13 @@ body.support-app {
   margin: 16px 0;
 }
 .sa-login-aside p {
-  font-size: 12px;
+  font-size: 14px;
   max-width: 290px;
   line-height: 1.8;
   color: #648a94;
 }
 .sa-login-aside > small {
-  font-size: 9px;
+  font-size: 14px;
   letter-spacing: 1px;
   margin-top: 70px;
   color: #6c939a;
@@ -1322,7 +1322,7 @@ body.support-app {
     font-size: 21px;
   }
   .sa-conversation-copy strong {
-    font-size: 12px;
+    font-size: 14px;
   }
 }
 @media (max-width: 1200px) {
@@ -1358,7 +1358,7 @@ body.support-app {
     padding-right: 15px;
   }
   .sa-metrics span {
-    font-size: 9px;
+    font-size: 14px;
     gap: 7px;
   }
   .sa-connection {
@@ -1371,7 +1371,7 @@ body.support-app {
     padding-inline: 15px;
   }
   .sa-thread-actions button:not(.sa-primary) {
-    font-size: 9px;
+    font-size: 14px;
   }
   .sa-chat {
     grid-column: 3/4;
@@ -1388,7 +1388,7 @@ body.support-app {
     font-size: 16px;
   }
   .sa-top-title small {
-    font-size: 7px;
+    font-size: 14px;
   }
   .sa-presence {
     padding: 6px;
@@ -1412,7 +1412,7 @@ body.support-app {
     height: 28px;
   }
   .sa-conversation-copy strong {
-    font-size: 10px;
+    font-size: 14px;
   }
   .sa-compose-tools > small {
     display: none;
@@ -1424,7 +1424,7 @@ body.support-app {
     margin-inline: 12px;
   }
   .sa-compose-tools > .sa-ai-draft-button {
-    font-size: 8px;
+    font-size: 14px;
   }
   .sa-message-log .sc-message-content {
     max-width: 82%;
@@ -1486,14 +1486,14 @@ body.support-app {
     font-size: 15px;
   }
   .sa-top-title small {
-    font-size: 6px;
+    font-size: 14px;
     letter-spacing: 1px;
   }
   .sa-metrics {
     display: none;
   }
   .sa-presence select {
-    font-size: 10px;
+    font-size: 14px;
     width: 68px;
   }
   .sa-presence {
@@ -1523,10 +1523,10 @@ body.support-app {
     width: 22px;
   }
   .sa-thread-head h2 {
-    font-size: 12px;
+    font-size: 14px;
   }
   .sa-thread-head p {
-    font-size: 9px;
+    font-size: 14px;
   }
   .sa-thread-head .sc-avatar {
     width: 30px;
@@ -1542,7 +1542,7 @@ body.support-app {
     gap: 2px;
   }
   .sa-thread-actions .sa-primary {
-    font-size: 9px;
+    font-size: 14px;
     padding: 7px 8px;
   }
   .sa-thread-actions .sc-icon {
@@ -1551,7 +1551,7 @@ body.support-app {
   }
   .sa-thread-actions button:not(.sa-primary) {
     padding: 5px;
-    font-size: 8px;
+    font-size: 14px;
     gap: 3px;
   }
   .sa-message-search {
@@ -1559,11 +1559,11 @@ body.support-app {
     gap: 5px;
   }
   .sa-message-search input {
-    font-size: 9px;
+    font-size: 14px;
   }
   .sa-message-search button {
     padding: 3px;
-    font-size: 8px;
+    font-size: 14px;
   }
   .sa-message-log {
     padding: 8px 10px;
@@ -1576,7 +1576,7 @@ body.support-app {
     width: 22px;
     height: 22px;
     flex-basis: 22px;
-    font-size: 8px;
+    font-size: 14px;
     border-radius: 7px;
   }
   .sa-message-log .sc-message-content {
@@ -1586,7 +1586,7 @@ body.support-app {
     padding: 8px 10px;
   }
   .sa-message-log .sc-bubble p {
-    font-size: 11px;
+    font-size: 14px;
   }
   .sa-composer {
     margin: 8px;
@@ -1594,7 +1594,7 @@ body.support-app {
     padding: 8px;
   }
   .sa-composer > textarea {
-    font-size: 11px;
+    font-size: 14px;
     min-height: 52px;
   }
   .sa-compose-tools {
@@ -1609,15 +1609,15 @@ body.support-app {
     height: 13px;
   }
   .sa-compose-tools .sa-primary {
-    font-size: 9px;
+    font-size: 14px;
     padding: 7px 8px;
   }
   .sa-compose-tools > .sa-ai-draft-button {
-    font-size: 8px;
+    font-size: 14px;
     gap: 3px;
   }
   .sa-composer-hint {
-    font-size: 8px;
+    font-size: 14px;
   }
   .sa-details {
     top: 72px;
@@ -1648,10 +1648,44 @@ body.support-app {
     gap: 5px;
   }
   .sa-transfer select {
-    font-size: 9px;
+    font-size: 14px;
   }
   .sa-transfer .sa-primary {
-    font-size: 9px;
+    font-size: 14px;
     padding: 6px;
   }
 }
+
+/* Readable support workspace; all treatments stay within the support app. */
+body.support-app { font-size: 15px; line-height: 1.6; --sc-accent: #a67a00; }
+body.support-app[data-theme="dark"] { --sc-accent: #f6cf32; }
+.sa-top-title h1 { font-size: 24px; }
+.sa-inbox-title h2, .sa-thread-head h2, .sa-details-title h2 { font-size: 20px; }
+.sa-profile h3 { font-size: 20px; }
+.sa-message-log .sc-bubble p, .sa-composer > textarea { font-size: 16px; line-height: 1.75; }
+.sa-conversation { padding: 18px 14px !important; gap: 12px !important; margin-block: 6px; }
+.sa-conversation-copy strong { font-size: 15px; }
+.sa-conversation-copy p { margin-block: 6px 10px; }
+.sa-conversation-avatar .sc-avatar { width: 40px; height: 40px; }
+.sa-conversation.is-selected { background: color-mix(in srgb, var(--sc-accent) 9%, var(--sc-bg)) !important; border-color: color-mix(in srgb, var(--sc-accent) 28%, transparent) !important; }
+.sa-conversation.is-selected:before { background: var(--sc-accent); }
+.sa-profile-fields > div { grid-template-columns: 96px minmax(0,1fr); overflow-wrap: anywhere; }
+.sa-filters button { min-height: 44px; padding: 11px 14px; }
+.sa-tag, .sa-conversation-copy time, .sa-conversation-meta > small:not(.sa-tag) { font-size: 12px; }
+.sa-presence select { width: 94px; }
+.support-app button:not(.sa-conversation):not(.sa-previous) { min-height: 36px; transition: background .25s, border-color .25s, transform .25s, box-shadow .25s; }
+.support-app .sa-primary, .sa-thread-actions button, .sa-rail > button, .sa-compose-tools > button { border: 1px solid color-mix(in srgb, var(--sc-accent) 20%, var(--sc-line)); background: linear-gradient(140deg,#ffffff20,#ffffff04), color-mix(in srgb,var(--sc-bg) 85%,transparent); backdrop-filter: blur(14px) saturate(1.3); box-shadow: inset 0 1px #ffffff40, inset 0 -1px #00000008, 0 3px 12px #00000008; border-radius: 12px; }
+.support-app .sa-primary { background: linear-gradient(130deg,#f6cf32ee,#ffdf77c9); color: #1b180b; padding: 11px 16px; font-size: 15px; }
+.support-app .sa-primary:hover { background: linear-gradient(130deg,#ffdf63,#f6cf32dc); transform: translateY(-1px); }
+.support-app button:focus-visible, .support-app a:focus-visible { outline: 3px solid var(--sc-accent); outline-offset: 3px; }
+.support-app button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.sa-details summary { cursor: pointer; padding: 14px 0; font-weight: 750; }
+.sa-details details { border-bottom: 1px solid var(--sc-line); padding-inline: 20px; }
+.sa-details details > div { padding-bottom: 16px; }
+@media(max-width:1250px) { .sa-shell { grid-template-columns: 64px 300px minmax(0,1fr); } .sa-top { grid-area: 1/2/2/4; } }
+@media(max-width:650px) { .sa-shell { grid-template-columns: 48px minmax(0,1fr); } .sa-top { grid-area: 1/2/2/3; } .sa-top-title h1 { font-size: 18px; } .sa-top-title small { font-size: 10px; } .sa-thread-head h2 { font-size: 18px; } .sa-message-log .sc-bubble p { font-size: 15px; } .sa-thread-actions { gap: 6px; } .sa-thread-actions button { flex: 1 1 auto; } .sa-message-search { flex-wrap: wrap; } }
+@media(prefers-reduced-motion:reduce) { .support-app *, .support-app *:before, .support-app *:after { animation: none !important; transition: none !important; } }
+
+.sa-order-dialog { width: min(620px,calc(100vw - 32px)); background:var(--sc-bg); color:var(--sc-text); border:1px solid var(--sc-line); border-radius:20px; padding:24px; }
+.sa-order-dialog::backdrop {background:#0008;backdrop-filter:blur(6px)}
+.sa-order-dialog > div {display:flex;justify-content:space-between;align-items:center;gap:12px}

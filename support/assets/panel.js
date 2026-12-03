@@ -190,7 +190,7 @@
         c.orders
           .map(
             (o) =>
-              `<div class="sa-order"><span><strong>#${o.number}</strong><small>${ui.date(o.created_at)}</small></span><span><b>${money(o.total_cents)}</b><small>${e({ pending: "Gözləyir", payment_confirmed: "Ödəniş təsdiqlənib", preparing: "Hazırlanır", completed: "Tamamlanıb", cancelled: "Ləğv edilib", refunded: "Geri qaytarılıb" }[o.status] || o.status)}</small></span></div>`,
+              `<button type="button" class="sa-order" data-order-id="${o.id}"><span><strong>#${o.number}</strong><small>${ui.date(o.created_at)}</small></span><span><b>${money(o.total_cents)}</b><small>${e({ pending: "Gözləyir", payment_confirmed: "Ödəniş təsdiqlənib", preparing: "Hazırlanır", completed: "Tamamlanıb", cancelled: "Ləğv edilib", refunded: "Geri qaytarılıb" }[o.status] || o.status)}</small></span></button>`,
           )
           .join("")
       : '<p class="sa-subtle">' +
@@ -198,6 +198,13 @@
           ? "Şəxsi məlumat üçün hesabına daxil olmalıdır."
           : "Sifariş oxuma səlahiyyəti tələb olunur.") +
         "</p>";
+    const rows = entries => `<dl class="sa-profile-fields">${entries.map(([k,v])=>`<div><dt>${e(k)}</dt><dd>${e(v ?? "—")}</dd></div>`).join("")}</dl>`;
+    const accordion = (title,body) => `<details><summary>${e(title)}</summary><div>${body}</div></details>`;
+    $("[data-customer-extra]").innerHTML = c.guest ? "" : accordion("Hesab məlumatları",rows([["İstifadəçi ID",c.id],["Status",c.active===undefined?"—":c.active?"Aktiv":"Deaktiv"],["Son aktivlik",c.last_seen_at?ui.date(c.last_seen_at)+" "+ui.time(c.last_seen_at):"—"]])) +
+      (c.totalSpentCents===undefined?"":accordion("Alış-veriş xülasəsi",rows([["Ümumi alış",money(c.totalSpentCents)],["Sifarişlər",c.orderCount],["Tamamlanan",c.completedOrders],["Gözləyən",c.pendingOrders]]))) +
+      (c.payments?accordion("Ödəniş tarixçəsi",c.payments.length?c.payments.map(p=>`<div class="sa-order"><span>#${p.number}<small>${ui.date(p.verified_at)} · ${e(p.provider)}</small></span><span>${money(p.amount_cents)}<small>${p.status==="paid"?"Ödənilib":"Geri qaytarılıb"}</small></span></div>`).join(""):"Ödəniş yoxdur."):"") +
+      (c.coupons?accordion("Qazanılmış kuponlar",c.coupons.length?c.coupons.map(p=>`<div class="sa-order"><strong>${e(p.coupon_code)}</strong><small>${p.coupon_expires_at?ui.date(p.coupon_expires_at):""}</small></div>`).join(""):"Kupon yoxdur."):"") +
+      (c.spins?accordion("Şans çarxı tarixçəsi",c.spins.length?c.spins.map(p=>`<div class="sa-order"><strong>${e(p.prize?.name)}</strong><small>${ui.date(p.created_at)}</small></div>`).join(""):"Fırlatma yoxdur."):"");
     $("[data-previous]").innerHTML = detail.previous.length
       ? detail.previous
           .map(
@@ -373,6 +380,15 @@
       safeError(error);
     }
   }
+  const orderDialog = document.querySelector("[data-order-dialog]");
+  document.querySelector("[data-order-close]").onclick=()=>orderDialog.close();
+  $("[data-orders]").addEventListener("click",async event=>{
+    const b=event.target.closest("[data-order-id]");if(!b || !selected)return;
+    try { const d=await request("support/conversations/"+selected+"/orders/"+b.dataset.orderId);
+      document.querySelector("[data-order-body]").innerHTML=`<h3>#${d.order.number}</h3><p>${ui.date(d.order.created_at)} · ${e(d.order.status)} · ${money(d.order.total_cents)}</p>${d.items.map(i=>`<div class="sa-order"><strong>${e(i.name)}</strong><span>${i.quantity} × ${money(i.unit_cents)}</span></div>`).join("")}`;
+      orderDialog.showModal();
+    }catch(error){safeError(error);}
+  });
   $("[data-compose]").onsubmit = (event) => {
     event.preventDefault();
     send();
