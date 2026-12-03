@@ -21,13 +21,18 @@
     poll;
   const root = document.createElement("div");
   root.className = "lc-root";
-  root.innerHTML = `<button type="button" class="lc-launcher" aria-label="Canlı dəstəyi aç" aria-expanded="false" aria-controls="digione-live-chat">${icon("messages-square")}<span class="lc-unread" hidden>0</span><span class="lc-tooltip">Sizə necə kömək edə bilərik?</span></button><section id="digione-live-chat" class="lc-panel" aria-label="Digione Dəstək" hidden><header class="lc-header"><img src="/assets/brands/digione-logo-160.png" alt="Digione" width="38" height="38"><div><h2>Digione Dəstək</h2><p data-lc-status>Qoşulur…</p></div><button type="button" data-lc-min aria-label="Çatı kiçilt">${icon("minus")}</button><button type="button" data-lc-close aria-label="Çatı bağla">${icon("x")}</button></header><div class="lc-connection" data-lc-connection hidden>Bağlantı kəsilib. Yenidən qoşulur…</div><div class="lc-toolbar"><button type="button" data-lc-history>${icon("history")} Söhbətlərim</button><button type="button" data-lc-new>${icon("plus")} Yeni söhbət</button></div><div class="lc-threads" data-lc-threads hidden></div><div class="lc-messages sc-messages" role="log" aria-label="Söhbət mesajları" data-lc-messages><div class="sc-skeleton"></div><div class="sc-skeleton"></div></div><div class="lc-quick" data-lc-quick></div><div class="lc-typing" data-lc-typing hidden><span></span><span></span><span></span><small>Yazır…</small></div><div class="lc-notice" role="status" aria-live="polite" data-lc-notice hidden></div><form class="lc-compose" data-lc-form><div class="lc-pending" data-lc-files></div><div class="lc-input-row"><button type="button" data-lc-attach aria-label="Şəkil və ya fayl əlavə et">${icon("paperclip")}</button><textarea name="text" rows="1" maxlength="6000" placeholder="Mesajını yaz…" aria-label="Dəstəyə mesaj"></textarea><button type="submit" class="lc-send" aria-label="Mesajı göndər">${icon("arrow-up")}</button></div><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain" hidden data-lc-file><small class="lc-powered">Digione · AI və canlı operator dəstəyi</small></form></section>`;
+  root.innerHTML = `<button type="button" class="lc-launcher" aria-label="Canlı dəstəyi aç" aria-expanded="false" aria-controls="digione-live-chat">${icon("messages-square")}<span class="lc-unread" hidden>0</span><span class="lc-tooltip">Sizə necə kömək edə bilərik?</span></button><section id="digione-live-chat" class="lc-panel" aria-label="Digione Dəstək" hidden><header class="lc-header"><img src="/assets/brands/digione-logo-160.png" alt="Digione" width="38" height="38"><div><h2>Digione Dəstək</h2><p data-lc-status>Qoşulur…</p></div><button type="button" data-lc-sound aria-label="Dəstək bildiriş səsini dəyiş">${icon(ui.sound.enabled ? "volume-2" : "volume-x")}</button><button type="button" data-lc-min aria-label="Çatı kiçilt">${icon("minus")}</button><button type="button" data-lc-close aria-label="Çatı bağla">${icon("x")}</button></header><div class="lc-connection" data-lc-connection hidden>Bağlantı kəsilib. Yenidən qoşulur…</div><div class="lc-toolbar"><button type="button" data-lc-history>${icon("history")} Söhbətlərim</button><button type="button" data-lc-new>${icon("plus")} Yeni söhbət</button></div><div class="lc-threads" data-lc-threads hidden></div><div class="lc-messages sc-messages" role="log" aria-label="Söhbət mesajları" data-lc-messages><div class="sc-skeleton"></div><div class="sc-skeleton"></div></div><div class="lc-quick" data-lc-quick></div><div class="lc-typing" data-lc-typing hidden><span></span><span></span><span></span><small>Yazır…</small></div><div class="lc-notice" role="status" aria-live="polite" data-lc-notice hidden></div><form class="lc-compose" data-lc-form><div class="lc-pending" data-lc-files></div><div class="lc-input-row"><button type="button" data-lc-attach aria-label="Şəkil və ya fayl əlavə et">${icon("paperclip")}</button><textarea name="text" rows="1" maxlength="6000" placeholder="Mesajını yaz…" aria-label="Dəstəyə mesaj"></textarea><button type="submit" class="lc-send" aria-label="Mesajı göndər">${icon("arrow-up")}</button></div><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain" hidden data-lc-file><small class="lc-powered">Digione · AI və canlı operator dəstəyi</small></form></section>`;
   document.body.append(root);
   const $ = (s) => root.querySelector(s),
     launcher = $(".lc-launcher"),
     panel = $(".lc-panel"),
     log = $("[data-lc-messages]"),
     input = $("textarea");
+  $("[data-lc-sound]").onclick = () => {
+    const enabled = ui.sound.toggle();
+    $("[data-lc-sound]").innerHTML = icon(enabled ? "volume-2" : "volume-x");
+    $("[data-lc-sound]").setAttribute("aria-pressed", String(enabled));
+  };
   const quick = [
     "Sifarişim haradadır?",
     "Balansı necə artırım?",
@@ -189,6 +194,8 @@
         $("[data-lc-connection]").hidden = false;
       },
       changed: (d) => {
+        if (d.type === "message" && d.sender === "operator")
+          ui.sound.play("operator", "operator:" + d.seq);
         if (d.id === thread?.id && d.type !== "note") refresh();
         else badge();
       },
@@ -469,14 +476,23 @@
   async function syncSettings() {
     try {
       const settings = await request("chat/settings");
-      if (session) { session.settings = settings; session.ai.available = settings.enabled && settings.aiEnabled; }
+      if (session) {
+        session.settings = settings;
+        session.ai.available = settings.enabled && settings.aiAvailable;
+      }
       root.hidden = !settings.enabled;
-      document.querySelectorAll("[data-live-chat-open]").forEach(b => b.hidden = !settings.enabled);
-      const handoff = [...root.querySelectorAll("[data-lc-quick] button")].find(b => b.textContent.includes("Operatora"));
-      if (handoff) handoff.hidden = !settings.operatorsEnabled || !settings.withinHours;
+      document
+        .querySelectorAll("[data-live-chat-open]")
+        .forEach((b) => (b.hidden = !settings.enabled));
+      const handoff = [...root.querySelectorAll("[data-lc-quick] button")].find(
+        (b) => b.textContent.includes("Operatora"),
+      );
+      if (handoff)
+        handoff.hidden = !settings.operatorsEnabled || !settings.withinHours;
       if (!settings.enabled && opened) close();
     } catch {}
   }
+  document.addEventListener("digione:support-settings", syncSettings);
   syncSettings();
   const settingsPoll = setInterval(syncSettings, 10000);
   window.addEventListener("pagehide", () => clearInterval(settingsPoll));

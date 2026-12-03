@@ -385,7 +385,13 @@
       }
     } catch {}
   });
-  stream.addEventListener("content", () => {
+  stream.addEventListener("content", (event) => {
+    try {
+      if (JSON.parse(event.data).scope === "live-support") {
+        document.dispatchEvent(new Event("digione:support-settings"));
+        return;
+      }
+    } catch {}
     pending = true;
     clearTimeout(timer);
     timer = setTimeout(reload, 1200);

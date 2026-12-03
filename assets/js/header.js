@@ -4,6 +4,7 @@
   const header = document.querySelector("[data-digione-header]");
   if (!header) return;
 
+  if (!["/", "/index.html"].includes(location.pathname)) header.querySelectorAll(".dg-brand__tagline").forEach(n => n.remove());
   const luck = header.querySelector(".dg-luck");
   luck?.addEventListener("click", () => {
     luck.classList.remove("is-pressed");

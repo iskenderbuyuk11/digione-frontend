@@ -7,10 +7,10 @@
     <title>Digione Dəstək — Operator paneli</title>
     <script src="/assets/js/runtime-config.js?v=support-4" defer></script>
     <link rel="stylesheet" href="/assets/css/live-chat.css?v=support-4" />
-    <link rel="stylesheet" href="/support-assets/panel.css?v=support-4" />
+    <link rel="stylesheet" href="/support-assets/panel.css?v=batch-20261203" />
     <script src="/assets/vendor/socket.io.min.js" defer></script>
-    <script src="/assets/js/support-shared.js?v=support-4" defer></script>
-    <script src="/support-assets/panel.js?v=support-4" defer></script>
+    <script src="/assets/js/support-shared.js?v=batch-20261203" defer></script>
+    <script src="/support-assets/panel.js?v=batch-20261203" defer></script>
   </head>
   <body class="support-app">
     <div class="sa-loading" data-boot>
@@ -298,16 +298,18 @@
         <div data-details-content hidden>
           <div data-profile></div>
           <div data-customer-extra></div>
-          <section class="sa-detail-section">
-            <h3>Son sifarişlər</h3>
+          <details class="sa-detail-section" open>
+            <summary>Son sifarişlər</summary>
             <div data-orders></div>
-          </section>
-          <section class="sa-detail-section">
-            <h3>Əvvəlki müraciətlər</h3>
+          </details>
+          <details class="sa-detail-section" open>
+            <summary>Əvvəlki müraciətlər</summary>
             <div data-previous></div>
-          </section>
-          <section class="sa-detail-section">
-            <h3><span data-icon="lock-keyhole"></span>Daxili qeydlər</h3>
+          </details>
+          <details class="sa-detail-section" open>
+            <summary>
+              <span data-icon="lock-keyhole"></span>Daxili qeydlər
+            </summary>
             <p>Yalnız operatorlar görə bilər.</p>
             <form data-note-form>
               <textarea
@@ -320,15 +322,21 @@
               ><button type="submit">Qeydi saxla</button>
             </form>
             <div data-notes></div>
-          </section>
-          <section class="sa-detail-section">
-            <h3>Söhbətin fəaliyyəti</h3>
+          </details>
+          <details class="sa-detail-section" open>
+            <summary>Söhbətin fəaliyyəti</summary>
             <div data-history></div>
-          </section>
+          </details>
         </div>
       </aside>
     </div>
     <div class="sa-toasts" role="status" aria-live="polite" data-toasts></div>
-    <dialog class="sa-order-dialog" data-order-dialog><div><h2>Sifariş detalları</h2><button type="button" data-order-close aria-label="Bağla">Bağla</button></div><section data-order-body></section></dialog>
+    <dialog class="sa-order-dialog" data-order-dialog>
+      <div>
+        <h2>Sifariş detalları</h2>
+        <button type="button" data-order-close aria-label="Bağla">Bağla</button>
+      </div>
+      <section data-order-body></section>
+    </dialog>
   </body>
 </html>

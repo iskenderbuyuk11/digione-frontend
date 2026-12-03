@@ -170,9 +170,11 @@ export function fieldsMarkup(module, values, meta) {
             ? "datetime-local"
             : field.type === "color"
               ? "color"
-              : field.type === "email"
-                ? "email"
-                : "text";
+              : field.type === "password"
+                ? "password"
+                : field.type === "email"
+                  ? "email"
+                  : "text";
         let v = value;
         if (type === "datetime-local" && value) {
           const d = new Date(value);

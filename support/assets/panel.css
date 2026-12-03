@@ -1657,35 +1657,218 @@ body.support-app {
 }
 
 /* Readable support workspace; all treatments stay within the support app. */
-body.support-app { font-size: 15px; line-height: 1.6; --sc-accent: #a67a00; }
-body.support-app[data-theme="dark"] { --sc-accent: #f6cf32; }
-.sa-top-title h1 { font-size: 24px; }
-.sa-inbox-title h2, .sa-thread-head h2, .sa-details-title h2 { font-size: 20px; }
-.sa-profile h3 { font-size: 20px; }
-.sa-message-log .sc-bubble p, .sa-composer > textarea { font-size: 16px; line-height: 1.75; }
-.sa-conversation { padding: 18px 14px !important; gap: 12px !important; margin-block: 6px; }
-.sa-conversation-copy strong { font-size: 15px; }
-.sa-conversation-copy p { margin-block: 6px 10px; }
-.sa-conversation-avatar .sc-avatar { width: 40px; height: 40px; }
-.sa-conversation.is-selected { background: color-mix(in srgb, var(--sc-accent) 9%, var(--sc-bg)) !important; border-color: color-mix(in srgb, var(--sc-accent) 28%, transparent) !important; }
-.sa-conversation.is-selected:before { background: var(--sc-accent); }
-.sa-profile-fields > div { grid-template-columns: 96px minmax(0,1fr); overflow-wrap: anywhere; }
-.sa-filters button { min-height: 44px; padding: 11px 14px; }
-.sa-tag, .sa-conversation-copy time, .sa-conversation-meta > small:not(.sa-tag) { font-size: 12px; }
-.sa-presence select { width: 94px; }
-.support-app button:not(.sa-conversation):not(.sa-previous) { min-height: 36px; transition: background .25s, border-color .25s, transform .25s, box-shadow .25s; }
-.support-app .sa-primary, .sa-thread-actions button, .sa-rail > button, .sa-compose-tools > button { border: 1px solid color-mix(in srgb, var(--sc-accent) 20%, var(--sc-line)); background: linear-gradient(140deg,#ffffff20,#ffffff04), color-mix(in srgb,var(--sc-bg) 85%,transparent); backdrop-filter: blur(14px) saturate(1.3); box-shadow: inset 0 1px #ffffff40, inset 0 -1px #00000008, 0 3px 12px #00000008; border-radius: 12px; }
-.support-app .sa-primary { background: linear-gradient(130deg,#f6cf32ee,#ffdf77c9); color: #1b180b; padding: 11px 16px; font-size: 15px; }
-.support-app .sa-primary:hover { background: linear-gradient(130deg,#ffdf63,#f6cf32dc); transform: translateY(-1px); }
-.support-app button:focus-visible, .support-app a:focus-visible { outline: 3px solid var(--sc-accent); outline-offset: 3px; }
-.support-app button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
-.sa-details summary { cursor: pointer; padding: 14px 0; font-weight: 750; }
-.sa-details details { border-bottom: 1px solid var(--sc-line); padding-inline: 20px; }
-.sa-details details > div { padding-bottom: 16px; }
-@media(max-width:1250px) { .sa-shell { grid-template-columns: 64px 300px minmax(0,1fr); } .sa-top { grid-area: 1/2/2/4; } }
-@media(max-width:650px) { .sa-shell { grid-template-columns: 48px minmax(0,1fr); } .sa-top { grid-area: 1/2/2/3; } .sa-top-title h1 { font-size: 18px; } .sa-top-title small { font-size: 10px; } .sa-thread-head h2 { font-size: 18px; } .sa-message-log .sc-bubble p { font-size: 15px; } .sa-thread-actions { gap: 6px; } .sa-thread-actions button { flex: 1 1 auto; } .sa-message-search { flex-wrap: wrap; } }
-@media(prefers-reduced-motion:reduce) { .support-app *, .support-app *:before, .support-app *:after { animation: none !important; transition: none !important; } }
+body.support-app {
+  font-size: 15px;
+  line-height: 1.6;
+  --sc-accent: #a67a00;
+}
+body.support-app[data-theme="dark"] {
+  --sc-accent: #f6cf32;
+}
+.sa-top-title h1 {
+  font-size: 24px;
+}
+.sa-inbox-title h2,
+.sa-thread-head h2,
+.sa-details-title h2 {
+  font-size: 20px;
+}
+.sa-profile h3 {
+  font-size: 20px;
+}
+.sa-message-log .sc-bubble p,
+.sa-composer > textarea {
+  font-size: 16px;
+  line-height: 1.75;
+}
+.sa-conversation {
+  padding: 18px 14px !important;
+  gap: 12px !important;
+  margin-block: 6px;
+}
+.sa-conversation-copy strong {
+  font-size: 15px;
+}
+.sa-conversation-copy p {
+  margin-block: 6px 10px;
+}
+.sa-conversation-avatar .sc-avatar {
+  width: 40px;
+  height: 40px;
+}
+.sa-conversation.is-selected {
+  background: color-mix(in srgb, var(--sc-accent) 9%, var(--sc-bg)) !important;
+  border-color: color-mix(
+    in srgb,
+    var(--sc-accent) 28%,
+    transparent
+  ) !important;
+}
+.sa-conversation.is-selected:before {
+  background: var(--sc-accent);
+}
+.sa-profile-fields > div {
+  grid-template-columns: 96px minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.sa-filters button {
+  min-height: 44px;
+  padding: 11px 14px;
+}
+.sa-tag,
+.sa-conversation-copy time,
+.sa-conversation-meta > small:not(.sa-tag) {
+  font-size: 12px;
+}
+.sa-presence select {
+  width: 94px;
+}
+.support-app button:not(.sa-conversation):not(.sa-previous) {
+  min-height: 36px;
+  transition:
+    background 0.25s,
+    border-color 0.25s,
+    transform 0.25s,
+    box-shadow 0.25s;
+}
+.support-app .sa-primary,
+.sa-thread-actions button,
+.sa-rail > button,
+.sa-compose-tools > button {
+  border: 1px solid color-mix(in srgb, var(--sc-accent) 20%, var(--sc-line));
+  background:
+    linear-gradient(140deg, #ffffff20, #ffffff04),
+    color-mix(in srgb, var(--sc-bg) 85%, transparent);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow:
+    inset 0 1px #ffffff40,
+    inset 0 -1px #00000008,
+    0 3px 12px #00000008;
+  border-radius: 12px;
+}
+.support-app .sa-primary {
+  background: linear-gradient(130deg, #f6cf32ee, #ffdf77c9);
+  color: #1b180b;
+  padding: 11px 16px;
+  font-size: 15px;
+}
+.support-app .sa-primary:hover {
+  background: linear-gradient(130deg, #ffdf63, #f6cf32dc);
+  transform: translateY(-1px);
+}
+.support-app button:focus-visible,
+.support-app a:focus-visible {
+  outline: 3px solid var(--sc-accent);
+  outline-offset: 3px;
+}
+.support-app button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+.sa-details summary {
+  cursor: pointer;
+  padding: 14px 0;
+  font-weight: 750;
+}
+.sa-details details {
+  border-bottom: 1px solid var(--sc-line);
+  padding-inline: 20px;
+}
+.sa-details details > div {
+  padding-bottom: 16px;
+}
+@media (max-width: 1200px) {
+  .sa-shell {
+    grid-template-columns: 64px 300px minmax(0, 1fr);
+  }
+  .sa-top {
+    grid-area: 1/2/2/4;
+  }
+}
+@media (max-width: 650px) {
+  .sa-shell {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+  .sa-top {
+    grid-area: 1/2/2/3;
+  }
+  .sa-top-title h1 {
+    font-size: 18px;
+  }
+  .sa-top-title small {
+    font-size: 10px;
+  }
+  .sa-thread-head h2 {
+    font-size: 18px;
+  }
+  .sa-message-log .sc-bubble p {
+    font-size: 15px;
+  }
+  .sa-thread-actions {
+    gap: 6px;
+  }
+  .sa-thread-actions button {
+    flex: 1 1 auto;
+  }
+  .sa-message-search {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .support-app *,
+  .support-app *:before,
+  .support-app *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 
-.sa-order-dialog { width: min(620px,calc(100vw - 32px)); background:var(--sc-bg); color:var(--sc-text); border:1px solid var(--sc-line); border-radius:20px; padding:24px; }
-.sa-order-dialog::backdrop {background:#0008;backdrop-filter:blur(6px)}
-.sa-order-dialog > div {display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sa-order-dialog {
+  width: min(620px, calc(100vw - 32px));
+  background: var(--sc-bg);
+  color: var(--sc-text);
+  border: 1px solid var(--sc-line);
+  border-radius: 20px;
+  padding: 24px;
+}
+.sa-order-dialog::backdrop {
+  background: #0008;
+  backdrop-filter: blur(6px);
+}
+.sa-order-dialog > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+body.support-app {
+  --sc-text: #242424;
+  --sc-muted: #737373;
+  --sc-line: #e6e6e3;
+  --sc-soft: #f5f5f2;
+}
+body.support-app[data-theme="dark"] {
+  --sc-bg: #151515;
+  --sc-soft: #1c1c1b;
+  --sc-line: #343430;
+  --sc-text: #f5f5ed;
+  --sc-muted: #b0b0a5;
+}
+.sa-brand-mark {
+  background: #f6cf321c;
+  border-color: #c29d353b;
+  color: var(--sc-accent);
+}
+.sa-filters button.is-active,
+.sa-rail > button.is-selected {
+  background: #e4bc2415;
+  color: var(--sc-accent);
+}
+.sa-details h3 {
+  font-size: 18px;
+}
+.sa-details .sa-subtle {
+  font-size: 14px;
+}

@@ -427,9 +427,7 @@
       e.currentTarget.innerHTML = icon(show ? "eye-off" : "eye");
     };
     root.querySelector("[data-auth-forgot]")?.addEventListener("click", () => {
-      notice.innerHTML =
-        'Şifrə bərpası hələ aktiv deyil. <a href="/melumat.html?topic=contact">Dəstək ilə əlaqə saxlayın.</a>';
-      notice.hidden = false;
+      location.assign("/forgot-password");
     });
     root.querySelector("[data-auth-switch]").onclick = (e) => {
       if (!routes.includes(location.pathname)) return;

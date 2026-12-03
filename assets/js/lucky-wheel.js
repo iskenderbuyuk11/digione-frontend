@@ -28,7 +28,8 @@
   document.body.append(dialog);
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-controls", dialog.id);
-  let prizes = [],
+  let catalogData = {},
+    prizes = [],
     state = null,
     customer = null,
     serial = 0,
@@ -72,14 +73,14 @@
   function wheelSvg() {
     const paths = prizes
       .map((prize, index) => {
-        const a = (-110 * Math.PI) / 180,
-          b = (-70 * Math.PI) / 180,
+        const a = ((-90 - 180 / prizes.length) * Math.PI) / 180,
+          b = ((-90 + 180 / prizes.length) * Math.PI) / 180,
           r = 218;
         const x1 = 250 + r * Math.cos(a),
           y1 = 250 + r * Math.sin(a),
           x2 = 250 + r * Math.cos(b),
           y2 = 250 + r * Math.sin(b);
-        return `<g transform="rotate(${index * 40} 250 250)" class="${prize.active ? "" : "lw-inactive-sector"}"><path d="M250 250L${x1} ${y1}A218 218 0 0 1 ${x2} ${y2}Z" fill="${prize.color}" stroke="#f8df9b" stroke-opacity=".35" stroke-width="1"/><svg x="229" y="57" width="42" height="42" viewBox="0 0 64 64"><use href="/assets/icons/lucky-prizes.svg#${prize.art}"/></svg><text x="250" y="119" text-anchor="middle" class="lw-sector-title">${prize.key === "iphone" ? '<tspan x="250" dy="-7">iPhone 18</tspan><tspan x="250" dy="14">Pro Max</tspan>' : esc(prize.short)}</text><text x="250" y="${prize.key === "iphone" ? 144 : 135}" text-anchor="middle" class="lw-sector-sub">${prize.active ? { bonus: "BONUS", coupon: "KUPON", uc: "PUBG MOBILE", empty: "YENİ ŞANS SABAH" }[prize.kind] || "" : "Hazırda aktiv deyil"}</text></g>`;
+        return `<g transform="rotate(${index * (360 / prizes.length)} 250 250)" class="${prize.active ? "" : "lw-inactive-sector"}"><path d="M250 250L${x1} ${y1}A218 218 0 0 1 ${x2} ${y2}Z" fill="${prize.color}" stroke="#f8df9b" stroke-opacity=".35" stroke-width="1"/>${prize.image ? `<image href="${esc(window.DigioneRuntime?.asset(prize.image) || prize.image)}" x="229" y="57" width="42" height="42"/>` : `<svg x="229" y="57" width="42" height="42" viewBox="0 0 64 64"><use href="/assets/icons/lucky-prizes.svg#${prize.art}"/></svg>`}<text x="250" y="119" text-anchor="middle" class="lw-sector-title">${prize.key === "iphone" ? '<tspan x="250" dy="-7">iPhone 18</tspan><tspan x="250" dy="14">Pro Max</tspan>' : esc(prize.short)}</text><text x="250" y="${prize.key === "iphone" ? 144 : 135}" text-anchor="middle" class="lw-sector-sub">${prize.active ? { bonus: "BONUS", coupon: "KUPON", uc: "PUBG MOBILE", empty: "YENİ ŞANS SABAH" }[prize.kind] || "" : "Hazırda aktiv deyil"}</text></g>`;
       })
       .join("");
     const lights = Array.from({ length: 36 }, (_, index) => {
@@ -89,10 +90,11 @@
     return `<svg class="lw-wheel" viewBox="0 0 500 500" aria-hidden="true"><defs><linearGradient id="lw-rim-gradient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0bd"/><stop offset=".35" stop-color="#aa732d"/><stop offset=".65" stop-color="#f6dc8b"/><stop offset="1" stop-color="#b78538"/></linearGradient></defs><circle cx="250" cy="250" r="242" fill="#221b35" stroke="url(#lw-rim-gradient)" stroke-width="7"/>${lights}<g class="lw-disc" style="--lw-angle:${rotation}deg">${paths}</g><circle cx="250" cy="250" r="219" fill="none" stroke="#fff0bc" stroke-opacity=".65" stroke-width="2"/><circle cx="250" cy="250" r="60" fill="#2c2242" stroke="url(#lw-rim-gradient)" stroke-width="3"/></svg>`;
   }
   function render() {
-    body.innerHTML = `<div class="lw-layout"><section class="lw-play"><div class="lw-stage"><div class="lw-stage-glow"></div>${wheelSvg()}<svg class="lw-pointer" viewBox="0 0 42 54" aria-hidden="true"><path d="M5 5Q21-2 37 5L25 43Q21 54 17 43Z" fill="#efc96e" stroke="#fff2c7" stroke-width="2"/><path d="M21 8V36" stroke="#fff6d6" stroke-width="2" opacity=".5"/></svg><button class="lw-hub" type="button" data-lw-spin>${art("spin")}<strong>Fırlat</strong><small>PULSUZ</small></button></div><div class="lw-availability" data-lw-availability></div><p class="lw-message" data-lw-message role="status" aria-live="polite"></p></section><aside class="lw-sidebar"><div class="lw-result" data-lw-result></div><div class="lw-prizes"><h3>Çarxda nələr var?</h3><ul>${prizes.map((prize) => `<li class="${prize.active ? "" : "is-inactive"}">${art(prize.art)}<span><strong>${esc(prize.name)}</strong><small>${prize.active ? `${prize.weight}% ehtimal` : "Hazırda aktiv deyil"}</small></span>${prize.active ? `<b>${prize.weight}%</b>` : icon("lock-keyhole")}</li>`).join("")}</ul></div></aside></div><section class="lw-history" data-lw-history></section><p class="lw-footnote">Gündə 1 pulsuz fırlatma. Şans Bakı vaxtı ilə saat 00:00-da yenilənir. Bonus balansında 100 xal = 1 AZN. Kuponlar 30 gün qüvvədədir.</p>`;
+    body.innerHTML = `<div class="lw-layout"><section class="lw-play"><div class="lw-stage"><div class="lw-stage-glow"></div>${wheelSvg()}<svg class="lw-pointer" viewBox="0 0 42 54" aria-hidden="true"><path d="M5 5Q21-2 37 5L25 43Q21 54 17 43Z" fill="#efc96e" stroke="#fff2c7" stroke-width="2"/><path d="M21 8V36" stroke="#fff6d6" stroke-width="2" opacity=".5"/></svg><button class="lw-hub" type="button" data-lw-spin>${art("spin")}<strong>Fırlat</strong><small>PULSUZ</small></button></div><div class="lw-availability" data-lw-availability></div><p class="lw-message" data-lw-message role="status" aria-live="polite"></p></section><aside class="lw-sidebar"><div class="lw-result" data-lw-result></div><div class="lw-prizes"><h3>Çarxda nələr var?</h3><ul>${prizes.map((prize) => `<li class="${prize.active ? "" : "is-inactive"}">${art(prize.art)}<span><strong>${esc(prize.name)}</strong><small>${prize.active ? "Aktiv mükafat" : "Qazanılması mümkün deyil"}</small></span>${prize.active ? icon("gift") : icon("lock-keyhole")}</li>`).join("")}</ul></div></aside></div><div class="lw-eligibility" data-lw-eligibility></div><details class="lw-footnote"><summary>Kampaniya qaydaları və ehtimallar</summary><p>Gündəlik ${catalogData.dailyMinimum} AZN VƏ YA həftəlik ${catalogData.weeklyMinimum} AZN tamamlanmış və ödənilmiş alış-veriş tələb olunur. Balans artırma, ləğv və geri qaytarılmış sifarişlər hesablanmır.</p>${(catalogData.rules || []).map((p) => `<p>${esc(p.name)} — ${p.probability}%</p>`).join("")}<p>0% ehtimallı vitrin məhsulları qazanıla bilməz.</p></details><section class="lw-history" data-lw-history></section><p class="lw-footnote">Gündə ${catalogData.dailyLimit || 1} pulsuz fırlatma. Şans Bakı vaxtı ilə saat 00:00-da yenilənir. Bonus balansında 100 xal = 1 AZN. Kuponlar 30 gün qüvvədədir.</p>`;
     body.querySelector("[data-lw-spin]").onclick = spin;
     if (state?.currentSpin) {
-      rotation = (360 - state.currentSpin.prize.index * 40) % 360;
+      rotation =
+        (360 - state.currentSpin.prize.index * (360 / prizes.length)) % 360;
       body
         .querySelector(".lw-disc")
         .style.setProperty("--lw-angle", rotation + "deg");
@@ -101,6 +103,30 @@
       body.querySelector("[data-lw-result]").innerHTML = customer
         ? `<span class="lw-eyebrow">HƏR GÜN BİR YENİ ŞANS</span><h3>Bu gün şans səninlə olsun.</h3><p>Fırlat düyməsinə bas, mükafatını kəşf et.</p>`
         : `<span class="lw-eyebrow">HESABINA ÖZƏL</span><h3>Şansın səni gözləyir.</h3><p>Pulsuz iştirak üçün hesabına daxil ol.</p><a class="lw-button" href="${loginUrl}">Hesaba daxil ol</a><a class="lw-link" href="/register">Yeni hesab yarat</a>`;
+    if (state?.eligibility) {
+      const r = state.eligibility,
+        money = (n) => (n / 100).toFixed(2) + " ₼";
+      body.querySelector("[data-lw-eligibility]").innerHTML =
+        `<h3>İştirak yolunuz</h3><p>İki şərtdən birini yerinə yetirmək kifayətdir.</p>${[
+          [
+            "Gündəlik alış-veriş",
+            r.dailyCents,
+            r.dailyTargetCents,
+            r.dailyRemainingCents,
+          ],
+          [
+            "Həftəlik alış-veriş",
+            r.weeklyCents,
+            r.weeklyTargetCents,
+            r.weeklyRemainingCents,
+          ],
+        ]
+          .map(
+            ([title, current, target, remaining]) =>
+              `<div class="lw-progress-card"><div><strong>${title}</strong><span>${money(current)} / ${money(target)}</span></div><progress value="${Math.min(current, target)}" max="${Math.max(1, target)}" aria-label="${title}"></progress><small>${remaining ? money(remaining) + " qalıb" : "Şərt yerinə yetirilib"}</small></div>`,
+          )
+          .join("")}`;
+    }
     renderHistory();
     updateCountdown();
   }
@@ -118,6 +144,15 @@
     button.disabled = !customer || !state?.canSpin || requesting || spinning;
     if (!customer) {
       node.innerHTML = `${icon("lock-keyhole")}<span>İştirak üçün hesabına daxil ol.</span>`;
+      return;
+    }
+    if (!state.enabled) {
+      node.textContent = "Şans çarxı hazırda deaktivdir.";
+      return;
+    }
+    if (!state.eligibility?.eligible) {
+      node.textContent =
+        "Gündəlik və ya həftəlik alış-veriş şərtini tamamlayın.";
       return;
     }
     if (state.canSpin) {
@@ -208,7 +243,10 @@
       const disc = body.querySelector(".lw-disc"),
         index = response.spin.prize.index;
       rotation +=
-        7 * 360 + ((((360 - index * 40 - (rotation % 360)) % 360) + 360) % 360);
+        7 * 360 +
+        ((((360 - index * (360 / prizes.length) - (rotation % 360)) % 360) +
+          360) %
+          360);
       disc.style.setProperty("--lw-angle", rotation + "deg");
       body.querySelector(".lw-stage").classList.add("is-spinning");
       message("Çarx fırlanır…");
@@ -315,13 +353,11 @@
     dialog.showModal();
     try {
       const [catalog, session] = await Promise.all([
-        (catalogPromise ??= api.request("wheel/catalog").catch((error) => {
-          catalogPromise = null;
-          throw error;
-        })),
+        api.request("wheel/catalog"),
         api.refreshSession(),
       ]);
       if (attempt !== serial || !dialog.open) return;
+      catalogData = catalog;
       prizes = catalog.prizes;
       customer = session;
       state = customer ? await api.request("wheel/state") : null;

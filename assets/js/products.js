@@ -182,6 +182,10 @@
   let lastCount = -1;
   const addFeedbackTimers = new WeakMap();
   let state = readState();
+  let favoriteOwner = null,
+    guestFavorites = [...state.favorites],
+    favoritesGeneration = 0,
+    favoritesReady;
 
   function icon(name) {
     return `<svg class="dg-icon" aria-hidden="true"><use href="assets/icons/lucide.svg#${name}"></use></svg>`;
@@ -224,7 +228,13 @@
   }
   function persist() {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(state));
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          ...state,
+          favorites: favoriteOwner ? guestFavorites : state.favorites,
+        }),
+      );
     } catch {
       /* In-memory cart and favorites still work when storage is unavailable. */
     }
@@ -458,6 +468,7 @@
       .querySelectorAll('[data-shop-action="favorite"]')
       .forEach((button) => {
         const product = catalogue.get(button.dataset.productId);
+        if (!product) return;
         const saved = state.favorites.includes(product.id);
         button.setAttribute("aria-pressed", String(saved));
         button.setAttribute(
@@ -583,7 +594,7 @@
     hideToast();
     if (!cart.open) cart.showModal();
   }
-  document.addEventListener("click", (event) => {
+  document.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-shop-action]");
     if (!button) return;
     const action = button.dataset.shopAction;
@@ -600,9 +611,21 @@
       return window.DigioneQuickBuy?.open(product, button);
     }
     if (action === "favorite") {
-      state.favorites = state.favorites.includes(id)
-        ? state.favorites.filter((saved) => saved !== id)
-        : [...state.favorites, id];
+      button.disabled = true;
+      try {
+        await favoritesReady;
+        await toggleFavorite(id);
+      } catch (error) {
+        showToast(error.message, {
+          title: "Favorilər yenilənmədi",
+          tone: "warning",
+          sound: false,
+        });
+        return;
+      } finally {
+        button.disabled = false;
+      }
+      /* Favorites were persisted before displaying success. */
       button.classList.remove("is-popping");
       requestAnimationFrame(() => button.classList.add("is-popping"));
       setTimeout(() => button.classList.remove("is-popping"), 310);
@@ -665,15 +688,87 @@
   });
   window.addEventListener("storage", (event) => {
     if (event.key === storageKey || event.key === null) {
-      state = readState();
+      const saved = readState();
+      state.cart = saved.cart;
+      if (!favoriteOwner) {
+        state.favorites = saved.favorites;
+        guestFavorites = [...saved.favorites];
+      } else favoritesReady = hydrateFavorites();
       sync();
     }
   });
   window.addEventListener("pageshow", () => {
-    state = readState();
+    const saved = readState();
+    state.cart = saved.cart;
+    if (!favoriteOwner) {
+      state.favorites = saved.favorites;
+      guestFavorites = [...saved.favorites];
+    }
     sync();
   });
+  async function hydrateFavorites() {
+    const generation = ++favoritesGeneration;
+    const user = await window.DigioneApi?.session();
+    if (generation !== favoritesGeneration) return;
+    favoriteOwner = user?.id || null;
+    state.favorites = [...guestFavorites];
+    sync();
+    if (!favoriteOwner) return;
+    const result = await window.DigioneApi.request("customer/favorites/merge", {
+      method: "POST",
+      body: { ids: guestFavorites },
+    });
+    if (generation !== favoritesGeneration) return;
+    state.favorites = result.ids.filter((id) => catalogue.has(id));
+    guestFavorites = [];
+    persist();
+    sync();
+  }
+  async function toggleFavorite(id) {
+    if (!catalogue.has(id)) return;
+    const saved = state.favorites.includes(id),
+      owner = favoriteOwner,
+      generation = favoritesGeneration;
+    if (owner)
+      await window.DigioneApi.request(
+        "customer/favorites/" + encodeURIComponent(id),
+        { method: saved ? "DELETE" : "PUT" },
+      );
+    if (generation !== favoritesGeneration) return;
+    state.favorites = saved
+      ? state.favorites.filter((value) => value !== id)
+      : [...state.favorites, id];
+    if (!owner) guestFavorites = [...state.favorites];
+    persist();
+    sync();
+  }
+  async function clearFavorites() {
+    await favoritesReady;
+    const generation = favoritesGeneration;
+    if (favoriteOwner)
+      await window.DigioneApi.request("customer/favorites", {
+        method: "DELETE",
+      });
+    if (generation !== favoritesGeneration) return;
+    state.favorites = [];
+    if (!favoriteOwner) guestFavorites = [];
+    persist();
+    sync();
+  }
+  document.addEventListener("digione:auth-change", () => {
+    favoriteOwner = null;
+    state.favorites = [...guestFavorites];
+    sync();
+    favoritesReady = hydrateFavorites();
+    favoritesReady.catch(() => {});
+  });
+  favoritesReady = hydrateFavorites();
+  favoritesReady.catch(() => {});
   window.DigioneShop = Object.freeze({
+    getFavorites: () => [...state.favorites],
+    favoritesReady: () => favoritesReady,
+    clearFavorites,
+    toggleFavorite,
     products,
     getCart: () => ({ ...state.cart }),
     setCart: (items) => {

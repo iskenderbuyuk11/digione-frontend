@@ -163,7 +163,73 @@
     busy: "Məşğul",
     offline: "Oflayn",
   };
+  const soundKey = "digione-support-sound-v1";
+  let soundEnabled = true,
+    audioContext;
+  try {
+    soundEnabled = localStorage.getItem(soundKey) !== "off";
+  } catch {}
+  const heard = new Set();
+  try {
+    JSON.parse(sessionStorage.getItem("digione-support-heard") || "[]").forEach(
+      (k) => heard.add(k),
+    );
+  } catch {}
+  function unlockSound() {
+    try {
+      audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+      audioContext.resume().catch(() => {});
+    } catch {}
+  }
+  document.addEventListener("pointerdown", unlockSound, { once: true });
+  document.addEventListener("keydown", unlockSound, { once: true });
+  const sound = {
+    get enabled() {
+      return soundEnabled;
+    },
+    toggle() {
+      soundEnabled = !soundEnabled;
+      try {
+        localStorage.setItem(soundKey, soundEnabled ? "on" : "off");
+      } catch {}
+      if (soundEnabled) unlockSound();
+      return soundEnabled;
+    },
+    play(kind, id) {
+      if (heard.has(id)) return;
+      heard.add(id);
+      if (heard.size > 500) heard.delete(heard.values().next().value);
+      try {
+        sessionStorage.setItem(
+          "digione-support-heard",
+          JSON.stringify([...heard]),
+        );
+      } catch {}
+      if (!soundEnabled || audioContext?.state !== "running") return;
+      const notes =
+        kind === "queue"
+          ? [523.25, 783.99, 1046.5]
+          : kind === "customer"
+            ? [659.25, 880]
+            : [783.99, 1174.66];
+      notes.forEach((frequency, index) => {
+        const oscillator = audioContext.createOscillator(),
+          gain = audioContext.createGain(),
+          at = audioContext.currentTime + index * 0.095;
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.exponentialRampToValueAtTime(0.065, at + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.36);
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(at);
+        oscillator.stop(at + 0.4);
+      });
+    },
+  };
   window.DigioneSupportUI = Object.freeze({
+    sound,
     escape,
     icon,
     api,

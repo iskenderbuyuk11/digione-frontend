@@ -18,7 +18,7 @@ import {
   wireFields,
   readFields,
   categoryLabel,
-} from "./ui.js?v=buykon-server-1";
+} from "./ui.js?v=batch-20261203";
 const main = document.querySelector("[data-main]");
 const layout = document.querySelector("[data-layout]");
 const state = {
@@ -114,8 +114,11 @@ async function render() {
   busy();
   try {
     const module = moduleBy(state.module);
-    if (module.id === "support-operators") {
-      const {operatorsPage} = await import("./support-management.js?v=1");
+    if (module.id === "wheel") {
+      const { wheelPage } = await import("./wheel-management.js?v=batch-20261203");
+      await wheelPage(main, heading(module), allowed("wheel", "update"));
+    } else if (module.id === "support-operators") {
+      const { operatorsPage } = await import("./support-management.js?v=batch-20261203");
       await operatorsPage(main, heading(module));
     } else if (["dashboard", "analytics"].includes(module.id))
       await dashboard(module, version);

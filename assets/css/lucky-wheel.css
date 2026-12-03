@@ -468,3 +468,62 @@
     animation: none !important;
   }
 }
+
+.lw-eligibility {
+  padding: 20px;
+  border: 1px solid #b494482e;
+  border-radius: 16px;
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  background: #e8c56808;
+  color: inherit;
+}
+.lw-eligibility h3,
+.lw-eligibility > p {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.lw-progress-card {
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid #a58a4426;
+}
+.lw-progress-card > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.lw-progress-card progress {
+  width: 100%;
+  height: 9px;
+  appearance: none;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-block: 12px;
+  background: #8882;
+}
+.lw-progress-card progress::-webkit-progress-bar {
+  background: #8882;
+}
+.lw-progress-card progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #c59827, #f6cf32);
+  border-radius: 10px;
+  transition: width 0.3s;
+}
+.lw-progress-card progress::-moz-progress-bar {
+  background: #f6cf32;
+}
+.lw-progress-card small {
+  font-size: 13px;
+  opacity: 0.75;
+}
+@media (max-width: 600px) {
+  .lw-eligibility {
+    grid-template-columns: 1fr;
+  }
+}

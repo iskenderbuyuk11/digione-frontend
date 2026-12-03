@@ -46,6 +46,12 @@
   const audio = new Audio();
   audio.preload = "none";
   audio.volume = Math.min(100, Math.max(0, Number(config.volume) || 0)) / 100;
+  try {
+    const saved = JSON.parse(localStorage.getItem("digione-music-volume"));
+    if (Number.isFinite(saved?.volume))
+      audio.volume = Math.min(1, Math.max(0, saved.volume));
+    audio.muted = saved?.muted === true;
+  } catch {}
   let state = { day, mode: "prompt" },
     requestId = 0,
     lastSave = 0,
@@ -74,7 +80,8 @@
     persist();
     observer?.disconnect();
     window.removeEventListener("resize", reposition);
-    host.remove();
+    host.classList.add("is-closing");
+    setTimeout(() => host.remove(), 250);
   };
   function reposition() {
     const notices = document.querySelector(".dg-notifications"),
@@ -142,7 +149,7 @@
     const url = config[`${mood}Track`];
     if (!moods[mood] || !safeTrack(url)) return false;
     state = { day, mode: "player", mood, url };
-    host.innerHTML = `<section class="dg-mood__card dg-mood__player" aria-label="Musiqi pleyeri"><span class="dg-mood__art">${icon("music-2")}<span class="dg-mood__bars" aria-hidden="true"><i></i><i></i><i></i></span></span><div class="dg-mood__track"><span class="dg-mood__eyebrow">${esc(moods[mood])} · Sənin ritmin</span><strong>${esc(config[`${mood}Title`] || `${moods[mood]} üçün musiqi`)}</strong><span class="dg-mood__status" role="status" data-mood-status></span></div><button class="dg-mood__toggle" type="button" data-mood-toggle aria-label="Musiqini oxut" aria-pressed="false">${icon("play")}</button><button class="dg-mood__stop" type="button" data-mood-stop>Dayandır</button></section>`;
+    host.innerHTML = `<section class="dg-mood__card dg-mood__player" aria-label="Musiqi pleyeri"><span class="dg-mood__art">${icon("music-2")}<span class="dg-mood__bars" aria-hidden="true"><i></i><i></i><i></i></span></span><div class="dg-mood__track"><span class="dg-mood__eyebrow">${esc(moods[mood])} · Sənin ritmin</span><strong>${esc(config[`${mood}Title`] || `${moods[mood]} üçün musiqi`)}</strong><span class="dg-mood__status" role="status" data-mood-status></span></div><button class="dg-mood__toggle" type="button" data-mood-toggle aria-label="Musiqini oxut" aria-pressed="false">${icon("play")}</button><div class="dg-mood__volume"><button type="button" data-mood-mute aria-label="Səsi söndür" aria-pressed="${audio.muted}">${icon(audio.muted ? "volume-x" : "volume-2")}</button><label><span class="sr-only">Səs səviyyəsi</span><input type="range" min="0" max="100" value="${Math.round(audio.volume * 100)}" data-mood-volume aria-label="Səs səviyyəsi"></label><output data-mood-percent>${Math.round(audio.volume * 100)}%</output></div><button class="dg-mood__close" type="button" data-mood-close aria-label="Pleyeri bağla və musiqini dayandır">${icon("x")}</button></section>`;
     audio.src = url;
     if (resume?.time > 0)
       audio.addEventListener(
@@ -175,7 +182,35 @@
         "",
       )}<button type="button" data-mood-close>Maraqlanmıram</button></div><p class="dg-mood__note">Seçiminiz əsasında dinləməyiniz üçün mahnı açılacaq. Bunu istədiyiniz zaman dayandıra bilərsiniz.</p><p class="dg-mood__status" role="status" data-mood-status></p></section>`;
   }
+  function saveVolume() {
+    try {
+      localStorage.setItem(
+        "digione-music-volume",
+        JSON.stringify({ volume: audio.volume, muted: audio.muted }),
+      );
+    } catch {}
+  }
+  host.addEventListener("input", (event) => {
+    if (event.target.matches("[data-mood-volume]")) {
+      audio.volume = Number(event.target.value) / 100;
+      host.querySelector("[data-mood-percent]").textContent =
+        event.target.value + "%";
+      saveVolume();
+    }
+  });
   host.addEventListener("click", (event) => {
+    if (event.target.closest("[data-mood-mute]")) {
+      audio.muted = !audio.muted;
+      const button = host.querySelector("[data-mood-mute]");
+      button.innerHTML = icon(audio.muted ? "volume-x" : "volume-2");
+      button.setAttribute("aria-pressed", String(audio.muted));
+      button.setAttribute(
+        "aria-label",
+        audio.muted ? "Səsi aktiv et" : "Səsi söndür",
+      );
+      saveVolume();
+      return;
+    }
     if (event.target.closest("[data-mood-close], [data-mood-stop]"))
       return dismiss();
     const choice = event.target.closest("[data-mood-choice]");

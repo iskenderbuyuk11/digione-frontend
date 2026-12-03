@@ -271,3 +271,75 @@
     transition: none !important;
   }
 }
+
+.dg-mood__card {
+  background: linear-gradient(135deg, #ffffff20, #ffffff04), var(--mood-bg);
+  backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow:
+    inset 0 1px #ffffff45,
+    inset 0 -1px #ffffff08,
+    0 15px 55px #0003;
+  border: 1px solid #d8b43f35;
+}
+.dg-mood__volume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 160px;
+}
+.dg-mood__volume button {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: inherit;
+  border: 1px solid #bba65335;
+  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  cursor: pointer;
+}
+.dg-mood__volume label {
+  flex: 1;
+  min-width: 55px;
+}
+.dg-mood__volume input {
+  width: 100%;
+  accent-color: #e6bd30;
+  cursor: pointer;
+}
+.dg-mood__volume output {
+  font-size: 12px;
+  min-width: 35px;
+  font-variant-numeric: tabular-nums;
+}
+.dg-mood.is-closing {
+  opacity: 0;
+  transform: translate(-50%, 15px);
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .dg-mood__player {
+    flex-wrap: wrap;
+  }
+  .dg-mood__volume {
+    order: 2;
+    flex-basis: 100%;
+  }
+  .dg-mood__player .dg-mood__close {
+    margin-left: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-mood.is-closing {
+    transition: none;
+  }
+}
+
+@media (min-width: 601px) {
+  .dg-mood:has(.dg-mood__player) {
+    width: min(650px, calc(100% - 28px));
+  }
+}

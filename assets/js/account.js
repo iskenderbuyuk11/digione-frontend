@@ -56,6 +56,7 @@
         next.origin === location.origin &&
         [
           "/profile",
+          "/favorites",
           "/profil",
           "/balance",
           "/bonuses",

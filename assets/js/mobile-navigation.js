@@ -189,6 +189,7 @@
       (c) => !c.parentId,
     );
     drawer.innerHTML = `<div class="dg-mobile-drawer__heading"><div><span>DİGİONE.AZ</span><h2 id="dg-mobile-menu-title">Sənə özəl məkan</h2></div><button class="dg-mobile-icon" type="button" data-mobile-close aria-label="Menyunu bağla" autofocus>${icon("x")}</button></div><div class="dg-mobile-drawer__body"><div data-mobile-user></div><div class="dg-mobile-wheel-slot"></div><nav class="dg-mobile-links" aria-label="Mobil menyu"><details class="dg-mobile-categories"><summary><span class="dg-mobile-link-icon">${icon("grid-2x2")}</span><span>Kateqoriyalar</span>${icon("chevron-down")}</summary><div>${categories.map((c) => `<a href="/kateqoriya?category=${encodeURIComponent(c.id)}">${icon("gamepad-2")}<span>${esc(c.name)}</span>${icon("chevron-right")}</a>`).join("") || '<a href="/#all-products">Bütün məhsullara bax</a>'}</div></details>${[
+      ["/favorites", "Favorilərim", "heart"],
       ["/endirimler", "Endirimlər", "badge-percent"],
       ["/populyar", "Populyar məhsullar", "trending-up"],
       ["/#all-products", "Bütün məhsullar", "shopping-bag"],
