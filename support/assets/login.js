@@ -1,0 +1,36 @@
+(() => {
+  "use strict";
+  const ui = window.DigioneSupportUI,
+    form = document.querySelector("[data-login]"),
+    error = document.querySelector("[data-error]");
+  document.querySelector("[data-arrow]").innerHTML = ui.icon("arrow-right");
+  document.querySelector("[data-chat-art]").innerHTML =
+    ui.icon("messages-square");
+  ui.request("support/session")
+    .then((d) => {
+      if (d.operator) location.replace("/support-admin");
+    })
+    .catch(() => {});
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const button = form.querySelector("button");
+    button.disabled = true;
+    error.hidden = true;
+    try {
+      await ui.request("support/login", {
+        method: "POST",
+        body: {
+          email: form.elements.email.value,
+          password: form.elements.password.value,
+          code: form.elements.code.value,
+        },
+      });
+      location.assign("/support-admin");
+    } catch (e) {
+      error.textContent = e.message;
+      error.hidden = false;
+    } finally {
+      button.disabled = false;
+    }
+  };
+})();

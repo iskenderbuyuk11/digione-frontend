@@ -4,6 +4,7 @@
     "buykon.com",
     "www.buykon.com",
     "api.buykon.com",
+    "supportadmin.buykon.com",
   ].includes(location.hostname);
   const apiOrigin = production ? "https://api.buykon.com" : location.origin;
   window.DigioneRuntime = Object.freeze({

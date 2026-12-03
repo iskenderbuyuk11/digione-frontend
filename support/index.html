@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="az">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Digione Dəstək — Operator paneli</title>
+    <script src="/assets/js/runtime-config.js?v=support-3" defer></script>
+    <link rel="stylesheet" href="/assets/css/live-chat.css?v=support-3" />
+    <link rel="stylesheet" href="/support-assets/panel.css?v=support-3" />
+    <script src="/assets/vendor/socket.io.min.js" defer></script>
+    <script src="/assets/js/support-shared.js?v=support-3" defer></script>
+    <script src="/support-assets/panel.js?v=support-3" defer></script>
+  </head>
+  <body class="support-app">
+    <div class="sa-loading" data-boot>
+      <span class="sa-brand-mark">D</span>
+      <p>Dəstək masası hazırlanır…</p>
+    </div>
+    <div class="sa-shell" hidden data-shell>
+      <nav class="sa-rail" aria-label="Dəstək alətləri">
+        <a
+          href="/support-admin"
+          class="sa-brand-mark"
+          aria-label="Digione Dəstək"
+          ><img src="/assets/brands/digione-logo-160.png" alt="" /></a
+        ><button
+          class="is-selected"
+          type="button"
+          data-icon="inbox"
+          aria-label="Söhbətlər"
+        ></button
+        ><span class="sa-rail-spacer"></span
+        ><button
+          type="button"
+          data-sound
+          data-icon="volume-x"
+          aria-label="Bildiriş səsini aktiv et"
+          title="Bildiriş səsi"
+        ></button
+        ><button
+          type="button"
+          data-theme-toggle
+          data-icon="moon"
+          aria-label="Gecə və gündüz rejimi"
+          title="Görünüşü dəyiş"
+        ></button
+        ><button
+          type="button"
+          data-logout
+          data-icon="log-out"
+          aria-label="Hesabdan çıx"
+          title="Hesabdan çıx"
+        ></button
+        ><span class="sa-self" data-self></span>
+      </nav>
+      <header class="sa-top">
+        <div class="sa-top-title">
+          <small>OPERATOR İŞ MASASI</small>
+          <h1>Digione Dəstək</h1>
+        </div>
+        <div class="sa-metrics">
+          <div>
+            <i class="sa-dot"></i
+            ><span>Gözləyən <strong data-stat="waiting">—</strong></span>
+          </div>
+          <div>
+            <span>Aktiv <strong data-stat="active">—</strong></span>
+          </div>
+          <div>
+            <span>Orta ilk cavab <strong data-stat="average">—</strong></span>
+          </div>
+        </div>
+        <span class="sa-connection" data-connection>Qoşulur…</span
+        ><label class="sa-presence"
+          ><i></i><span class="sr-only">Operator statusu</span
+          ><select data-presence>
+            <option value="online">Onlayn</option>
+            <option value="busy">Məşğul</option>
+            <option value="offline">Oflayn</option>
+          </select></label
+        >
+      </header>
+      <aside class="sa-inbox">
+        <div class="sa-inbox-title">
+          <h2>Söhbətlər <span data-total>0</span></h2>
+          <button
+            type="button"
+            data-refresh
+            data-icon="refresh-cw"
+            aria-label="Siyahını yenilə"
+          ></button>
+        </div>
+        <label class="sa-search"
+          ><span data-icon="search"></span
+          ><input
+            type="search"
+            data-customer-search
+            placeholder="Müştəri və ya söhbət axtar…"
+            aria-label="Müştəri axtarışı"
+        /></label>
+        <nav class="sa-filters" aria-label="Söhbət filtrləri">
+          <button type="button" data-filter="all" class="is-active">
+            <span data-icon="inbox"></span>Bütün söhbətlər</button
+          ><button type="button" data-filter="waiting">
+            <span data-icon="clock"></span>Operator gözləyənlər
+            <b data-count="waiting">0</b></button
+          ><button type="button" data-filter="active">
+            <span data-icon="messages-square"></span>Aktiv söhbətlər
+            <b data-count="active">0</b></button
+          ><button type="button" data-filter="ai">
+            <span data-icon="sparkles"></span>AI cavablandırır
+            <b data-count="ai">0</b></button
+          ><button type="button" data-filter="mine">
+            <span data-icon="user-round"></span>Mənim söhbətlərim
+            <b data-count="mine">0</b></button
+          ><button type="button" data-filter="closed">
+            <span data-icon="circle-check"></span>Tamamlanmış
+            <b data-count="closed">0</b>
+          </button>
+        </nav>
+        <div class="sa-list-title">
+          <span data-list-label>Son söhbətlər</span
+          ><span data-icon="list-filter"></span>
+        </div>
+        <div class="sa-conversations" data-list>
+          <div class="sc-skeleton"></div>
+          <div class="sc-skeleton"></div>
+        </div>
+        <button type="button" class="sa-more" data-more hidden>
+          Daha çox söhbət
+        </button>
+        <div class="sa-inbox-foot">
+          <i class="sa-dot"></i
+          ><span>Bütün müraciətlər təhlükəsiz saxlanılır.</span>
+        </div>
+      </aside>
+      <main class="sa-chat">
+        <div class="sa-welcome" data-empty>
+          <div class="sa-welcome-orbit">
+            <span data-icon="messages-square"></span>
+          </div>
+          <span class="sa-eyebrow">HƏR SÖHBƏT BİR ƏLAQƏDİR</span>
+          <h2>Yaxşı dəstək buradan başlayır.</h2>
+          <p>
+            Tarixçəyə baxmaq, müraciəti qəbul etmək və cavab yazmaq üçün soldan
+            bir söhbət seç.
+          </p>
+          <div class="sa-ai-status" data-ai-status></div>
+          <button type="button" class="sa-primary" data-show-waiting>
+            Gözləyən müraciətlərə bax <span data-icon="arrow-right"></span>
+          </button>
+        </div>
+        <div class="sa-thread" hidden data-thread>
+          <header class="sa-thread-head">
+            <button
+              class="sa-mobile-back"
+              type="button"
+              data-back
+              data-icon="arrow-left"
+              aria-label="Söhbətlərə qayıt"
+            ></button
+            ><span data-customer-avatar></span>
+            <div>
+              <h2 data-customer-name></h2>
+              <p data-thread-status></p>
+            </div>
+            <button
+              type="button"
+              data-info
+              data-icon="panel-right"
+              aria-label="Müştəri məlumatları"
+            ></button>
+          </header>
+          <div class="sa-thread-actions">
+            <button type="button" class="sa-primary" data-action="accept">
+              <span data-icon="headset"></span>Söhbəti qəbul et</button
+            ><button type="button" data-action="ai">
+              <span data-icon="sparkles"></span>AI-yə qaytar</button
+            ><button type="button" data-transfer-toggle>
+              <span data-icon="arrow-right-left"></span>Ötür</button
+            ><button type="button" data-action="close">
+              <span data-icon="circle-check"></span>Bitir
+            </button>
+          </div>
+          <div class="sa-transfer" hidden data-transfer>
+            <select
+              aria-label="Söhbəti ötürmək üçün operator"
+              data-transfer-target
+            ></select
+            ><button type="button" class="sa-primary" data-transfer-confirm>
+              Operatora ötür
+            </button>
+          </div>
+          <form class="sa-message-search" data-message-search-form>
+            <span data-icon="search"></span
+            ><input
+              type="search"
+              placeholder="Bu söhbətdə mesaj axtar…"
+              aria-label="Mesaj axtarışı"
+              data-message-search
+            /><button type="submit">Axtar</button
+            ><button type="button" data-clear-search hidden>Sıfırla</button>
+          </form>
+          <div
+            class="sa-message-log sc-messages"
+            data-messages
+            role="log"
+            aria-label="Söhbət tarixçəsi"
+          ></div>
+          <div class="sa-typing" data-typing hidden>
+            Müştəri yazır<span>…</span>
+          </div>
+          <div class="sa-draft" data-draft hidden>
+            <div>
+              <span data-icon="sparkles"></span
+              ><strong>AI təklifi · Göndərilməyib</strong
+              ><button
+                type="button"
+                data-dismiss-draft
+                data-icon="x"
+                aria-label="Təklifi bağla"
+              ></button>
+            </div>
+            <p data-draft-text></p>
+            <button class="sa-primary" type="button" data-use-draft>
+              Cavab sahəsinə əlavə et
+            </button>
+          </div>
+          <form class="sa-composer" data-compose>
+            <p class="sa-composer-hint" data-compose-hint>
+              Mesaj yazmaq üçün söhbəti qəbul et.
+            </p>
+            <div data-pending-files class="lc-pending"></div>
+            <textarea
+              rows="3"
+              name="text"
+              maxlength="6000"
+              placeholder="Müştəriyə cavab yaz…"
+              aria-label="Müştəriyə mesaj"
+              disabled
+            ></textarea>
+            <div class="sa-compose-tools">
+              <button
+                type="button"
+                data-attach
+                data-icon="paperclip"
+                aria-label="Şəkil və ya fayl əlavə et"
+                title="Fayl əlavə et"
+              ></button
+              ><button
+                type="button"
+                data-templates-toggle
+                data-icon="zap"
+                aria-label="Hazır cavablar"
+                title="Hazır cavablar"
+              ></button
+              ><button
+                type="button"
+                data-emoji-toggle
+                data-icon="smile"
+                aria-label="Emoji seç"
+                title="Emoji"
+              ></button
+              ><button type="button" class="sa-ai-draft-button" data-ai-draft>
+                <span data-icon="sparkles"></span>AI təklifi</button
+              ><span></span><small>Enter — göndər</small
+              ><button type="submit" class="sa-primary" data-send disabled>
+                Göndər <span data-icon="send"></span>
+              </button>
+            </div>
+            <input
+              type="file"
+              hidden
+              accept="image/jpeg,image/png,image/webp,application/pdf,text/plain"
+              data-file
+            />
+            <div class="sa-templates" data-templates hidden></div>
+            <div class="sa-emoji" data-emoji hidden></div>
+          </form>
+        </div>
+      </main>
+      <aside class="sa-details" data-details>
+        <div class="sa-details-title">
+          <h2>Müştəri məlumatları</h2>
+          <button
+            class="sa-details-close"
+            type="button"
+            data-close-info
+            data-icon="x"
+            aria-label="Məlumatları bağla"
+          ></button>
+        </div>
+        <div class="sc-empty" data-details-empty>
+          <span data-icon="contact-round"></span>
+          <p>Söhbət seçdikdə müştəri məlumatları burada görünəcək.</p>
+        </div>
+        <div data-details-content hidden>
+          <div data-profile></div>
+          <section class="sa-detail-section">
+            <h3>Son sifarişlər</h3>
+            <div data-orders></div>
+          </section>
+          <section class="sa-detail-section">
+            <h3>Əvvəlki müraciətlər</h3>
+            <div data-previous></div>
+          </section>
+          <section class="sa-detail-section">
+            <h3><span data-icon="lock-keyhole"></span>Daxili qeydlər</h3>
+            <p>Yalnız operatorlar görə bilər.</p>
+            <form data-note-form>
+              <textarea
+                name="note"
+                maxlength="4000"
+                rows="3"
+                placeholder="Komanda üçün qeyd əlavə et…"
+                aria-label="Daxili operator qeydi"
+              ></textarea
+              ><button type="submit">Qeydi saxla</button>
+            </form>
+            <div data-notes></div>
+          </section>
+          <section class="sa-detail-section">
+            <h3>Söhbətin fəaliyyəti</h3>
+            <div data-history></div>
+          </section>
+        </div>
+      </aside>
+    </div>
+    <div class="sa-toasts" role="status" aria-live="polite" data-toasts></div>
+  </body>
+</html>
