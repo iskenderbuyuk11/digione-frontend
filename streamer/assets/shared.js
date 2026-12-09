@@ -50,7 +50,7 @@ export async function api(p, options = {}, retried = false) {
 export const icon = (name) =>
   `<svg class="icon" aria-hidden="true"><use href="/streamer-assets/icons.svg#${esc(name)}"></use></svg>`;
 export const brand = () =>
-  `<span class="brand-lockup"><img class="dg-logo " data-digione-logo="wordmark" src="/assets/brands/digione-wordmark-dark.png?v=20261206" width="1208" height="218" alt=""><small>STREAMER</small></span><img class="dg-logo dg-logo--compact" data-digione-logo="mark" src="/assets/brands/digione-mark-dark.png?v=20261206" width="328" height="266" alt="">`;
+  `<span class="brand-lockup"><img class="dg-logo " data-digione-logo="wordmark" src="/assets/brands/digione-wordmark-dark.png?v=holiday-20261209" width="1208" height="218" alt=""><small>STREAMER</small></span><img class="dg-logo dg-logo--compact" data-digione-logo="mark" src="/assets/brands/digione-mark-dark.png?v=20261206" width="328" height="266" alt="">`;
 export const platformLogo = (p) =>
   `<svg class="platform-logo" aria-hidden="true"><use href="/streamer-assets/platforms.svg#${esc(p)}"></use></svg>`;
 export const money = (c) =>

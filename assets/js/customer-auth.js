@@ -253,7 +253,7 @@
         .join("");
       return `<div class="dg-auth-rail"><div class="dg-auth-rail-group">${group}</div><div class="dg-auth-rail-group">${group}</div><div class="dg-auth-rail-group">${group}</div></div>`;
     }).join("");
-    return `<aside class="dg-auth-visual" aria-hidden="true"><div class="dg-auth-art">${columns}</div><div class="dg-auth-visual__veil"></div><div class="dg-auth-signature" data-logo-theme="dark"><img class="dg-logo " data-digione-logo="wordmark" src="/assets/brands/digione-wordmark-dark.png?v=20261206" width="1208" height="218" alt="Digione"><p>Rəqəmsal dünya<br>bir klik uzaqlıqda</p></div></aside>`;
+    return `<aside class="dg-auth-visual" aria-hidden="true"><div class="dg-auth-art">${columns}</div><div class="dg-auth-visual__veil"></div><div class="dg-auth-signature" data-logo-theme="dark"><img class="dg-logo " data-digione-logo="wordmark" src="/assets/brands/digione-wordmark-dark.png?v=holiday-20261209" width="1208" height="218" alt="Digione"><p>Rəqəmsal dünya<br>bir klik uzaqlıqda</p></div></aside>`;
   }
   const field = (name, label, type = "text", attrs = "") =>
     `<div class="dg-auth-field" data-auth-field="${name}"><label for="dg-auth-${name}">${label}</label><div class="dg-auth-input-wrap"><input id="dg-auth-${name}" name="${name}" type="${type}" ${attrs} aria-describedby="dg-auth-${name}-error">${type === "password" ? `<button type="button" class="dg-auth-eye" data-auth-eye aria-label="Şifrəni göstər" aria-pressed="false">${icon("eye")}</button>` : ""}</div><small id="dg-auth-${name}-error" data-error="${name}" hidden></small></div>`;

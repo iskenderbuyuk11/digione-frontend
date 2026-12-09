@@ -37,7 +37,8 @@
         const kind = img.dataset.digioneLogo || "mark";
         const theme =
           img.closest("[data-logo-theme]")?.dataset.logoTheme || pageTheme();
-        const src = `${base}digione-${kind === "wordmark" ? "wordmark" : "mark"}-${theme === "dark" ? "dark" : "light"}.png?v=${version}`;
+        const assetVersion = kind === "wordmark" ? "holiday-20261209" : version;
+        const src = `${base}digione-${kind === "wordmark" ? "wordmark" : "mark"}-${theme === "dark" ? "dark" : "light"}.png?v=${assetVersion}`;
         if (!img.dataset.digioneLogo) img.dataset.digioneLogo = kind;
         if (img.getAttribute("src") !== src) img.setAttribute("src", src);
         img.removeAttribute("srcset");

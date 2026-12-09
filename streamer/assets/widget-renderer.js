@@ -1,7 +1,7 @@
 import { esc, money, defaults, apiUrl } from "./shared.js?v=part2-20261209-r1";
 import { mountSponsor } from "./sponsor-widget.js?v=part2-20261209-r1";
 const mark = () =>
-  '<img class="dg-logo " data-digione-logo="wordmark" src="/assets/brands/digione-wordmark-dark.png?v=20261206" width="1208" height="218" alt="Digione">';
+  '<img class="dg-logo " data-digione-logo="wordmark" src="/assets/brands/digione-wordmark-dark.png?v=holiday-20261209" width="1208" height="218" alt="Digione">';
 const emblem = () =>
   '<img class="dg-logo " data-digione-logo="mark" src="/assets/brands/digione-mark-dark.png?v=20261206" width="328" height="266" alt="Digione">';
 export function mountWidget(host, data, { preview = false } = {}) {
