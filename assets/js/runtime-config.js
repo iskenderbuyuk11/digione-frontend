@@ -22,6 +22,7 @@
         : value,
   });
   if (
+    document.documentElement.dataset.page !== "maintenance" &&
     !/^\/(?:admin|support-admin|streamer|widget|maintenance)(?:\/|$)/.test(
       location.pathname,
     )
