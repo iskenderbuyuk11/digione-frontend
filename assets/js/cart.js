@@ -4,7 +4,9 @@
   const shop = window.DigioneShop;
   if (!shop?.getCart || !shop.setCart) return;
   const instances = new WeakMap(),
-    products = new Map(shop.products.map((p) => [p.id, p]));
+    products = new Map(
+      (shop.cartProducts || shop.products).map((p) => [p.id, p]),
+    );
   const categories = new Map(
     (window.DigioneCategories || []).map((c) => [c.id, c.name]),
   );
@@ -31,7 +33,7 @@
         ? value.startsWith("https://")
           ? value
           : "/" + value.replace(/^\//, "")
-        : "/assets/brands/digione-logo-160.png";
+        : "/assets/brands/digione-mark-light.png?v=20261206";
   }
   function entries() {
     return Object.entries(shop.getCart())
@@ -54,11 +56,16 @@
     const controller = {
       destroy() {
         abort.abort();
+        clearTimeout(quoteTimer);
+        quoteGeneration++;
         gameLookup?.destroy();
         if (instances.get(host) === controller) instances.delete(host);
       },
     };
     instances.set(host, controller);
+    let quote = null,
+      quoteGeneration = 0,
+      quoteTimer;
     function totals() {
       const items = entries(),
         current = items.reduce(
@@ -121,7 +128,7 @@
         <div class="ct-steps" aria-label="Sifariş mərhələləri"><span class="${checkout ? "is-done" : "is-current"}"><b>${checkout ? icon("circle-check") : "01"}</b>Səbət</span><i></i><span class="${checkout ? "is-current" : ""}"><b>02</b>Sifariş</span><i></i><span><b>03</b>Təsdiq</span></div>
         <div class="ct-layout"><div class="ct-main"><section class="ct-items" aria-label="Səbətdəki məhsullar"><div class="ct-items-heading"><div><h2>Seçdiyin məhsullar</h2><span>${t.items.length} məhsul · ${t.count} ədəd</span></div><button class="ct-clear" type="button" data-cart-clear>${icon("trash-2")}Təmizlə</button></div><ul class="ct-list">${t.items.map((item) => `<li class="ct-row" data-cart-row="${esc(item.id)}"><div class="ct-product"><img src="${esc(image(item.product))}" width="112" height="88" alt="${esc(item.product.name)}" loading="lazy" decoding="async"><div><span class="ct-product-category">${esc(categories.get(item.product.categoryId) || "Rəqəmsal məhsul")}</span><h3>${esc(item.product.name)}</h3><div class="ct-unit-price"><strong>${money(item.product.cents)}</strong>${item.product.savedCents > 0 ? `<s>${money(item.product.oldCents)}</s>` : ""}<small>/ ədəd</small></div></div></div><div class="ct-quantity" role="group" aria-label="${esc(item.product.name)} sayı"><button type="button" data-cart-quantity="${esc(item.id)}" data-cart-step="-1" ${item.quantity <= 1 ? "disabled" : ""} aria-label="${esc(item.product.name)} sayını azalt">${icon("minus")}</button><span aria-label="${item.quantity} ədəd">${item.quantity}</span><button type="button" data-cart-quantity="${esc(item.id)}" data-cart-step="1" ${item.quantity >= 99 ? "disabled" : ""} aria-label="${esc(item.product.name)} sayını artır">${icon("plus")}</button></div><div class="ct-line-total"><strong>${money(item.product.cents * item.quantity)}</strong>${item.product.savedCents > 0 ? `<small>${money(item.product.savedCents * item.quantity)} qənaət</small>` : ""}</div><button class="ct-remove" type="button" data-cart-remove="${esc(item.id)}" aria-label="${esc(item.product.name)} məhsulunu səbətdən sil">${icon("trash-2")}</button></li>`).join("")}</ul></section>
         <div class="ct-benefit-strip"><span>${icon("gift")}</span><div><h3>Hər seçimə əlavə bir dəyər.</h3><p>Bonus qaydalarını öyrən, növbəti alışına dəyər qat.</p></div><a href="/bonuses" aria-label="Bonus sistemi haqqında">${icon("arrow-right")}</a></div><div class="ct-trust"><span>${icon("shield-check")}Sifarişdə qiymət yoxlaması</span><span>${icon("package-check")}Rəqəmsal məhsullar</span><a href="/support">${icon("headset")}Dəstək yanındadır</a></div></div>
-        <aside class="ct-summary"><div class="ct-summary-heading"><span class="ct-eyebrow">SON BİR BAXIŞ</span><h2>Sifariş xülasəsi</h2><span class="ct-summary-mark">${icon("shopping-bag")}</span></div>${checkout ? `<form data-checkout-form novalidate><div class="ct-promo"><label for="ct-coupon">Promokodun var?</label><input id="ct-coupon" name="coupon" value="${esc(coupon)}" maxlength="100" placeholder="Promokodu daxil et" autocomplete="off"><small>Kod sifariş yaradılarkən yoxlanılacaq.</small></div><div class="ct-bonus"><div><label for="ct-bonus">Bonusla ödə</label><a href="/bonuses">${t.available} xal${icon("chevron-right")}</a></div><div class="ct-bonus-input"><input id="ct-bonus" name="bonus" type="number" min="0" max="${t.maxBonus}" step="1" value="${esc(bonus)}" ${t.maxBonus ? "" : "disabled"} aria-describedby="ct-bonus-hint ct-bonus-error"><button type="button" data-cart-bonus-max ${t.maxBonus ? "" : "disabled"}>Maksimum</button></div><small id="ct-bonus-hint">${t.maxBonus ? `Bu səbətdə ${t.minimum > 0 ? `${t.minimum}–${t.maxBonus}` : t.maxBonus + "-dək"} xal istifadə edə bilərsən.` : "Bu səbət üçün istifadə edilə bilən bonus yoxdur."}</small><small id="ct-bonus-error" class="ct-error" hidden></small></div>${summaryMarkup(t)}<p class="ct-error" data-checkout-error role="alert" hidden></p><button type="submit" class="ct-button ct-button--gold ct-submit">Sifariş yarat${icon("arrow-right")}</button><p class="ct-payment-note">Bu addımda kartından pul çəkilmir. Ödəniş məlumatları sifariş yaradıldıqdan sonra göstərilir.</p></form>` : `${summaryMarkup(t)}<a class="ct-button ct-button--gold ct-submit" href="/checkout" data-checkout-link>Sifarişə keç${icon("arrow-right")}</a><p class="ct-payment-note">Promokod və bonuslarını növbəti addımda istifadə edə bilərsən.</p>`}<div class="ct-summary-footer">${icon("shield-check")}Yekun qiymət və ehtiyat sifarişdə təsdiqlənir.</div></aside></div>`);
+        <aside class="ct-summary"><div class="ct-summary-heading"><span class="ct-eyebrow">SON BİR BAXIŞ</span><h2>Sifariş xülasəsi</h2><span class="ct-summary-mark">${icon("shopping-bag")}</span></div>${checkout ? `<form data-checkout-form novalidate><div class="ct-promo"><label for="ct-coupon">Promokodun var?</label><input id="ct-coupon" name="coupon" value="${esc(coupon)}" maxlength="100" placeholder="Promokodu daxil et" autocomplete="off"><small>Promokod yazıldıqda endirim avtomatik hesablanır.</small></div><div class="ct-bonus"><div><label for="ct-bonus">Bonusla ödə</label><a href="/bonuses">${t.available} xal${icon("chevron-right")}</a></div><div class="ct-bonus-input"><input id="ct-bonus" name="bonus" type="number" min="0" max="${t.maxBonus}" step="1" value="${esc(bonus)}" ${t.maxBonus ? "" : "disabled"} aria-describedby="ct-bonus-hint ct-bonus-error"><button type="button" data-cart-bonus-max ${t.maxBonus ? "" : "disabled"}>Maksimum</button></div><small id="ct-bonus-hint">${t.maxBonus ? `Bu səbətdə ${t.minimum > 0 ? `${t.minimum}–${t.maxBonus}` : t.maxBonus + "-dək"} xal istifadə edə bilərsən.` : "Bu səbət üçün istifadə edilə bilən bonus yoxdur."}</small><small id="ct-bonus-error" class="ct-error" hidden></small></div>${summaryMarkup(t)}<p class="ct-error" data-checkout-error role="alert" hidden></p><button type="submit" class="ct-button ct-button--gold ct-submit">Sifariş yarat${icon("arrow-right")}</button><p class="ct-payment-note">Bu addımda kartından pul çəkilmir. Ödəniş məlumatları sifariş yaradıldıqdan sonra göstərilir.</p></form>` : `${summaryMarkup(t)}<a class="ct-button ct-button--gold ct-submit" href="/checkout" data-checkout-link>Sifarişə keç${icon("arrow-right")}</a><p class="ct-payment-note">Promokod və bonuslarını növbəti addımda istifadə edə bilərsən.</p>`}<div class="ct-summary-footer">${icon("shield-check")}Yekun qiymət və ehtiyat sifarişdə təsdiqlənir.</div></aside></div>`);
       if (
         checkout &&
         t.items.some((item) => item.product.game === "pubg-mobile")
@@ -141,7 +148,146 @@
           preventScroll: true,
         });
       }
-      if (checkout) updateBonus(true);
+      if (t.items.length) {
+        const bar = document.createElement("div");
+        bar.className = "ct-mobile-checkout";
+        bar.innerHTML =
+          "<strong data-cart-mobile-total>" +
+          money(t.current - t.spent) +
+          "</strong>" +
+          (checkout
+            ? '<button class="dg-primary" type="button" data-cart-mobile-submit>Davam et →</button>'
+            : '<a class="dg-primary" href="/checkout">Sifarişə keç →</a>');
+        host.append(bar);
+        host.querySelectorAll("[data-cart-row]").forEach((row) => {
+          const id = row.dataset.cartRow,
+            move = document.createElement("button");
+          move.type = "button";
+          move.className = "ct-clear";
+          move.dataset.cartMove = id;
+          move.textContent = "♡ Seçilmişlərə köçür";
+          row.querySelector(".ct-product>div")?.append(move);
+          const item = t.items.find((i) => i.id === id),
+            title = row.querySelector("h3");
+          if (title && item) {
+            const a = document.createElement("a");
+            a.href = shop.productUrl(item.product);
+            a.textContent = title.textContent;
+            title.replaceChildren(a);
+          }
+        });
+      }
+      if (checkout) {
+        const steps = host.querySelector(".ct-steps");
+        if (steps)
+          steps.innerHTML = [
+            "Sifariş məlumatları",
+            "Ödəniş üsulu",
+            "Müqavilələr",
+            "Ödəniş",
+            "Nəticə",
+          ]
+            .map(
+              (label, i) =>
+                '<span class="' +
+                (i === 0 ? "is-current" : "") +
+                '"><b>' +
+                String(i + 1).padStart(2, "0") +
+                "</b>" +
+                label +
+                "</span>",
+            )
+            .join("<i></i>");
+      }
+      if (checkout) {
+        const form = host.querySelector("[data-checkout-form]");
+        if (form) {
+          const state = document.createElement("p");
+          state.className = "ct-quote";
+          state.dataset.quoteStatus = "";
+          state.setAttribute("role", "status");
+          form.querySelector(".ct-submit").before(state);
+          const methods = document.createElement("fieldset");
+          methods.className = "ct-methods";
+          methods.dataset.quoteMethods = "";
+          form.querySelector(".ct-submit").before(methods);
+          form.querySelector(".ct-submit").textContent =
+            "Müqavilələri təsdiqlə və davam et →";
+          updateBonus(true);
+          scheduleQuote();
+        }
+      }
+    }
+    function quoteBody() {
+      const t = totals();
+      return {
+        items: t.items.map(({ id, quantity }) => ({ id, quantity })),
+        coupon: coupon.trim(),
+        bonus: t.spent,
+      };
+    }
+    function scheduleQuote() {
+      quote = null;
+      const generation = ++quoteGeneration;
+      clearTimeout(quoteTimer);
+      const status = host.querySelector("[data-quote-status]");
+      if (status) {
+        status.classList.remove("ct-quote-error");
+        status.textContent = "Yekun qiymət yoxlanılır…";
+      }
+      const submit = host.querySelector("button.ct-submit");
+      if (submit) submit.disabled = true;
+      quoteTimer = setTimeout(async () => {
+        try {
+          const result = await window.DigioneApi.request(
+            "customer/checkout/quote",
+            { method: "POST", body: quoteBody() },
+          );
+          if (generation !== quoteGeneration || signal.aborted) return;
+          quote = result;
+          host.querySelector("[data-cart-coupon-note]").hidden = true;
+          host.querySelector("[data-coupon-discount]")?.remove();
+          if (result.discountCents > 0) {
+            const discount = document.createElement("div");
+            discount.dataset.couponDiscount = "";
+            discount.innerHTML =
+              "<span>Promokod endirimi</span><strong>−" +
+              money(result.discountCents) +
+              "</strong>";
+            host.querySelector(".ct-summary-lines").append(discount);
+          }
+          host.querySelector(".ct-total>span").textContent = "Yekun ödəniş";
+          host.querySelector("[data-cart-total]").textContent = money(
+            result.totalCents,
+          );
+          const mobileTotal = host.querySelector("[data-cart-mobile-total]");
+          if (mobileTotal) mobileTotal.textContent = money(result.totalCents);
+          host.querySelector("[data-quote-status]").textContent =
+            "Endirim və bonus daxil olmaqla yekun: " + money(result.totalCents);
+          host.querySelector("[data-quote-methods]").innerHTML =
+            "<legend>Ödəniş üsulu</legend>" +
+            (result.paymentMethods.length
+              ? result.paymentMethods
+                  .map(
+                    (m, i) =>
+                      '<label><input type="radio" name="paymentMethod" value="' +
+                      esc(m.id) +
+                      '" ' +
+                      (i === 0 ? "checked" : "") +
+                      "> " +
+                      esc(m.name) +
+                      "</label>",
+                  )
+                  .join("")
+              : "<p>Hazırda aktiv ödəniş üsulu yoxdur. Sifariş qəbul edilmir.</p>");
+          submit.disabled = !result.paymentMethods.length;
+        } catch (e) {
+          if (generation !== quoteGeneration || signal.aborted) return;
+          const n = host.querySelector("[data-quote-status]");
+          n.textContent = e.message;
+          n.classList.add("ct-quote-error");
+        }
+      }, 300);
     }
     function summaryMarkup(t) {
       return `<div class="ct-summary-lines"><div><span>Məhsullar (${t.count} ədəd)</span><strong>${money(t.original)}</strong></div>${t.savings > 0 ? `<div class="ct-discount"><span>Məhsul endirimləri</span><strong>−${money(t.savings)}</strong></div>` : ""}<div data-cart-bonus-line ${t.spent ? "" : "hidden"}><span>Bonusla ödəniş</span><strong>−${money(t.spent)}</strong></div><div><span>Çatdırılma növü</span><span>Rəqəmsal</span></div></div><div class="ct-total"><span>İlkin yekun</span><strong data-cart-total>${money(t.current - t.spent)}</strong><small data-cart-coupon-note ${coupon.trim() ? "" : "hidden"}>Promokod endirimi sifariş zamanı hesablanacaq.</small></div>${t.savings > 0 ? `<div class="ct-savings">${icon("sparkles")}Bu səbətdə <b>${money(t.savings)}</b> qənaət edirsən.</div>` : ""}`;
@@ -208,6 +354,40 @@
       "click",
       (event) => {
         if (busy) return;
+        if (event.target.closest("[data-cart-mobile-submit]")) {
+          host
+            .querySelector("button.ct-submit")
+            ?.scrollIntoView({ block: "center" });
+          host.querySelector("button.ct-submit")?.focus();
+        }
+        const move = event.target.closest("[data-cart-move]");
+        if (move) {
+          move.disabled = true;
+          const id = move.dataset.cartMove,
+            p = products.get(id);
+          shop
+            .favoritesReady()
+            .then(() =>
+              shop.getFavorites().includes(p.productId || p.id)
+                ? null
+                : shop.toggleFavorite(p.productId || p.id),
+            )
+            .then(() => {
+              const next = shop.getCart();
+              delete next[id];
+              shop.setCart(next);
+              render();
+            })
+            .catch((e) => {
+              move.disabled = false;
+              window.DigioneNotify?.show({
+                title: "Məhsul köçürülmədi",
+                message: e.message,
+                tone: "warning",
+              });
+            });
+          return;
+        }
         const quantity = event.target.closest("[data-cart-quantity]");
         if (quantity && !quantity.disabled) {
           const id = quantity.dataset.cartQuantity,
@@ -228,6 +408,7 @@
           bonus = String(totals().maxBonus);
           host.querySelector('[name="bonus"]').value = bonus;
           updateBonus(true);
+          if (checkout) scheduleQuote();
         }
       },
       { signal },
@@ -238,6 +419,8 @@
         if (event.target.name === "coupon") coupon = event.target.value;
         if (event.target.name === "bonus") bonus = event.target.value;
         updateBonus(true);
+        if (checkout && ["coupon", "bonus"].includes(event.target.name))
+          scheduleQuote();
       },
       { signal },
     );
@@ -249,7 +432,7 @@
           !event.target.dataset.fallback
         ) {
           event.target.dataset.fallback = "true";
-          event.target.src = "/assets/brands/digione-logo-160.png";
+          event.target.src = "/assets/brands/digione-mark-light.png?v=20261206";
         }
       },
       { capture: true, signal },
@@ -260,6 +443,10 @@
         if (!event.target.matches("[data-checkout-form]")) return;
         event.preventDefault();
         if (busy || !options.onSubmit || !updateBonus(true)) return;
+        if (!quote || !quote.paymentMethods.length) {
+          scheduleQuote();
+          return;
+        }
         const t = totals(),
           error = host.querySelector("[data-checkout-error]");
         error.hidden = true;
@@ -302,6 +489,11 @@
       { signal },
     );
     render();
+    window.DigioneCartSync?.ready()
+      .then(() => {
+        if (!signal.aborted) render();
+      })
+      .catch(() => {});
     return controller;
   }
   window.DigioneCart = Object.freeze({

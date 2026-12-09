@@ -723,3 +723,43 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* DIGIONE 2.0 shared palette */
+.lc-root,
+.support-app {
+  --sc-accent: #8c7000;
+  --sc-accent2: #bd9500;
+  --sc-bg: #fff;
+  --sc-soft: #f5f5f5;
+  --sc-text: #111;
+  --sc-muted: #717171;
+  --sc-line: #e5e5e5;
+  font-family: Manrope, system-ui, sans-serif;
+}
+[data-theme="dark"] :is(.lc-root, .support-app),
+.support-app[data-theme="dark"] {
+  --sc-bg: #191919;
+  --sc-soft: #141414;
+  --sc-text: #fff;
+  --sc-muted: #aaa;
+  --sc-line: #333;
+  --sc-accent: #ffd600;
+  --sc-accent2: #ffe36e;
+}
+.lc-launcher {
+  background: #ffd600;
+  color: #111;
+  box-shadow: 0 10px 30px #0003;
+}
+.is-mine .sc-bubble {
+  background: #ffd600;
+  color: #111;
+}
+.is-mine .sc-sender,
+.is-mine .sc-meta {
+  color: #383000;
+}
+.sc-avatar {
+  background: var(--sc-soft);
+  color: var(--sc-text);
+}

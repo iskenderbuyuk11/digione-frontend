@@ -32,6 +32,8 @@
     pending: "Gözləyir",
     payment_confirmed: "Ödəniş təsdiqlənib",
     preparing: "Hazırlanır",
+    delivering: "Çatdırılır",
+    refund_pending: "Geri ödəniş gözlənilir",
     completed: "Tamamlanıb",
     cancelled: "Ləğv edilib",
     refunded: "Geri qaytarılıb",
@@ -51,6 +53,7 @@
     system: ["Sistem", "layers-2"],
   };
   const tabs = [
+    ["legal", "Müqavilələr və məxfilik", "shield-check"],
     ["profile", "Profilim", "user-round-plus"],
     ["orders", "Sifarişlərim", "package-check"],
     ["payments", "Ödənişlərim", "wallet-cards"],
@@ -172,6 +175,20 @@
       .join(
         "",
       )}</div><p class="cd-form-status" data-form-status hidden role="alert"></p><button class="cd-button cd-button--primary cd-full" type="submit">${icon("plus")}Balansı artır <span class="cd-button-demo">DEMO</span></button><small class="cd-help">1–10 000 ₼ · Kart məlumatları tələb olunmur.</small></form></section></div><section class="cd-card cd-wallet-history"><div class="cd-card-heading"><div><span class="cd-eyebrow">ƏMƏLİYYATLAR</span><h2>Son balans əməliyyatları</h2></div><div class="cd-segment">${button("Real tarixçə", `data-history-mode="real" aria-pressed="${state.historyMode === "real"}"`)}${button("Demo tarixçə", `data-history-mode="demo" aria-pressed="${state.historyMode === "demo"}"`)}</div></div>${walletHistory()}</section>`;
+    const demoAllowed =
+      window.DigioneSite?.integrations?.demoCheckoutAvailable === true;
+    if (!demoAllowed) {
+      root.querySelector(".cd-wallet-switch").hidden = true;
+      root.querySelector('[data-history-mode="demo"]').hidden = true;
+    }
+    if (!demoAllowed || !simulated) {
+      root.querySelector(".cd-topup").innerHTML =
+        '<div class="cd-card-heading"><h2>Balansı artır</h2></div><p class="pd-alert">Balans artırmaq üçün aktiv ödəniş üsulu hələ qoşulmayıb.</p><p class="cd-help">Aktiv üsul əlavə edildikdə burada göstəriləcək. <a href="/support">Dəstəyə müraciət et →</a></p>' +
+        (demoAllowed
+          ? '<button class="cd-button cd-button--soft" data-wallet-mode="demo">Sınaq pulqabısını aç</button>'
+          : "");
+      return;
+    }
     root.querySelector("[data-demo-form]").onsubmit = async (e) => {
       e.preventDefault();
       const form = e.currentTarget,
@@ -194,7 +211,21 @@
       const b = form.querySelector("[type=submit]");
       b.disabled = true;
       b.setAttribute("aria-busy", "true");
-      await new Promise((r) => setTimeout(r, 300));
+      try {
+        await api.request("legal/topups", {
+          method: "POST",
+          body: {
+            amountCents: cents,
+            mode: "demo",
+            requestId: crypto.randomUUID(),
+          },
+        });
+      } catch (err) {
+        error(form, err);
+        b.disabled = false;
+        b.removeAttribute("aria-busy");
+        return;
+      }
       demo.balance += cents;
       demo.entries.unshift({
         id: crypto.randomUUID(),
@@ -253,6 +284,10 @@
       profile(content);
       return;
     }
+    if (state.tab === "legal") {
+      window.DigioneLegal.profile(content);
+      return;
+    }
     listing(content, state.tab);
   }
   function profile(content) {
@@ -273,6 +308,7 @@
           method: "PATCH",
           body: Object.fromEntries(new FormData(form)),
         });
+
         await reloadSummary();
         await updateIdentity();
         shell();
@@ -349,6 +385,9 @@
             "pending",
             "payment_confirmed",
             "preparing",
+            "delivering",
+            "failed",
+            "refund_pending",
             "completed",
             "cancelled",
             "refunded",
@@ -456,7 +495,7 @@
     }
   }
   function orderRows(rows) {
-    return `<div class="cd-table-wrap cd-card"><table><thead><tr><th>Məhsul / sifariş</th><th>Tarix</th><th>Məbləğ</th><th>Status</th><th></th></tr></thead><tbody>${rows.map((o) => `<tr><td><div class="cd-product-mini"><img src="${esc(window.DigioneRuntime?.asset(o.items[0]?.image) || o.items[0]?.image || "/assets/brands/digione-logo-160.png")}" alt="" width="46" height="46"><div><strong>${esc(o.items[0]?.name || "Rəqəmsal məhsul")}</strong><small>DGN-${esc(o.number)}${o.items.length > 1 ? " · " + o.items.length + " məhsul" : ""}</small></div></div></td><td>${date(o.created_at)}</td><td><strong>${money(o.total_cents)}</strong></td><td>${badge(o.status)}</td><td>${button(icon("eye") + "Ətraflı bax", `data-cd-order="${esc(o.id)}"`, "cd-button--soft")}</td></tr>`).join("")}</tbody></table></div>`;
+    return `<div class="cd-table-wrap cd-card"><table><thead><tr><th>Məhsul / sifariş</th><th>Tarix</th><th>Məbləğ</th><th>Status</th><th></th></tr></thead><tbody>${rows.map((o) => `<tr><td><div class="cd-product-mini"><img src="${esc(window.DigioneRuntime?.asset(o.items[0]?.image) || o.items[0]?.image || "/assets/brands/digione-mark-light.png?v=20261206")}" alt="" width="46" height="46"><div><strong>${esc(o.items[0]?.name || "Rəqəmsal məhsul")}</strong><small>DGN-${esc(o.number)}${o.items.length > 1 ? " · " + o.items.length + " məhsul" : ""}</small></div></div></td><td>${date(o.created_at)}</td><td><strong>${money(o.total_cents)}</strong></td><td>${badge(o.status)}</td><td>${button(icon("eye") + "Ətraflı bax", `data-cd-order="${esc(o.id)}"`, "cd-button--soft")}</td></tr>`).join("")}</tbody></table></div>`;
   }
   function paymentRows(rows) {
     return `<div class="cd-table-wrap cd-card"><table><thead><tr><th>Əməliyyat / tarix</th><th>Ödəniş üsulu</th><th>Məbləğ</th><th>Növ</th><th>Status</th></tr></thead><tbody>${rows.map((p) => `<tr><td><strong>${esc(p.reference)}</strong><small>${date(p.verified_at)} · DGN-${esc(p.number)}</small></td><td>${esc(methods[p.provider] || p.provider)}</td><td><strong>${money(p.amount_cents)}</strong></td><td>${p.status === "refunded" ? "Geriödəmə" : "Sifariş ödənişi"}</td><td>${badge(p.status)}</td></tr>`).join("")}</tbody></table></div>`;
@@ -472,6 +511,7 @@
       const o = await api.request("customer/orders/" + id);
       if (version !== detailToken || !dialog.open) return;
       dialog.innerHTML = `<div class="cd-dialog-heading"><div><span class="cd-eyebrow">SİFARİŞ</span><h2>DGN-${esc(o.number)}</h2><small>${date(o.created_at)}</small></div>${button(icon("x"), 'data-cd-close aria-label="Pəncərəni bağla"', "cd-button--soft")}</div><div class="cd-order-status">${badge(o.status)}${badge(o.payment_status)}</div><div class="cd-order-items">${o.items.map((i) => `<div><span><strong>${esc(i.name)}</strong><small>${i.quantity} ədəd · ${money(i.unit_cents)}</small>${i.game_account?.playerId ? `<small class="pg-order-account">PUBG Mobile ID: ${esc(i.game_account.playerId)} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><b>${money(i.unit_cents * i.quantity)}</b></div>`).join("")}</div><div class="cd-order-total"><span>Yekun məbləğ</span><strong>${money(o.total_cents)}</strong></div>${o.payment_status === "unpaid" ? `<div class="cd-order-instructions"><h3>Ödəniş məlumatı</h3><p>${esc(summary.paymentInstructions || "Ödəniş təlimatları üçün dəstək bölməsinə müraciət edin.")}</p></div>` : ""}${o.codes?.length ? `<h3>Məhsul kodlarınız</h3>${o.codes.map((c) => `<div class="cd-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><code>${esc(c.code)}</code></div>`).join("")}` : ""}<h3>Sifariş tarixçəsi</h3><ol class="cd-order-history">${o.history.map((h) => `<li><strong>${esc(labels[h.status] || h.status)}</strong><small>${date(h.created_at)}</small><p>${esc(h.note)}</p></li>`).join("")}</ol>`;
+      window.DigioneOrderTools?.decorate(dialog, o, () => orderModal(id));
     } catch (e) {
       if (version === detailToken && dialog.open)
         dialog.innerHTML = `${button(icon("x"), 'data-cd-close aria-label="Bağla"', "cd-button--soft")}${empty("Sifariş yüklənmədi", esc(e.message))}`;
@@ -573,7 +613,7 @@
         !e.target.dataset.fallback
       ) {
         e.target.dataset.fallback = "true";
-        e.target.src = "/assets/brands/digione-logo-160.png";
+        e.target.src = "/assets/brands/digione-mark-light.png?v=20261206";
       }
     },
     true,
@@ -590,6 +630,14 @@
     try {
       if (!(await api.session())) {
         secureRedirect();
+        return;
+      }
+      if (pagePath === "/profile" && state.tab === "legal") {
+        root.innerHTML =
+          '<div class="lg-toolbar"><a href="/profile">← Şəxsi kabinet</a><button class="lg-button lg-secondary" type="button" data-cd-logout>Hesabdan çıxış</button></div><div data-legal-profile></div>';
+        await window.DigioneLegal.profile(
+          root.querySelector("[data-legal-profile]"),
+        );
         return;
       }
       await reloadSummary();

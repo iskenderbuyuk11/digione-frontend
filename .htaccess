@@ -3,6 +3,22 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
 RewriteEngine On
+# Reject hidden source/configuration files at every depth, including old Git copies.
+RewriteRule (^|/)\.(?!well-known(?:/|$)) - [R=404,END]
+RewriteRule \.(?:zip|dump|sql|pem|key|log|map)$ - [R=404,END,NC]
+RewriteCond %{DOCUMENT_ROOT}/prerender/index.html -f
+RewriteRule ^$ prerender/index.html [END]
+RewriteCond %{DOCUMENT_ROOT}/prerender/$1.html -f
+RewriteRule ^(product/[a-zA-Z0-9%-]+|category/[a-zA-Z0-9%-]+|endirimler|populyar|xeberler|melumat|kateqoriya|legal)/?$ prerender/$1.html [END]
+RewriteCond %{DOCUMENT_ROOT}/prerender/$1 -f
+RewriteRule ^(sitemap\.xml|robots\.txt)$ prerender/$1 [END]
+RewriteRule ^category/[a-zA-Z0-9%-]+/?$ pages/kateqoriya.html [END]
+RewriteRule ^product/[a-zA-Z0-9%-]+/?$ pages/product.html [END]
+RewriteRule ^legal(?:/[a-z0-9-]+)?/?$ pages/legal.html [END]
+RewriteRule ^streamer-assets/(.*)$ streamer/assets/$1 [END]
+RewriteRule ^streamer-connect/?$ streamer/connect.html [END]
+RewriteRule ^streamer/widget/[a-f0-9]{64}$ streamer/widget.html [END]
+RewriteRule ^streamer(?:/.*)?$ streamer/index.html [END]
 RewriteCond %{HTTP_HOST} ^www\.buykon\.com$ [NC]
 RewriteRule ^ https://buykon.com%{REQUEST_URI} [R=301,L]
 
@@ -17,6 +33,7 @@ RewriteRule ^ - [R=404,L]
 
 RewriteRule ^admin/assets/ - [L]
 RewriteRule ^admin/login/?$ admin/pages/login.html [END]
+RewriteRule ^admin/mfa-enroll/?$ admin/pages/mfa-enroll.html [END]
 RewriteRule ^admin(?:/.*)?$ admin/pages/index.html [END]
 RewriteRule ^(?:profile|profil|balance|bonuses|checkout|support|cart|favorites|forgot-password|reset-password|login|register)/?$ pages/customer.html [END]
 RewriteRule ^daxil-ol/?$ /login [R=301,L]
@@ -27,7 +44,25 @@ RewriteRule ^maintenance/?$ pages/maintenance.html [END]
 </IfModule>
 
 <IfModule mod_headers.c>
+<FilesMatch "^(?:customer|login|register|widget|connect)\.html$">
+Header always set X-Robots-Tag "noindex, nofollow"
+</FilesMatch>
+<FilesMatch "\.html$">
+Header always set Cache-Control "no-cache, max-age=0, must-revalidate"
+</FilesMatch>
 Header always set X-Content-Type-Options "nosniff"
 Header always set Referrer-Policy "strict-origin-when-cross-origin"
 Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://api.buykon.com; connect-src 'self' https://api.buykon.com wss://api.buykon.com; img-src 'self' data: https:; media-src 'self' https:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+</IfModule>
+
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json application/xml image/svg+xml
+</IfModule>
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresByType image/avif "access plus 30 days"
+ExpiresByType image/webp "access plus 30 days"
+ExpiresByType font/woff2 "access plus 1 year"
+ExpiresByType text/css "access plus 1 hour"
+ExpiresByType application/javascript "access plus 1 hour"
 </IfModule>

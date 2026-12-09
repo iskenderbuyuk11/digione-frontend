@@ -11,11 +11,6 @@
       if (d.operator) location.replace("/support-admin");
     })
     .catch(() => {});
-  if (new URLSearchParams(location.search).get("google")) {
-    error.textContent =
-      "Google təsdiqi alınmadı. Təyin edilmiş Gmail hesabınızla yenidən daxil olun.";
-    error.hidden = false;
-  }
   form.onsubmit = async (event) => {
     event.preventDefault();
     const button = form.querySelector("button");
@@ -30,7 +25,7 @@
         },
       });
       form.elements.password.value = "";
-      if (result.googleRequired && result.url) location.assign(result.url);
+      if (result.ok) location.assign("/support-admin");
     } catch (e) {
       error.textContent = e.message;
       error.hidden = false;

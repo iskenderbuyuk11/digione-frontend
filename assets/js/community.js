@@ -97,7 +97,7 @@
       ? reviews.reduce((total, review) => total + review.rating, 0) /
         reviews.length
       : 0;
-    community.innerHTML = `<section class="dc-reviews" aria-labelledby="dc-reviews-title"><div class="dc-heading"><div><span class="dc-eyebrow">SƏNİN FİKRİN DƏYƏRLİDİR</span><h2 id="dc-reviews-title">Müştərilərimiz nə deyir?</h2><div class="dc-review-summary"><strong data-review-average>${average.toFixed(1).replace(".", ",")} <small>/ 5</small></strong>${stars(average)}<span data-review-count>${reviews.length} rəy</span></div></div><div class="dc-heading__actions"><button class="dc-button dc-button--solid" type="button" data-community-action="review">${icon("message-circle")}Rəy yaz</button><div class="dc-arrows"><button class="dc-arrow" type="button" aria-label="Əvvəlki rəylər" aria-controls="dc-review-viewport" data-review-direction="-1">${icon("chevron-left")}</button><button class="dc-arrow" type="button" aria-label="Növbəti rəylər" aria-controls="dc-review-viewport" data-review-direction="1">${icon("chevron-right")}</button></div></div></div><div class="dc-review-viewport" id="dc-review-viewport" tabindex="0" role="group" aria-label="Müştəri rəyləri; ox düymələri ilə sürüşdür"><ul class="dc-review-track">${reviews.map((review) => `<li class="dc-review"><div class="dc-review__person"><span class="dc-review__avatar" aria-hidden="true">${escape([...review.name][0])}</span><div><h3>${escape(review.name)}</h3><time datetime="${escape(review.date)}">${date(review.date)}</time></div></div>${icon("quote", "dc-review__quote")}${stars(review.rating)}<p>${escape(review.text)}</p>${review.reply ? `<div class="dc-review__reply"><strong>Digione cavabı</strong><p>${escape(review.reply)}</p></div>` : ""}${review.isSample ? '<span class="dc-review__label">Nümunə rəy</span>' : review.purchaseVerification?.verified === true && review.purchaseVerification?.source === "server" ? `<span class="dc-review__verified">${icon("badge-check")}Təsdiqlənmiş alış</span>` : ""}</li>`).join("")}</ul></div><p class="dc-note">${reviews.some((r) => r.isSample) ? "Qiymətləndirməyə nümunə kimi işarələnmiş test rəyləri də daxildir." : "Qiymətləndirmə yalnız dərc olunmuş rəylər əsasında hesablanır."}</p></section>
+    community.innerHTML = `<section class="dc-reviews" aria-labelledby="dc-reviews-title"><div class="dc-heading"><div><span class="dc-eyebrow">SƏNİN FİKRİN DƏYƏRLİDİR</span><h2 id="dc-reviews-title">Müştərilərimiz nə deyir?</h2><div class="dc-review-summary"><strong data-review-average>${reviews.length ? average.toFixed(1).replace(".", ",") : "—"} <small>/ 5</small></strong>${stars(average)}<span data-review-count>${reviews.length} rəy</span></div></div><div class="dc-heading__actions"><button class="dc-button dc-button--solid" type="button" data-community-action="review">${icon("message-circle")}Rəy yaz</button><div class="dc-arrows"><button class="dc-arrow" type="button" aria-label="Əvvəlki rəylər" aria-controls="dc-review-viewport" data-review-direction="-1">${icon("chevron-left")}</button><button class="dc-arrow" type="button" aria-label="Növbəti rəylər" aria-controls="dc-review-viewport" data-review-direction="1">${icon("chevron-right")}</button></div></div></div><div class="dc-review-viewport" id="dc-review-viewport" tabindex="0" role="group" aria-label="Müştəri rəyləri; ox düymələri ilə sürüşdür"><ul class="dc-review-track">${reviews.map((review) => `<li class="dc-review"><div class="dc-review__person"><span class="dc-review__avatar" aria-hidden="true">${review.avatar && safeLink(review.avatar) ? `<img src="${escape(safeLink(review.avatar))}" alt="" width="44" height="44" loading="lazy" referrerpolicy="no-referrer">` : escape([...review.name][0])}</span><div><h3>${escape(review.name)}</h3><time datetime="${escape(review.date)}">${date(review.date)}</time></div></div>${icon("quote", "dc-review__quote")}${stars(review.rating)}${review.productName ? `<span class="dc-review-product">Alınmış məhsul: ${review.productUrl && safeLink(review.productUrl) ? `<a href="${escape(safeLink(review.productUrl))}">${escape(review.productName)}</a>` : escape(review.productName)}</span>` : ""}<p>${escape(review.text)}</p>${review.reply ? `<div class="dc-review__reply"><strong>Digione cavabı</strong><p>${escape(review.reply)}</p></div>` : ""}${review.isSample ? '<span class="dc-review__label">Nümunə rəy</span>' : review.purchaseVerification?.verified === true && review.purchaseVerification?.source === "server" ? `<span class="dc-review__verified">${icon("badge-check")}Təsdiqlənmiş alış</span>` : ""}</li>`).join("")}</ul></div><p class="dc-note">${reviews.some((r) => r.isSample) ? "Qiymətləndirməyə nümunə kimi işarələnmiş test rəyləri də daxildir." : "Qiymətləndirmə yalnız dərc olunmuş rəylər əsasında hesablanır."}</p></section>
       <section class="dc-news" aria-labelledby="dc-news-title"><div class="dc-heading"><div><span class="dc-eyebrow">DİGİONE JURNAL</span><h2 id="dc-news-title">Xəbərlər</h2><p>Rəqəmsal dünyadan ən son yeniliklər</p></div><a class="dc-button" href="xeberler.html">Bütün xəbərlər${icon("arrow-right")}</a></div><div class="dc-news-grid">${news.slice(0, 3).map(newsCard).join("")}</div></section>
       <section class="dc-why" aria-labelledby="dc-why-title"><div class="dc-heading dc-heading--center"><div><span class="dc-eyebrow">DAHA YAXŞI BİR TƏCRÜBƏ ÜÇÜN</span><h2 id="dc-why-title">Niyə Digione.az?</h2><p>Rəqəmsal alış-verişdə fərqi hiss et</p></div></div><div class="dc-benefits">${ordered(
         data.benefits,
@@ -108,7 +108,7 @@
         )
         .join(
           "",
-        )}</div><p class="dc-note">Platformanın nəzərdə tutulan imkanlarıdır. Ödəniş, çatdırılma, bonus və canlı dəstək xidmətləri hələ aktiv deyil.</p></section>
+        )}</div><p class="dc-note">Aktiv xidmətlər və ödəniş üsulları sifariş zamanı göstərilir.</p></section>
       <section class="dc-faq" id="faq" aria-labelledby="dc-faq-title"><div class="dc-faq__intro"><span class="dc-faq__icon">${icon("headset")}</span><span class="dc-eyebrow">BİRLİKDƏ AYDINLAŞDIRAQ</span><h2 id="dc-faq-title">Sualınız var?</h2><p>Ən çox verilən sualları bir yerə topladıq. Axtardığın cavab burada yoxdursa, əlaqə bölməsinə nəzər sal.</p><a class="dc-button" href="melumat.html?topic=contact">Bizimlə əlaqə${icon("arrow-right")}</a></div><div class="dc-faq-list">${ordered(
         data.faq,
       )
@@ -214,11 +214,15 @@
   if (footer) {
     const sourceBrand = document.querySelector(".dg-header .dg-brand");
     const brand = sourceBrand ? sourceBrand.cloneNode(true) : null;
-    if (brand) brand.className = "dc-footer-brand";
+    if (brand) {
+      brand.className = "dc-footer-brand";
+      brand.dataset.logoTheme = "dark";
+    }
     const footerColumn = (id, title, content) =>
       `<section class="dc-footer-column" data-footer-column data-expanded="false"><h2 class="dc-footer-column__heading"><button class="dc-footer-toggle" type="button" aria-expanded="true" aria-controls="dc-footer-${id}" data-footer-toggle>${escape(title)}${icon("chevron-down")}</button></h2><div class="dc-footer-column__content" id="dc-footer-${id}"><div>${content}</div></div></section>`;
     const contact = data.footer.contact;
     const socials = data.footer.socials
+      .filter((s) => s.url && safeLink(s.url))
       .map((social) => {
         const href = social.url && safeLink(social.url);
         return href
@@ -250,6 +254,12 @@
               .join("")}</div>`
           : ""
       }<button class="dc-footer-language" type="button" data-community-action="language" aria-label="Dil seçimi: Azərbaycan dili">${icon("languages")}Azərbaycan dili${icon("chevron-down")}</button><button class="dc-back-top" type="button" aria-label="Səhifənin yuxarısına qayıt" data-community-action="top">${icon("arrow-up")}</button></div></div>`;
+    if (contact.isSample) {
+      const details = footer.querySelector(".dc-footer-contact");
+      if (details)
+        details.innerHTML = "<p>Əlaqə məlumatları hələ əlavə edilməyib.</p>";
+      footer.querySelector(".dc-footer-sample")?.remove();
+    }
     footer
       .querySelector("#dc-footer-contact")
       .closest(".dc-footer-column")
@@ -338,7 +348,7 @@
         );
       editorial.innerHTML = `<article class="dc-article"><a class="dc-breadcrumb" href="xeberler.html">${icon("arrow-left")}Bütün xəbərlər</a><div class="dc-article__meta">${article.isSample ? '<span class="dc-article__sample">Nümunə xəbər</span>' : ""}<span>${escape(article.category)}</span><time datetime="${escape(article.date)}">${date(article.date)}</time><span>${readMinutes(article)} dəq. oxu</span></div><h1>${escape(article.title)}</h1>${newsImage(article, true).replace("<img ", '<img class="dc-article__hero" ')}<div class="dc-article__text">${article.bodyHtml && window.DOMPurify ? window.DOMPurify.sanitize(article.bodyHtml, { USE_PROFILES: { html: true } }) : (article.body || []).map((paragraph) => `<p>${escape(paragraph)}</p>`).join("")}<a class="dc-button" href="kateqoriya.html?category=${encodeURIComponent(article.categoryId)}">Kateqoriyaya bax${icon("arrow-right")}</a></div></article>`;
     } else {
-      editorial.innerHTML = `<a class="dc-breadcrumb" href="./">${icon("arrow-left")}Ana səhifə</a><div class="dc-editorial-heading"><span class="dc-eyebrow">DİGİONE JURNAL</span><h1>${id ? "Xəbər tapılmadı" : "Xəbərlər"}</h1><p>${id ? "Bu xəbər hazırda mövcud deyil. Digər nümunə məqalələrə baxa bilərsən." : "Rəqəmsal dünyadan ən son yeniliklər"}</p><p class="dc-note">Bu səhifədəki məqalələr nümunədir, təsdiqlənmiş aktual xəbərlər deyil.</p></div><div class="dc-news-grid">${news.map(newsCard).join("")}</div>`;
+      editorial.innerHTML = `<a class="dc-breadcrumb" href="./">${icon("arrow-left")}Ana səhifə</a><div class="dc-editorial-heading"><span class="dc-eyebrow">DİGİONE JURNAL</span><h1>${id ? "Xəbər tapılmadı" : "Xəbərlər"}</h1><p>${id ? "Bu xəbər hazırda mövcud deyil. Digər məqalələrə baxa bilərsən." : "Rəqəmsal dünyadan ən son yeniliklər"}</p><p class="dc-note">Yalnız dərc edilmiş məqalələr göstərilir.</p></div><div class="dc-news-grid">${news.length ? news.map(newsCard).join("") : '<p class="dc-note">Hazırda dərc edilmiş xəbər yoxdur.</p>'}</div>`;
     }
   }
   const infoPage = document.querySelector("[data-info-page]");
@@ -389,6 +399,14 @@
 
   const reviewDialog = overlays.querySelector("[data-review-dialog]");
   const reviewForm = overlays.querySelector("[data-review-form]");
+  const productLabel = document.createElement("label"),
+    productSelect = document.createElement("select");
+  productLabel.textContent = "Alınmış məhsul";
+  productSelect.name = "productId";
+  productSelect.innerHTML =
+    '<option value="">Ümumi rəy (alış etiketi yoxdur)</option>';
+  productLabel.append(productSelect);
+  reviewForm.querySelector("fieldset").prepend(productLabel);
   const access = overlays.querySelector("[data-review-access]");
   const reviewStatus = overlays.querySelector("[data-review-status]");
   let reviewSession = null;
@@ -419,6 +437,14 @@
           "Rəy yazmaq üçün qeydiyyatdan keçmiş hesabına daxil olmalısan.";
         return;
       }
+      const purchased = await window.DigioneApi.request(
+        "customer/review-products",
+      );
+      if (request !== sessionRequest || !reviewDialog.open) return;
+      productSelect.replaceChildren(
+        new Option("Ümumi rəy (alış etiketi yoxdur)", ""),
+        ...purchased.items.map((p) => new Option(p.name, p.id)),
+      );
       reviewSession = session;
       reviewForm.querySelector("fieldset").disabled = false;
       reviewForm.querySelector("button[type=submit]").disabled = false;
@@ -427,7 +453,7 @@
         80,
       );
       access.textContent =
-        "Göndərdiyin rəy moderator təsdiqindən sonra yayımlana bilər.";
+        "Adın, profil şəklin və rəyin moderator təsdiqindən sonra açıq yayımlanır. Alış etiketi yalnız seçdiyin məhsulun tamamlanmış sifarişi üçün verilir.";
     } catch {
       access.textContent = "Hesab yoxlanılmadı. Bir az sonra yenidən cəhd et.";
     }
@@ -488,7 +514,12 @@
     reviewStatus.textContent = "Rəy göndərilir…";
     try {
       // Authentication, rate limits and moderation must be enforced by the future server.
-      const result = await service.submitReview({ fullName, rating, text });
+      const result = await service.submitReview({
+        fullName,
+        rating,
+        text,
+        ...(productSelect.value ? { productId: productSelect.value } : {}),
+      });
       if (request !== sessionRequest || !reviewDialog.open) return;
       if (result?.accepted !== true) throw new Error("Not accepted");
       reviewStatus.textContent =

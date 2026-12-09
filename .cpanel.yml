@@ -3,5 +3,5 @@ deployment:
   tasks:
     - export DEPLOYPATH=${HOME}/buykon.com
     - /bin/mkdir -p "$DEPLOYPATH"
-    - /bin/cp -R assets pages admin support "$DEPLOYPATH/"
+    - /bin/cp -R assets pages admin support streamer "$DEPLOYPATH/"
     - /bin/cp index.html .htaccess "$DEPLOYPATH/"

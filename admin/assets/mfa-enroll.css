@@ -1,0 +1,80 @@
+.mfa-shell {
+  width: min(100% - 32px, 520px);
+  margin: 40px auto;
+  padding: 28px;
+  border: 1px solid var(--a-line);
+  border-radius: 24px;
+  background: var(--a-surface);
+  color: var(--a-ink);
+}
+.mfa-shell > a:first-child {
+  display: block;
+  margin-bottom: 20px;
+}
+.mfa-shell > a:first-child img {
+  object-fit: contain;
+}
+.mfa-shell h1 {
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: -1px;
+}
+.mfa-shell p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--a-muted);
+}
+.mfa-shell form {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0;
+}
+.mfa-shell label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.mfa-shell input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--a-line);
+  border-radius: 10px;
+  background: var(--a-bg);
+  color: var(--a-ink);
+  font: inherit;
+  font-size: 16px;
+}
+.mfa-shell code,
+.mfa-shell pre {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  user-select: all;
+}
+.mfa-shell [data-qr] {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: white;
+  border-radius: 12px;
+  margin: 20px 0;
+}
+.mfa-kicker {
+  display: block;
+  color: var(--a-blue);
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 800;
+  margin-top: 24px;
+}
+@media (max-width: 375px) {
+  .mfa-shell {
+    padding: 20px;
+    margin: 16px auto;
+  }
+  .mfa-shell h1 {
+    font-size: 26px;
+  }
+}

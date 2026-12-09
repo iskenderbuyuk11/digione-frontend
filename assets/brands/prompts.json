@@ -1,0 +1,7 @@
+{
+  "tool": "built-in image_gen",
+  "useCase": "background-extraction",
+  "wordmark": "Extract supplied DIGIONE wordmark. Preserve custom letter geometry, spacing, yellow D tab, play triangle and E bar. Opaque black letters for light mode; opaque white letters for dark mode. Remove background, fringe, glow and shadows; genuine transparent alpha.",
+  "emblem": "Extract supplied standalone D play emblem. Preserve solid D outline, detached slanted yellow tab and yellow play triangle. Black D for light mode, white D for dark mode. Remove all background, glow, halo and shadows; smooth edges and genuine transparent alpha.",
+  "preparation": "Trim transparent margins and resize with Sharp; preserve generated alpha."
+}

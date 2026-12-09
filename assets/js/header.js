@@ -1,10 +1,59 @@
 (() => {
   "use strict";
+  const compactHeader = document.querySelector(".dg-header");
+  let compactFrame = 0;
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (compactFrame) return;
+      compactFrame = requestAnimationFrame(() => {
+        compactHeader?.classList.toggle("is-compact", scrollY > 80);
+        compactFrame = 0;
+      });
+    },
+    { passive: true },
+  );
 
   const header = document.querySelector("[data-digione-header]");
   if (!header) return;
 
-  if (!["/", "/index.html"].includes(location.pathname)) header.querySelectorAll(".dg-brand__tagline").forEach(n => n.remove());
+  const demoMessage =
+    "Bu demo mühitidir. Nümunə məhsullar real satış üçün nəzərdə tutulmayıb.";
+  const demoNotice = document.createElement("section");
+  demoNotice.className = "dg-demo-notice";
+  demoNotice.setAttribute("aria-label", "Demo versiya haqqında bildiriş");
+  demoNotice.innerHTML = `
+    <span class="dg-demo-notice__badge" aria-hidden="true">DEMO</span>
+    <span class="dg-demo-notice__accessible"></span>
+    <div class="dg-demo-notice__viewport" aria-hidden="true">
+      <div class="dg-demo-notice__track"><span></span><span></span></div>
+    </div>
+    <button class="dg-demo-notice__pause" type="button" aria-label="Bildirişin hərəkətini dayandır" aria-pressed="false" title="Hərəkəti dayandır">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path class="dg-demo-notice__pause-icon" d="M4 3h3v10H4zm5 0h3v10H9z"/><path class="dg-demo-notice__play-icon" d="M5 3v10l8-5z"/></svg>
+    </button>`;
+  demoNotice.querySelector(".dg-demo-notice__accessible").textContent =
+    demoMessage;
+  demoNotice
+    .querySelectorAll(".dg-demo-notice__track > span")
+    .forEach((copy) => {
+      copy.textContent = demoMessage;
+    });
+  const demoPause = demoNotice.querySelector("button");
+  demoPause.addEventListener("click", () => {
+    const paused = demoNotice.classList.toggle("is-paused");
+    demoPause.setAttribute("aria-pressed", String(paused));
+    demoPause.setAttribute(
+      "aria-label",
+      paused
+        ? "Bildirişin hərəkətini davam etdir"
+        : "Bildirişin hərəkətini dayandır",
+    );
+    demoPause.title = paused ? "Hərəkəti davam etdir" : "Hərəkəti dayandır";
+  });
+  if (window.DigioneSite?.mode !== "production") header.prepend(demoNotice);
+
+  if (!["/", "/index.html"].includes(location.pathname))
+    header.querySelectorAll(".dg-brand__tagline").forEach((n) => n.remove());
   const luck = header.querySelector(".dg-luck");
   luck?.addEventListener("click", () => {
     luck.classList.remove("is-pressed");

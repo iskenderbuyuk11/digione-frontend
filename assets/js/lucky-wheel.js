@@ -24,7 +24,7 @@
   dialog.className = "lw-dialog";
   dialog.id = "digione-lucky-wheel";
   dialog.setAttribute("aria-labelledby", "lw-title");
-  dialog.innerHTML = `<div class="lw-heading"><div><span class="lw-eyebrow">SƏNİN PULSUZ ŞANSIN</span><h2 id="lw-title">Fırlat. Şansını kəşf et.</h2><p>Hər gün yeni bir fürsət, hər fırlatmada həyəcan.</p></div><button type="button" class="lw-close" data-lw-close aria-label="Şans çarxını bağla">${icon("x")}</button></div><div data-lw-body></div><div class="lw-confetti" aria-hidden="true"></div>`;
+  dialog.innerHTML = `<div class="lw-heading"><div><span class="lw-eyebrow">SƏNİN İŞTİRAK ŞANSIN</span><h2 id="lw-title">Fırlat. Şansını kəşf et.</h2><p>Hər gün yeni bir fürsət, hər fırlatmada həyəcan.</p></div><button type="button" class="lw-close" data-lw-close aria-label="Şans çarxını bağla">${icon("x")}</button></div><div data-lw-body></div><div class="lw-confetti" aria-hidden="true"></div>`;
   document.body.append(dialog);
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-controls", dialog.id);
@@ -90,7 +90,7 @@
     return `<svg class="lw-wheel" viewBox="0 0 500 500" aria-hidden="true"><defs><linearGradient id="lw-rim-gradient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0bd"/><stop offset=".35" stop-color="#aa732d"/><stop offset=".65" stop-color="#f6dc8b"/><stop offset="1" stop-color="#b78538"/></linearGradient></defs><circle cx="250" cy="250" r="242" fill="#221b35" stroke="url(#lw-rim-gradient)" stroke-width="7"/>${lights}<g class="lw-disc" style="--lw-angle:${rotation}deg">${paths}</g><circle cx="250" cy="250" r="219" fill="none" stroke="#fff0bc" stroke-opacity=".65" stroke-width="2"/><circle cx="250" cy="250" r="60" fill="#2c2242" stroke="url(#lw-rim-gradient)" stroke-width="3"/></svg>`;
   }
   function render() {
-    body.innerHTML = `<div class="lw-layout"><section class="lw-play"><div class="lw-stage"><div class="lw-stage-glow"></div>${wheelSvg()}<svg class="lw-pointer" viewBox="0 0 42 54" aria-hidden="true"><path d="M5 5Q21-2 37 5L25 43Q21 54 17 43Z" fill="#efc96e" stroke="#fff2c7" stroke-width="2"/><path d="M21 8V36" stroke="#fff6d6" stroke-width="2" opacity=".5"/></svg><button class="lw-hub" type="button" data-lw-spin>${art("spin")}<strong>Fırlat</strong><small>PULSUZ</small></button></div><div class="lw-availability" data-lw-availability></div><p class="lw-message" data-lw-message role="status" aria-live="polite"></p></section><aside class="lw-sidebar"><div class="lw-result" data-lw-result></div><div class="lw-prizes"><h3>Çarxda nələr var?</h3><ul>${prizes.map((prize) => `<li class="${prize.active ? "" : "is-inactive"}">${art(prize.art)}<span><strong>${esc(prize.name)}</strong><small>${prize.active ? "Aktiv mükafat" : "Qazanılması mümkün deyil"}</small></span>${prize.active ? icon("gift") : icon("lock-keyhole")}</li>`).join("")}</ul></div></aside></div><div class="lw-eligibility" data-lw-eligibility></div><details class="lw-footnote"><summary>Kampaniya qaydaları və ehtimallar</summary><p>Gündəlik ${catalogData.dailyMinimum} AZN VƏ YA həftəlik ${catalogData.weeklyMinimum} AZN tamamlanmış və ödənilmiş alış-veriş tələb olunur. Balans artırma, ləğv və geri qaytarılmış sifarişlər hesablanmır.</p>${(catalogData.rules || []).map((p) => `<p>${esc(p.name)} — ${p.probability}%</p>`).join("")}<p>0% ehtimallı vitrin məhsulları qazanıla bilməz.</p></details><section class="lw-history" data-lw-history></section><p class="lw-footnote">Gündə ${catalogData.dailyLimit || 1} pulsuz fırlatma. Şans Bakı vaxtı ilə saat 00:00-da yenilənir. Bonus balansında 100 xal = 1 AZN. Kuponlar 30 gün qüvvədədir.</p>`;
+    body.innerHTML = `<div class="lw-layout"><section class="lw-play"><div class="lw-stage"><div class="lw-stage-glow"></div>${wheelSvg()}<svg class="lw-pointer" viewBox="0 0 42 54" aria-hidden="true"><path d="M5 5Q21-2 37 5L25 43Q21 54 17 43Z" fill="#efc96e" stroke="#fff2c7" stroke-width="2"/><path d="M21 8V36" stroke="#fff6d6" stroke-width="2" opacity=".5"/></svg><button class="lw-hub" type="button" data-lw-spin>${art("spin")}<strong>Fırlat</strong><small>İŞTİRAK</small></button></div><div class="lw-availability" data-lw-availability></div><p class="lw-message" data-lw-message role="status" aria-live="polite"></p></section><aside class="lw-sidebar"><div class="lw-result" data-lw-result></div><div class="lw-prizes"><h3>Çarxda nələr var?</h3><ul>${prizes.map((prize) => `<li class="${prize.active ? "" : "is-inactive"}">${art(prize.art)}<span><strong>${esc(prize.name)}</strong><small>${prize.active ? "Aktiv mükafat" : "Qazanılması mümkün deyil"}</small></span>${prize.active ? icon("gift") : icon("lock-keyhole")}</li>`).join("")}</ul></div></aside></div><div class="lw-eligibility" data-lw-eligibility></div><details class="lw-footnote"><summary>Kampaniya qaydaları və ehtimallar</summary><p>Gündəlik ${catalogData.dailyMinimum} AZN VƏ YA həftəlik ${catalogData.weeklyMinimum} AZN tamamlanmış və ödənilmiş alış-veriş tələb olunur. Balans artırma, ləğv və geri qaytarılmış sifarişlər hesablanmır.</p>${(catalogData.rules || []).map((p) => `<p>${esc(p.name)} — ${p.probability}%</p>`).join("")}<p>0% ehtimallı vitrin məhsulları qazanıla bilməz.</p></details><section class="lw-history" data-lw-history></section><p class="lw-footnote">Gündə ${catalogData.dailyLimit || 1} iştirak. Şans Bakı vaxtı ilə saat 00:00-da yenilənir. Bonus balansında 100 xal = 1 AZN. Kuponlar 30 gün qüvvədədir.</p>`;
     body.querySelector("[data-lw-spin]").onclick = spin;
     if (state?.currentSpin) {
       rotation =
@@ -102,7 +102,7 @@
     } else
       body.querySelector("[data-lw-result]").innerHTML = customer
         ? `<span class="lw-eyebrow">HƏR GÜN BİR YENİ ŞANS</span><h3>Bu gün şans səninlə olsun.</h3><p>Fırlat düyməsinə bas, mükafatını kəşf et.</p>`
-        : `<span class="lw-eyebrow">HESABINA ÖZƏL</span><h3>Şansın səni gözləyir.</h3><p>Pulsuz iştirak üçün hesabına daxil ol.</p><a class="lw-button" href="${loginUrl}">Hesaba daxil ol</a><a class="lw-link" href="/register">Yeni hesab yarat</a>`;
+        : `<span class="lw-eyebrow">HESABINA ÖZƏL</span><h3>Şansın səni gözləyir.</h3><p>Şərtlərə uyğun iştirak üçün hesabına daxil ol.</p><a class="lw-button" href="${loginUrl}">Hesaba daxil ol</a><a class="lw-link" href="/register">Yeni hesab yarat</a>`;
     if (state?.eligibility) {
       const r = state.eligibility,
         money = (n) => (n / 100).toFixed(2) + " ₼";
@@ -156,7 +156,7 @@
       return;
     }
     if (state.canSpin) {
-      node.innerHTML = `<span class="lw-ready-dot"></span><span>Bugünkü pulsuz şansın hazırdır.</span>`;
+      node.innerHTML = `<span class="lw-ready-dot"></span><span>Bugünkü iştirak şansıın hazırdır.</span>`;
       return;
     }
     const remaining = Math.max(
@@ -168,7 +168,7 @@
       h = String(Math.floor(seconds / 3600)).padStart(2, "0"),
       m = String(Math.floor((seconds % 3600) / 60)).padStart(2, "0"),
       s = String(seconds % 60).padStart(2, "0");
-    node.innerHTML = `${icon("clock")}<span>Növbəti pulsuz şans <strong>${h}:${m}:${s}</strong></span>`;
+    node.innerHTML = `${icon("clock")}<span>Növbəti iştirak şansı <strong>${h}:${m}:${s}</strong></span>`;
     if (remaining === 0 && !requesting && !spinning) refreshState();
   }
   async function refreshState() {
@@ -199,7 +199,7 @@
   function showResult(row, celebrate) {
     const result = body.querySelector("[data-lw-result]"),
       prize = row.prize;
-    result.innerHTML = `<div class="lw-result-art">${art(prize.art)}</div><span class="lw-eyebrow">${prize.kind === "empty" ? "BU DƏFƏ ALINMADI" : "TƏBRİKLƏR!"}</span><h3>${esc(prize.kind === "empty" ? "Şansın sabah yenilənir." : prize.name + " qazandın!")}</h3><p>${{ bonus: `${row.bonusPoints} xal avtomatik bonus balansına əlavə edildi.`, coupon: "Kuponun hesabına əlavə edildi. Kodu sifariş zamanı istifadə edə bilərsən.", uc: row.claimStatus === "requested" ? "UC tələbin göndərilib. Çatdırılma gözlənilir." : "Mükafatı tələb etmək üçün PUBG Mobile ID-ni göndər.", empty: "Bu gün udmadın. Sabah yenidən pulsuz fırlada bilərsən." }[prize.kind]}</p>${row.couponCode ? `<code class="lw-result-code">${esc(row.couponCode)}</code>` : ""}${prize.kind === "bonus" ? '<a class="lw-link" href="/bonuses">Bonus balansına bax</a>' : ""}${row.claimStatus === "unclaimed" ? `<button class="lw-button" type="button" data-lw-claim="${row.id}">UC mükafatını tələb et</button>` : ""}`;
+    result.innerHTML = `<div class="lw-result-art">${art(prize.art)}</div><span class="lw-eyebrow">${prize.kind === "empty" ? "BU DƏFƏ ALINMADI" : "TƏBRİKLƏR!"}</span><h3>${esc(prize.kind === "empty" ? "Şansın sabah yenilənir." : prize.name + " qazandın!")}</h3><p>${{ bonus: `${row.bonusPoints} xal avtomatik bonus balansına əlavə edildi.`, coupon: "Kuponun hesabına əlavə edildi. Kodu sifariş zamanı istifadə edə bilərsən.", uc: row.claimStatus === "requested" ? "UC tələbin göndərilib. Çatdırılma gözlənilir." : "Mükafatı tələb etmək üçün PUBG Mobile ID-ni göndər.", empty: "Bu gün udmadın. Sabah şərtlərə uyğun yenidən fırlada bilərsən." }[prize.kind]}</p>${row.couponCode ? `<code class="lw-result-code">${esc(row.couponCode)}</code>` : ""}${prize.kind === "bonus" ? '<a class="lw-link" href="/bonuses">Bonus balansına bax</a>' : ""}${row.claimStatus === "unclaimed" ? `<button class="lw-button" type="button" data-lw-claim="${row.id}">UC mükafatını tələb et</button>` : ""}`;
     result.classList.toggle("has-won", prize.kind !== "empty");
     if (celebrate && !motion.matches && prize.kind !== "empty") confetti();
   }

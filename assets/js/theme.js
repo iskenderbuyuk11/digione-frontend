@@ -5,7 +5,7 @@
   let timer;
   let initial = "dark";
   try {
-    const saved = localStorage.getItem(key);
+    const saved = window.DigioneLegal?.allows("functional") ? localStorage.getItem(key) : null;
     if (saved === "light" || saved === "dark") initial = saved;
   } catch { /* Theme switching remains available when storage is blocked. */ }
 
@@ -29,15 +29,15 @@
   apply(initial);
   document.addEventListener("DOMContentLoaded", () => {
     apply(root.dataset.theme);
-    document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
-      button.addEventListener("click", () => {
+  }, { once: true });
+  document.addEventListener("click", (event) => {
+      if (!event.target.closest("[data-theme-toggle]")) return;
         const theme = root.dataset.theme === "dark" ? "light" : "dark";
         apply(theme, true);
-        try { localStorage.setItem(key, theme); } catch { /* Optional persistence. */ }
-      });
-    });
-  }, { once: true });
+        try { if(window.DigioneLegal?.allows("functional"))localStorage.setItem(key, theme); } catch { /* Optional persistence. */ }
+  });
 
+  window.addEventListener("digione:consent",()=>{if(window.DigioneLegal?.allows("functional")){try{const saved=localStorage.getItem(key);if(saved)apply(saved);}catch{}}});
   window.addEventListener("storage", (event) => {
     if (event.key === key) apply(event.newValue === "light" ? "light" : "dark", true);
   });

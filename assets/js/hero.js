@@ -10,6 +10,25 @@
       (banner) => banner.active && banner.id && banner.title && banner.image,
     )
     .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+  if (!data.length) {
+    const p = (window.DigioneProducts || []).find(
+      (p) => p.active !== false && !p.isSample && p.image,
+    );
+    if (p)
+      data.push({
+        id: "live-catalog",
+        active: true,
+        title: p.familyName || p.name,
+        description:
+          "Məhsulun variantları, qiyməti və çatdırılma şərtləri ilə tanış ol.",
+        tag: "Rəqəmsal seçimlər",
+        image: /^[a-z0-9-]+$/.test(p.image)
+          ? "/assets/images/products/" + p.image + "-800.webp"
+          : p.image,
+        href: p.url,
+        alt: p.name,
+      });
+  }
   const interval =
     Number(config.interval) >= 1000 ? Number(config.interval) : 4000;
   const template = document.getElementById("dg-hero-slide-template");
@@ -59,7 +78,31 @@
         )
         .join(", ");
     else if (banner.srcset) img.srcset = banner.srcset;
+    if (banner.mobileImage) {
+      const picture = document.createElement("picture"),
+        source = document.createElement("source");
+      source.media = "(max-width: 640px)";
+      source.srcset = safeHref(banner.mobileImage);
+      img.before(picture);
+      picture.append(source, img);
+    }
     img.sizes = "(max-width: 900px) 100vw, (max-width: 1199px) 75vw, 60vw";
+    if (local && document.querySelector('meta[name="digione-avif"]')) {
+      let picture =
+        img.parentElement.tagName === "PICTURE"
+          ? img.parentElement
+          : document.createElement("picture");
+      if (!picture.parentElement) {
+        img.before(picture);
+        picture.append(img);
+      }
+      const source = document.createElement("source");
+      source.type = "image/avif";
+      source.media = banner.mobileImage ? "(min-width:641px)" : "all";
+      source.srcset = img.srcset.replaceAll(".webp", ".avif");
+      source.sizes = img.sizes;
+      img.before(source);
+    }
     img.alt = banner.alt || "";
     if (position === 0) {
       img.loading = "eager";
@@ -69,11 +112,26 @@
       slide.classList.add("is-active");
     }
     img.addEventListener("error", () => slide.classList.add("has-image-error"));
-    slide.querySelector(".dg-slide__tag").textContent = banner.tag || "";
+    slide.querySelector(".dg-slide__tag").textContent =
+      (banner.isSample ? "DEMO · " : "") + (banner.tag || "");
     slide.querySelector("h1").textContent = banner.title;
     slide.querySelector("p").textContent = banner.description || "";
     slide.querySelector("a").href = safeHref(banner.href || "./");
     slide.querySelector("a").textContent = banner.buttonText || "İndi kəşf et";
+    if (banner.discountPercent > 0 || banner.endsAt) {
+      const detail = document.createElement("p");
+      detail.className = "dg-slide__campaign";
+      detail.textContent =
+        (banner.discountPercent > 0
+          ? "−" + banner.discountPercent + "% endirim · "
+          : "") +
+        (banner.endsAt
+          ? new Date(banner.endsAt).toLocaleDateString("az-AZ", {
+              timeZone: "Asia/Baku",
+            }) + " tarixinədək"
+          : "");
+      slide.querySelector("a").before(detail);
+    }
     fragment.append(slide);
     slides.push(slide);
 
@@ -288,6 +346,42 @@
   primeNext();
   syncTimer();
 
+  const featured = hero.querySelector(".dg-bestseller");
+  const candidates = (window.DigioneProducts || [])
+    .slice()
+    .sort((a, b) => (b.salesCount || 0) - (a.salesCount || 0));
+  const best = candidates[0];
+  if (featured) {
+    if (!best) featured.hidden = true;
+    else {
+      featured.querySelector("h2").lastChild.textContent =
+        best.salesCount > 0 ? "Ən çox satılan məhsul" : "Seçilmiş məhsul";
+      featured.querySelector("h3").textContent = best.name;
+      featured.querySelector(".dg-bestseller__category").textContent =
+        (window.DigioneCategories || []).find((c) => c.id === best.categoryId)
+          ?.name || "Rəqəmsal məhsul";
+      featured.querySelector(".dg-bestseller__details p").textContent =
+        best.salesCount > 0
+          ? best.salesCount + " təsdiqlənmiş satış"
+          : "Məhsulun variantları və şərtləri ilə tanış ol.";
+      featured.querySelectorAll("a").forEach((a) => {
+        a.href =
+          best.url || "/product/" + encodeURIComponent(best.slug || best.id);
+        a.setAttribute("aria-label", best.name + " məhsuluna bax");
+      });
+      const img = featured.querySelector("img");
+      img.src = /^[a-z0-9-]+$/.test(best.image || "")
+        ? "/assets/images/products/" + best.image + "-400.webp"
+        : best.image;
+      img.alt = best.name;
+      const sample = featured.querySelector(".dg-bestseller__sample");
+      if (sample) sample.hidden = !best.isSample;
+      const packageLabel = featured.querySelector(".dg-bestseller__art span");
+      if (packageLabel) packageLabel.hidden = true;
+    }
+  }
+  const sampleNotice = slider.querySelector(".dg-slider__sample");
+  if (sampleNotice) sampleNotice.hidden = !data.some((b) => b.isSample);
   const dialog = hero.querySelector("[data-hero-dialog]");
   hero.querySelectorAll("[data-hero-info]").forEach((button) => {
     button.addEventListener("click", () => {

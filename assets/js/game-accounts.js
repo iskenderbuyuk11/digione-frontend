@@ -49,6 +49,8 @@
   }
   function orderAccount() {
     const value = current();
+    if (!account.confirmed)
+      throw new Error("Oyunçu ID-sinin düzgünlüyünü təsdiqlə.");
     if (!/^\d{5,20}$/.test(value.playerId))
       throw new Error(
         "Sifariş üçün PUBG Mobile ID-ni daxil et. ID 5–20 rəqəmdən ibarət olmalıdır.",
@@ -70,11 +72,44 @@
       request = 0;
     host.classList.add("pg-lookup");
     host.innerHTML = `<div class="pg-lookup-heading"><span>${icon("user-round-plus")}</span><div><strong>PUBG Mobile oyunçu ID-si</strong><small>${required ? "Sifariş bu oyunçu hesabı üçün hazırlanacaq." : "ID-ni yoxla, oyundakı adını gör."}</small></div></div><label for="${id}">Oyunçu ID-si${required ? ' <span aria-hidden="true">*</span>' : ""}</label><div class="pg-lookup-input"><input id="${id}" type="text" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="Oyunçu ID-ni daxil et" aria-describedby="${id}-status"><button type="button" data-pubg-check ${ready ? "" : "disabled"}>Yoxla${icon("search")}</button></div><div class="pg-lookup-status" id="${id}-status" role="status" aria-live="polite"></div><small class="pg-lookup-hint">ID-ni PUBG Mobile oyunundakı profilindən kopyala. ${ready ? "Adın düzgün olduğunu yoxladıqdan sonra sifarişə davam et." : "Ad yoxlaması hələ aktiv deyil; daxil etdiyin ID təsdiqlənməmiş olaraq sifarişə əlavə ediləcək."}</small>`;
+    const confirmation = document.createElement("label");
+    confirmation.className = "pg-confirm";
+    confirmation.innerHTML =
+      '<input type="checkbox" data-pg-confirm> Oyunçu ID-sinin düzgün olduğunu təsdiqləyirəm.';
+    host.append(confirmation);
+    const confirm = confirmation.querySelector("input");
+    confirm.checked = !!account.confirmed;
+    confirm.addEventListener(
+      "change",
+      () => save({ ...account, confirmed: confirm.checked }),
+      { signal: abort.signal },
+    );
+    const help = document.createElement("button");
+    help.type = "button";
+    help.className = "dg-secondary";
+    help.textContent = "ID-ni haradan tapmaq olar?";
+    host.append(help);
+    help.addEventListener(
+      "click",
+      () => {
+        const dialog = document.createElement("dialog");
+        dialog.className = "pd-gallery-dialog";
+        dialog.setAttribute("aria-label", "PUBG Mobile ID təlimatı");
+        dialog.innerHTML =
+          '<button class="dg-secondary" data-close>Bağla ×</button><h2>Oyunçu ID-ni tap</h2><svg viewBox="0 0 480 180" width="480" role="img" aria-label="Profil səhifəsində oyunçu ID-sinin yerləşməsi"><rect x="1" y="1" width="478" height="178" rx="16" fill="#141414" stroke="#ffd600"/><rect x="24" y="28" width="76" height="76" rx="12" fill="#303030"/><text x="120" y="52" fill="white" font-size="20">Profil səhifəsi</text><rect x="116" y="72" width="302" height="42" rx="8" fill="#ffd600"/><text x="132" y="99" fill="#111" font-size="18">ID: oyundakı rəqəmləri kopyala</text><text x="24" y="151" fill="#ccc" font-size="14">Sxematik izah · oyun interfeysi dəyişə bilər</text></svg><ol><li>PUBG Mobile oyununu aç.</li><li>Sol yuxarıdakı profil şəklinə toxun.</li><li>Oyunçu ID-ni kopyalayıb buraya yapışdır.</li></ol><p>Oyun hesabının şifrəsi tələb olunmur.</p>';
+        document.body.append(dialog);
+        dialog.querySelector("[data-close]").onclick = () => dialog.close();
+        dialog.addEventListener("close", () => dialog.remove(), { once: true });
+        dialog.showModal();
+      },
+      { signal: abort.signal },
+    );
     const input = host.querySelector("input"),
       button = host.querySelector("button"),
       status = host.querySelector(".pg-lookup-status");
     function render() {
       const value = current();
+      confirm.checked = !!account.confirmed;
       if (input.value.trim() !== value.playerId) input.value = value.playerId;
       button.disabled = !ready || loading;
       button.innerHTML = loading

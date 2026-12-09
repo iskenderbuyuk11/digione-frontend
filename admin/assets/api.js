@@ -30,6 +30,8 @@ export async function api(path, options = {}, retried = false) {
     return api(path, original, true);
   }
   if (body.csrf) csrf = body.csrf;
+  if (body.code === "MFA_ENROLL_REQUIRED") location.assign("/admin/mfa-enroll");
+  if (body.code === "MFA_LOGIN_REQUIRED") location.assign("/admin/login");
   if (!response.ok) {
     const error = new Error(body.error || "Sorğu tamamlanmadı.");
     error.status = response.status;
@@ -46,7 +48,7 @@ export const esc = (value) =>
       ],
   );
 export const icon = (name) =>
-  `<svg aria-hidden="true"><use href="/assets/icons/lucide.svg#${esc(name)}"></use></svg>`;
+  `<svg aria-hidden="true"><use href="/assets/icons/lucide.svg?v=legal-4#${esc(name)}"></use></svg>`;
 export const money = (cents) =>
   `${(Number(cents || 0) / 100).toFixed(2).replace(".", ",")} ₼`;
 export const date = (value) =>
@@ -61,6 +63,8 @@ export const labels = {
   pending: "Gözləyir",
   payment_confirmed: "Ödəniş təsdiqlənib",
   preparing: "Hazırlanır",
+  delivering: "Çatdırılır",
+  refund_pending: "Geri ödəniş gözlənilir",
   completed: "Tamamlanıb",
   cancelled: "Ləğv edilib",
   refunded: "Geri qaytarılıb",
@@ -86,6 +90,8 @@ export const labels = {
   right: "Sağa",
   true: "Aktiv",
   false: "Deaktiv",
+  review: "Hüquqi yoxlama",
+  publish: "Yayımlamaq",
   read: "Baxmaq",
   create: "Əlavə etmək",
   update: "Redaktə etmək",

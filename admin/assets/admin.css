@@ -1930,11 +1930,101 @@ body {
   font-size: 17px;
 }
 
-.a-sort-controls { display: flex; align-items: center; gap: 4px; }
-.a-sort-number { min-width: 24px; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--a-muted, #888); }
-.a-sort-controls .a-icon-button { width: 30px; height: 32px; }
-.a-table tr[draggable="true"] { cursor: grab; }
-.a-table tr.is-dragging { opacity: .45; cursor: grabbing; }
-.a-table[aria-busy="true"] { opacity: .7; pointer-events: none; }
+.a-sort-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.a-sort-number {
+  min-width: 24px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--a-muted, #888);
+}
+.a-sort-controls .a-icon-button {
+  width: 30px;
+  height: 32px;
+}
+.a-table tr[draggable="true"] {
+  cursor: grab;
+}
+.a-table tr.is-dragging {
+  opacity: 0.45;
+  cursor: grabbing;
+}
+.a-table[aria-busy="true"] {
+  opacity: 0.7;
+  pointer-events: none;
+}
 
-.a-sort-controls [data-sort-step="-1"] svg { transform: rotate(180deg); }
+.a-sort-controls [data-sort-step="-1"] svg {
+  transform: rotate(180deg);
+}
+
+/* DIGIONE 2.0 shared palette */
+:root {
+  --a-bg: #f5f5f5;
+  --a-surface: #fff;
+  --a-soft: #f3f3f3;
+  --a-ink: #111;
+  --a-muted: #686868;
+  --a-line: #e4e4e4;
+  --a-blue: #947100;
+  --a-green: #756000;
+  --a-tint: #fff7d3;
+}
+:root[data-admin-theme="dark"] {
+  --a-bg: #0a0a0a;
+  --a-surface: #191919;
+  --a-soft: #242424;
+  --a-ink: #fff;
+  --a-muted: #aaa;
+  --a-line: #333;
+  --a-blue: #ffd600;
+  --a-green: #ffe15c;
+  --a-tint: #302a14;
+}
+.a-button--primary {
+  background: #ffd600;
+  border-color: #ffd600;
+  color: #111;
+}
+.a-button--primary:hover {
+  background: #e8c300;
+  box-shadow: 0 5px 14px #ffd60020;
+}
+.a-stat-icon {
+  background: var(--a-tint);
+  color: var(--a-blue);
+}
+.a-finance {
+  padding: 24px;
+  margin: 24px 0;
+}
+.a-finance .a-stat strong {
+  font-size: clamp(16px, 2vw, 25px);
+  overflow-wrap: anywhere;
+}
+.a-toolbar {
+  flex-wrap: wrap;
+}
+.a-panel,
+.a-content,
+.a-main {
+  min-width: 0;
+}
+.a-toolbar input,
+.a-toolbar select {
+  max-width: 100%;
+}
+@media (max-width: 375px) {
+  .a-content {
+    padding: 12px;
+  }
+  .a-finance {
+    padding: 14px;
+  }
+  .a-stat-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

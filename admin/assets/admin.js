@@ -6,7 +6,7 @@ import {
   date,
   labels,
   badge,
-} from "./api.js?v=buykon-server-1";
+} from "./api.js?v=part2-20261209-r1";
 import {
   toast,
   empty,
@@ -18,7 +18,7 @@ import {
   wireFields,
   readFields,
   categoryLabel,
-} from "./ui.js?v=batch-20261203";
+} from "./ui.js?v=part2-20261209-r1";
 const main = document.querySelector("[data-main]");
 const layout = document.querySelector("[data-layout]");
 const state = {
@@ -114,11 +114,25 @@ async function render() {
   busy();
   try {
     const module = moduleBy(state.module);
-    if (module.id === "wheel") {
-      const { wheelPage } = await import("./wheel-management.js?v=batch-20261203");
+    if (module.id.startsWith("legal-")) {
+      const { legalPage } = await import("./legal-management.js?v=legal-4");
+      await legalPage(main, heading(module), module.id);
+    } else if (["streamers", "streamer-widgets"].includes(module.id)) {
+      const { streamerPage } =
+        await import("./streamer-management.js?v=streamer-1");
+      await streamerPage(
+        main,
+        heading(module),
+        module.id,
+        allowed(module.id, "update"),
+      );
+    } else if (module.id === "wheel") {
+      const { wheelPage } =
+        await import("./wheel-management.js?v=batch-20261203");
       await wheelPage(main, heading(module), allowed("wheel", "update"));
     } else if (module.id === "support-operators") {
-      const { operatorsPage } = await import("./support-management.js?v=batch-20261203");
+      const { operatorsPage } =
+        await import("./support-management.js?v=support-password-20261203");
       await operatorsPage(main, heading(module));
     } else if (["dashboard", "analytics"].includes(module.id))
       await dashboard(module, version);
@@ -239,6 +253,51 @@ async function dashboard(module, version) {
           `<span>${esc(r.actor_name)}<small>${esc(labels[r.action] || r.action)} · ${esc(moduleBy(r.resource)?.title || r.resource)}</small></span><small>${date(r.created_at)}</small>`,
       ),
     )}</div>`;
+  if (d.finance) {
+    const f = d.finance;
+    main.querySelector(".a-stat-grid").insertAdjacentHTML(
+      "afterend",
+      '<section class="a-panel a-finance"><h2>Maliyyə məlumatlarının tamlığı</h2><div class="a-stat-grid">' +
+        [
+          ["Təsdiqlənmiş ödənişlər", money(f.capturedCents)],
+          ["Geri ödənişlər", money(f.refundCents)],
+          [
+            "Qeyd edilmiş maya dəyəri",
+            money(f.costCents) +
+              (f.missingCostItems
+                ? " · " + f.missingCostItems + " mövqedə məlumat yoxdur"
+                : ""),
+          ],
+          [
+            "Qeyd edilmiş komissiyalar",
+            money(f.feeCents) +
+              (f.missingPaymentFees
+                ? " · " + f.missingPaymentFees + " ödənişdə məlumat yoxdur"
+                : ""),
+          ],
+          ["İstifadə edilmiş bonus", money(f.bonusRedeemedCents)],
+          ["Aktiv müştərilər", f.activeCustomers],
+          [
+            "Xalis mənfəət",
+            f.netProfitCents === null
+              ? "Hesablamaq üçün məlumat çatışmır"
+              : money(f.netProfitCents),
+          ],
+        ]
+          .map(
+            ([label, value]) =>
+              '<article class="a-stat"><span>' +
+              esc(label) +
+              "</span><strong>" +
+              esc(value) +
+              "</strong></article>",
+          )
+          .join("") +
+        '</div><p class="a-note">' +
+        esc(f.note) +
+        "</p></section>",
+    );
+  }
   const form = main.querySelector("[data-range]");
   form.elements.period.onchange = () => {
     form.elements.from.disabled = form.elements.to.disabled =
@@ -440,6 +499,8 @@ function rowActions(module, row) {
   );
 }
 async function listing(module, version) {
+  if (state.sort && state.sort !== "position")
+    module = { ...module, sortable: false };
   let url =
     "admin/" +
     module.id +
@@ -452,6 +513,7 @@ async function listing(module, version) {
       categoryId: state.categoryId,
       rating: state.rating,
       productId: state.categoryId,
+      sort: state.sort || "position",
     });
   const data = await api(url);
   if (version !== loadVersion) return;
@@ -484,6 +546,9 @@ async function listing(module, version) {
             "pending",
             "payment_confirmed",
             "preparing",
+            "delivering",
+            "failed",
+            "refund_pending",
             "completed",
             "cancelled",
             "refunded",
@@ -532,6 +597,54 @@ async function listing(module, version) {
     state.page = 1;
     render();
   };
+  if (module.fields.length && !module.singleton) {
+    const sort = document.createElement("select");
+    sort.setAttribute("aria-label", "Cədvəl sıralaması");
+    for (const [value, label] of [
+      ["position", "Standart sıralama"],
+      ["name", "Ad üzrə"],
+      ["newest", "Ən yeni"],
+      ["oldest", "Ən köhnə"],
+      ["updated", "Son yenilənən"],
+    ])
+      sort.add(new Option(label, value));
+    sort.value = state.sort || "position";
+    sort.onchange = () => {
+      state.sort = sort.value;
+      state.page = 1;
+      render();
+    };
+    main.querySelector(".a-toolbar").append(sort);
+    const exportButton = document.createElement("button");
+    exportButton.type = "button";
+    exportButton.className = "a-button";
+    exportButton.textContent = "CSV ixracı";
+    exportButton.onclick = async () => {
+      exportButton.disabled = true;
+      try {
+        const url = new URL(
+          "/api/admin/export/" + module.id,
+          window.DigioneRuntime?.apiOrigin || location.origin,
+        );
+        url.searchParams.set("q", state.q || "");
+        const response = await fetch(url, { credentials: "include" });
+        if (!response.ok)
+          throw Error((await response.json()).error || "İxrac alınmadı.");
+        const objectUrl = URL.createObjectURL(await response.blob()),
+          link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = module.id + ".csv";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        toast("Maksimum 10 000 qeyd ixrac edildi.");
+      } catch (error) {
+        toast(error.message, true);
+      } finally {
+        exportButton.disabled = false;
+      }
+    };
+    main.querySelector(".a-toolbar").append(exportButton);
+  }
   const search = main.querySelector("[data-filter-q]");
   if (state.restoreSearch) {
     search.focus();
@@ -763,7 +876,7 @@ async function orderPage(id, version) {
         (i) =>
           `<div>${esc(i.name)}<small>${i.quantity} ədəd · ${esc(labels[i.delivery] || i.delivery)}</small>${i.game_account?.playerId ? `<small><strong>PUBG Mobile ID: ${esc(i.game_account.playerId)}</strong><br>Oyunçu: ${esc(i.game_account.nickname || "Təsdiqlənməyib")} · ${i.game_account.verified ? "ID yoxlanılıb" : "ID yoxlanılmayıb"}</small>` : ""}</div><strong>${money(i.unit_cents * i.quantity)}</strong>`,
       ),
-    )}${panel("Status və administrator qeydi", `<form data-order-form><div class="a-field"><label>Sifariş statusu</label><select name="status">${[...new Set([o.status, ...({ pending: ["cancelled"], payment_confirmed: ["preparing", "completed"], preparing: ["payment_confirmed", "completed"] }[o.status] || [])])].map((s) => `<option value="${s}" ${o.status === s ? "selected" : ""}>${labels[s]}</option>`).join("")}</select></div><div class="a-field" style="margin-top:18px"><label>Administrator qeydi / manual çatdırılma təsviri</label><textarea name="note" maxlength="8000">${esc(o.note || "")}</textarea></div><p class="a-field-hint">Manual çatdırılmanı tamamlamadan əvvəl həqiqi çatdırılma təsvirini qeyd edin. Ödənilməmiş sifariş tamamlana bilməz.</p><div class="a-form-actions"><button class="a-button a-button--primary" type="submit" ${allowed("orders", "update") ? "" : "disabled"}>Statusu saxla</button><button class="a-button" type="button" data-order-notify="${o.id}" ${allowed("orders", "update") ? "" : "disabled"}>Müştəriyə bildiriş</button></div></form>`)}${panel("Sifariş tarixçəsi", `<ul class="a-timeline">${o.history.map((h) => `<li><strong>${esc(labels[h.status] || h.status)}</strong><p>${esc(h.note)}</p><small>${date(h.created_at)}</small></li>`).join("")}</ul>`)}</div>`;
+    )}${panel("Status və administrator qeydi", `<form data-order-form><div class="a-field"><label>Sifariş statusu</label><select name="status">${[...new Set([o.status, ...({ pending: ["cancelled", "failed"], payment_confirmed: ["preparing", "completed", "refund_pending"], preparing: ["payment_confirmed", "completed", "delivering", "refund_pending"], delivering: ["preparing", "completed", "refund_pending"], completed: ["refund_pending"] }[o.status] || [])])].map((s) => `<option value="${s}" ${o.status === s ? "selected" : ""}>${labels[s]}</option>`).join("")}</select></div><div class="a-field" style="margin-top:18px"><label>Administrator qeydi / manual çatdırılma təsviri</label><textarea name="note" maxlength="8000">${esc(o.note || "")}</textarea></div><p class="a-field-hint">Manual çatdırılmanı tamamlamadan əvvəl həqiqi çatdırılma təsvirini qeyd edin. Ödənilməmiş sifariş tamamlana bilməz.</p><div class="a-form-actions"><button class="a-button a-button--primary" type="submit" ${allowed("orders", "update") ? "" : "disabled"}>Statusu saxla</button><button class="a-button" type="button" data-order-notify="${o.id}" ${allowed("orders", "update") ? "" : "disabled"}>Müştəriyə bildiriş</button></div></form>`)}${panel("Sifariş tarixçəsi", `<ul class="a-timeline">${o.history.map((h) => `<li><strong>${esc(labels[h.status] || h.status)}</strong><p>${esc(h.note)}</p><small>${date(h.created_at)}</small></li>`).join("")}</ul>`)}</div>`;
   main.querySelector("[data-order-form]").onsubmit = async (e) => {
     e.preventDefault();
     try {
@@ -1066,7 +1179,8 @@ async function command(name, node) {
           ? "light"
           : "dark";
       document.documentElement.dataset.adminTheme = theme;
-      localStorage.setItem("digione-admin-theme", theme);
+      if (window.DigioneLegal?.allows("functional"))
+        localStorage.setItem("digione-admin-theme", theme);
       break;
     }
     case "logout":
@@ -1161,7 +1275,7 @@ async function command(name, node) {
     case "import":
       modal(
         "Rəqəmsal kodları idxal et",
-        `<p>Kodlar bazada şifrələnir. Təkrar kodlar əlavə edilməyəcək.</p><label>Məhsul<select data-import-product>${state.meta.products.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select></label><label>Kodlar — hər sətirdə bir kod<textarea data-import-codes rows="8" maxlength="450000"></textarea></label><label>Və ya TXT faylı<button type="button" class="a-button" data-import-choose>TXT faylı seç</button><input hidden type="file" accept="text/plain,.txt" data-import-file></label>`,
+        `<p>Kodlar bazada şifrələnir. Təkrar kodlar əlavə edilməyəcək.</p><label>Məhsul<select data-import-product>${state.meta.products.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select></label><label>Variant SKU-su (variant yoxdursa boş saxlayın)<input data-import-sku maxlength="100"></label><label>Kodlar — hər sətirdə bir kod<textarea data-import-codes rows="8" maxlength="450000"></textarea></label><label>Və ya TXT faylı<button type="button" class="a-button" data-import-choose>TXT faylı seç</button><input hidden type="file" accept="text/plain,.txt" data-import-file></label>`,
         [
           { label: "Ləğv et" },
           {
@@ -1498,7 +1612,9 @@ try {
       : esc([...state.user.name][0]);
     try {
       document.documentElement.dataset.adminTheme =
-        localStorage.getItem("digione-admin-theme") || "light";
+        (window.DigioneLegal?.allows("functional")
+          ? localStorage.getItem("digione-admin-theme")
+          : null) || "light";
       if (localStorage.getItem("digione-admin-sidebar") === "true")
         layout.classList.add("is-collapsed");
     } catch {}

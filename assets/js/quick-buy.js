@@ -88,6 +88,7 @@
         termsAccepted: true,
         idempotencyKey: changed ? crypto.randomUUID() : draft.idempotencyKey,
       };
+      try{draft.legal=window.DigioneLegal?.collect(form.querySelector("[data-legal-context]"));}catch(error){showError(error.message);return;}
       codeStep();
     };
   }
@@ -113,6 +114,7 @@
         const result = await api.request("demo/orders", {
           method: "POST",
           body: {
+            legal:draft.legal,
             productId: quote.id,
             quantity: draft.quantity,
             ...(quote.requiresPlayerId ? { playerId: draft.playerId } : {}),

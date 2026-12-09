@@ -6,7 +6,10 @@
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let muted = false;
   try {
-    muted = localStorage.getItem(muteKey) === "true";
+    muted =
+      (window.DigioneLegal?.allows("functional")
+        ? localStorage.getItem(muteKey)
+        : null) === "true";
   } catch {}
   const sound = new Audio("/assets/audio/notification-chime.mp3");
   sound.preload = "auto";
@@ -47,6 +50,11 @@
         ended = true;
         clearTimeout(timer);
         sound.removeEventListener("ended", finish);
+        document.dispatchEvent(
+          new CustomEvent("digione:notification-sound", {
+            detail: { active: false },
+          }),
+        );
         resolve();
       };
       const timer = setTimeout(finish, 2600);
@@ -60,6 +68,11 @@
         sound.currentTime = 0;
         sound.muted = false;
         sound.addEventListener("ended", finish, { once: true });
+        document.dispatchEvent(
+          new CustomEvent("digione:notification-sound", {
+            detail: { active: true },
+          }),
+        );
         await sound.play();
       })().catch(finish);
     });
@@ -94,7 +107,8 @@
     sound.muted = muted;
     if (muted) sound.pause();
     try {
-      localStorage.setItem(muteKey, String(muted));
+      window.DigioneLegal?.allows("functional") &&
+        localStorage.setItem(muteKey, String(muted));
     } catch {}
     updateSoundControls();
   }

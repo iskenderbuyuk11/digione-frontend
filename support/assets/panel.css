@@ -1872,3 +1872,57 @@ body.support-app[data-theme="dark"] {
 .sa-details .sa-subtle {
   font-size: 14px;
 }
+
+/* DIGIONE 2.0 shared palette */
+.sa-topbar,
+.sa-profile-header {
+  background: var(--sc-bg) !important;
+}
+.sa-primary,
+.sa-button-primary {
+  background: #ffd600 !important;
+  color: #111 !important;
+}
+.sa-conversation.is-selected {
+  border-color: #ffd600 !important;
+}
+.sa-conversation.is-selected:before {
+  background: #ffd600;
+}
+.support-app .sa-modal {
+  max-width: calc(100vw - 24px);
+}
+.sa-welcome-orbit,
+.sa-welcome-orbit:before,
+.sa-login-art > span {
+  border-color: #ffd60035;
+}
+.sa-welcome-orbit {
+  background: radial-gradient(circle, #ffd60012, transparent 70%);
+}
+.sa-welcome-orbit > span,
+.sa-login-art > div {
+  background: var(--sc-soft);
+  border-color: #ffd60050;
+  color: var(--sc-accent);
+  box-shadow: 0 8px 24px #00000010;
+}
+.sa-welcome-orbit:after {
+  background: #ffd600;
+  box-shadow: 117px -36px 0 -1px #ffd60080, 73px 64px 0 -2px #ffd60050;
+}
+.sa-login-aside {
+  background: var(--sc-soft);
+  color: var(--sc-text);
+}
+.sa-login-aside p,
+.sa-login-aside > small {
+  color: var(--sc-muted);
+}
+.sa-login-art .sc-icon {
+  color: var(--sc-accent);
+}
+.sa-self .sc-avatar {
+  background: #ffd60020;
+  color: var(--sc-text);
+}

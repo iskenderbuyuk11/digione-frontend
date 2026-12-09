@@ -43,6 +43,22 @@
     results = dialog.querySelector("[data-search-results]"),
     all = dialog.querySelector("[data-search-all]"),
     clear = dialog.querySelector("[data-search-clear]");
+  let recent = [],
+    popularTerms = [];
+  try {
+    recent = JSON.parse(localStorage.getItem("digione-recent-searches") || "[]")
+      .filter((v) => typeof v === "string")
+      .slice(0, 6);
+  } catch {}
+  const remember = (value) => {
+    const v = value.trim().slice(0, 160);
+    if (!v) return;
+    recent = [v, ...recent.filter((x) => x !== v)].slice(0, 6);
+    try {
+      localStorage.setItem("digione-recent-searches", JSON.stringify(recent));
+    } catch {}
+  };
+  let debounce;
   let suppressTrigger = false;
   let returnFocus = trigger;
   const mobile = matchMedia("(max-width: 768px)");
@@ -64,6 +80,40 @@
       !categories.length && !products.length
         ? `<div class="sr-empty">${icon("search")}<h3>Uyğun nəticə tapılmadı</h3><p>“${esc(data.query)}” üçün başqa söz və ya daha qısa ad yoxla.</p></div>`
         : `<section class="sr-categories" aria-labelledby="sr-categories-title"><h3 id="sr-categories-title">${data.query ? "Kateqoriyalar" : "Kateqoriyaları kəşf et"}<span>${data.categories.length}</span></h3>${categories.length ? categories.map((category) => `<a class="sr-category" data-search-result href="/kateqoriya.html?category=${encodeURIComponent(category.id)}"><span class="sr-category-icon">${icon("grid-2x2")}</span><span><strong>${esc(category.name)}</strong><small>${esc(category.parentId ? category.label : `${category.productCount} məhsul`)}</small></span></a>`).join("") : '<p class="sr-none">Uyğun kateqoriya yoxdur.</p>'}</section><section class="sr-products" aria-labelledby="sr-products-title"><h3 id="sr-products-title">${data.query ? "Məhsullar" : "Populyar seçimlər"}<span>${data.products.length}</span></h3>${products.length ? products.map((product) => `<button type="button" class="sr-product" data-search-result data-search-product="${esc(product.id)}"><img src="${esc(artwork(product.image))}" alt="" width="56" height="48" loading="lazy"><span class="sr-product-text"><strong>${esc(product.name)}</strong><small>${esc(product.categoryLabel)}</small></span><span class="sr-price">${esc(shop.formatPrice(product.cents))}</span></button>`).join("") : '<p class="sr-none">Uyğun məhsul yoxdur.</p>'}</section>`;
+    if (!data.query && popularTerms.length) {
+      const terms = document.createElement("div");
+      terms.className = "sr-recent";
+      terms.innerHTML =
+        "<span>Axtarışdan ən çox seçilənlər</span>" +
+        popularTerms
+          .map(
+            (p) =>
+              '<button type="button" data-search-recent="' +
+              esc(p.query) +
+              '">' +
+              esc(p.label) +
+              "</button>",
+          )
+          .join("");
+      results.prepend(terms);
+    }
+    if (!data.query && recent.length) {
+      const recentHost = document.createElement("div");
+      recentHost.className = "sr-recent";
+      recentHost.innerHTML =
+        "<span>Son axtarışlar</span>" +
+        recent
+          .map(
+            (v) =>
+              '<button type="button" data-search-recent="' +
+              esc(v) +
+              '">' +
+              esc(v) +
+              "</button>",
+          )
+          .join("");
+      results.prepend(recentHost);
+    }
     all.hidden = !data.query || !data.products.length;
     all.textContent = `Bütün nəticələrə bax · ${data.products.length} məhsul`;
   }
@@ -102,6 +152,7 @@
       query.focus();
       return;
     }
+    remember(value);
     close(false);
     const event = new CustomEvent("digione:search", {
       detail: { query: value },
@@ -132,7 +183,10 @@
       render();
     }
   });
-  query.addEventListener("input", render);
+  query.addEventListener("input", () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(render, 180);
+  });
   clear.onclick = () => {
     query.value = "";
     render();
@@ -159,9 +213,22 @@
       )
         close();
     }
+    const recentButton = event.target.closest("[data-search-recent]");
+    if (recentButton) {
+      query.value = recentButton.dataset.searchRecent;
+      render();
+      query.focus();
+      return;
+    }
     const product = event.target.closest("[data-search-product]");
     if (product) {
       close(false);
+      remember(query.value);
+      window.DigioneApi?.request("search/selections", {
+        method: "POST",
+        keepalive: true,
+        body: { productId: product.dataset.searchProduct },
+      }).catch(() => {});
       shop.openProduct(product.dataset.searchProduct);
     } else if (event.target.closest("a[data-search-result]")) close(false);
   });
@@ -211,5 +278,11 @@
   mobile.addEventListener("change", () => {
     if (dialog.open) close(false);
   });
+  window.DigioneApi?.request("search/popular")
+    .then((d) => {
+      popularTerms = d.items || [];
+      if (dialog.open) render();
+    })
+    .catch(() => {});
   window.DigioneSearch = Object.freeze({ open, close });
 })();

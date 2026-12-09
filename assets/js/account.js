@@ -29,6 +29,9 @@
     pending: "Gözləyir",
     payment_confirmed: "Ödəniş təsdiqlənib",
     preparing: "Hazırlanır",
+    delivering: "Çatdırılır",
+    failed: "Uğursuz oldu",
+    refund_pending: "Geri ödəniş gözlənilir",
     completed: "Tamamlanıb",
     cancelled: "Ləğv edilib",
     refunded: "Geri qaytarılıb",
@@ -53,17 +56,19 @@
         location.origin,
       );
       if (
-        next.origin === location.origin &&
-        [
-          "/profile",
-          "/favorites",
-          "/profil",
-          "/balance",
-          "/bonuses",
-          "/cart",
-          "/checkout",
-          "/support",
-        ].includes(next.pathname)
+        (next.origin === location.origin &&
+          [
+            "/profile",
+            "/favorites",
+            "/profil",
+            "/balance",
+            "/bonuses",
+            "/cart",
+            "/checkout",
+            "/support",
+          ].includes(next.pathname)) ||
+        (next.origin === location.origin &&
+          /^\/product\/[a-zA-Z0-9%-]+$/.test(next.pathname))
       )
         return next.pathname + next.search + next.hash;
     } catch {}
@@ -100,8 +105,11 @@
       document.title =
         (path === "/checkout" ? "Alışı tamamla" : "Dəstək") + " — Digione.az";
       const content = root.querySelector("[data-account-content]");
-      if (path === "/checkout") checkoutForm(content);
-      else supportView(content);
+      if (path === "/checkout") {
+        const order = new URLSearchParams(location.search).get("order");
+        if (order) await openOrder(order);
+        else checkoutForm(content);
+      } else supportView(content);
     } catch (e) {
       error(e.message);
     }
@@ -116,6 +124,10 @@
   }
   function supportView(content) {
     content.innerHTML = `<div class="dg-account-grid"><section class="dg-account-panel"><h2>Dəstək müraciəti</h2><form data-support-form><label>Mövzu<input name="subject" required minlength="3" maxlength="160"></label><label>Mesaj<textarea name="message" required minlength="10" maxlength="8000"></textarea></label><button type="submit" class="dg-account-button">Müraciəti göndər</button></form></section><section class="dg-account-panel"><h2>Müraciətlərim</h2><div data-tickets><p>Yüklənir…</p></div></section></div>`;
+    const orderRef = new URLSearchParams(location.search).get("order");
+    if (orderRef)
+      content.querySelector('[name="subject"]').value =
+        "Sifariş: " + orderRef.slice(0, 100);
     api
       .request("customer/support")
       .then((d) => {
@@ -157,12 +169,29 @@
         const nextFingerprint = JSON.stringify(payload);
         if (fingerprint !== nextFingerprint) {
           fingerprint = nextFingerprint;
-          key = crypto.randomUUID();
+          try {
+            const saved = JSON.parse(
+              sessionStorage.getItem("digione-pending-order") || "null",
+            );
+            key =
+              saved?.fingerprint === fingerprint
+                ? saved.key
+                : crypto.randomUUID();
+            sessionStorage.setItem(
+              "digione-pending-order",
+              JSON.stringify({ fingerprint, key }),
+            );
+          } catch {
+            key = crypto.randomUUID();
+          }
         }
         const result = await api.request("customer/orders", {
           method: "POST",
           body: { ...payload, idempotencyKey: key },
         });
+        try {
+          sessionStorage.removeItem("digione-pending-order");
+        } catch {}
         controller.destroy();
         const remaining = window.DigioneShop.getCart();
         for (const item of payload.items) {
@@ -171,6 +200,11 @@
           else delete remaining[item.id];
         }
         window.DigioneShop.setCart(remaining);
+        history.replaceState(
+          null,
+          "",
+          "/checkout?order=" + encodeURIComponent(result.order.id),
+        );
         await openOrder(result.order.id);
       },
     });
@@ -179,7 +213,8 @@
     try {
       const o = await api.request("customer/orders/" + id);
       const content = root.querySelector("[data-account-content]");
-      content.innerHTML = `<section class="dg-account-panel"><h2>DGN-${o.number}</h2><p>${labels[o.status]} · ${labels[o.payment_status]} · ${date(o.created_at)}</p>${o.items.map((i) => `<div class="dg-account-line"><span>${esc(i.name)} · ${i.quantity} ədəd${i.game_account?.playerId ? `<small class="pg-order-account">PUBG Mobile ID: ${esc(i.game_account.playerId)} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><strong>${money(i.unit_cents * i.quantity)}</strong></div>`).join("")}<div class="dg-account-total">${money(o.total_cents)}</div>${o.payment_status === "unpaid" ? `<h3>Ödəniş məlumatları</h3><p>${esc(summary.paymentInstructions || "Ödəniş üsulunun təlimatları hələ əlavə edilməyib. Dəstək bölməsinə müraciət et.")}</p><small>Ödəniş serverdə yoxlandıqdan sonra status yenilənəcək.</small>` : ""}${o.codes?.length ? "<h3>Məhsul kodların</h3>" + o.codes.map((c) => `<div class="dg-account-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><br><code>${esc(c.code)}</code></div>`).join("") : ""}<h3 style="margin-top:26px">Sifariş tarixçəsi</h3>${o.history.map((h) => `<div class="dg-account-line"><span>${esc(labels[h.status] || h.status)}<br><small>${esc(h.note)}</small></span><small>${date(h.created_at)}</small></div>`).join("")}<div style="margin-top:25px"><a class="dg-account-button dg-account-button--secondary" href="/profile?tab=orders">Sifarişlərimə qayıt</a></div></section>`;
+      content.innerHTML = `<section class="dg-account-panel" data-order-result="${esc(o.payment_status)}"><h2>DGN-${o.number}</h2><p>${labels[o.status]} · ${labels[o.payment_status]} · ${date(o.created_at)}</p>${o.items.map((i) => `<div class="dg-account-line"><span>${esc(i.name)} · ${i.quantity} ədəd${i.game_account?.playerId ? `<small class="pg-order-account">PUBG Mobile ID: ${esc(i.game_account.playerId)} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><strong>${money(i.unit_cents * i.quantity)}</strong></div>`).join("")}<div class="dg-account-total">${money(o.total_cents)}</div>${o.payment_status === "unpaid" ? `<h3>Ödəniş məlumatları</h3><p>${esc(summary.paymentInstructions || "Ödəniş üsulunun təlimatları hələ əlavə edilməyib. Dəstək bölməsinə müraciət et.")}</p><small>Ödəniş serverdə yoxlandıqdan sonra status yenilənəcək.</small>` : ""}${o.codes?.length ? "<h3>Məhsul kodların</h3>" + o.codes.map((c) => `<div class="dg-account-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><br><code>${esc(c.code)}</code></div>`).join("") : ""}<h3 style="margin-top:26px">Sifariş tarixçəsi</h3>${o.history.map((h) => `<div class="dg-account-line"><span>${esc(labels[h.status] || h.status)}<br><small>${esc(h.note)}</small></span><small>${date(h.created_at)}</small></div>`).join("")}<div style="margin-top:25px"><a class="dg-account-button dg-account-button--secondary" href="/profile?tab=orders">Sifarişlərimə qayıt</a></div></section>`;
+      window.DigioneOrderTools?.decorate(content, o, () => openOrder(id));
     } catch (e) {
       error(e.message);
     }

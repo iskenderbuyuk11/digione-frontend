@@ -32,6 +32,47 @@
   const viewport = root.querySelector("[data-category-viewport]");
   const categoryList = root.querySelector("[data-category-list]");
   const arrows = [...root.querySelectorAll("[data-category-direction]")];
+  const searchIndex = window.DigioneSearchIndex?.create({
+    products: shop.products,
+    categories,
+  });
+  let region = "",
+    inStockOnly = false;
+  const extra = document.createElement("div");
+  extra.className = "dg-filter-extras";
+  const regionLabel = document.createElement("label");
+  regionLabel.className = "dg-extra-filter";
+  regionLabel.textContent = "Region";
+  const regionSelect = document.createElement("select");
+  regionSelect.setAttribute("aria-label", "Region filtri");
+  for (const value of [
+    "",
+    ...new Set(
+      shop.products
+        .flatMap((p) => [p.region, ...(p.variants || []).map((v) => v.region)])
+        .filter(Boolean),
+    ),
+  ]) {
+    const o = document.createElement("option");
+    o.value = value;
+    o.textContent = value || "Bütün regionlar";
+    regionSelect.append(o);
+  }
+  regionLabel.append(regionSelect);
+  const stockLabel = document.createElement("label");
+  stockLabel.className = "dg-extra-filter";
+  stockLabel.innerHTML =
+    '<span><input type="checkbox" data-stock-filter> Yalnız stokda olanlar</span>';
+  extra.append(regionLabel, stockLabel);
+  fields.after(extra);
+  regionSelect.onchange = () => {
+    region = regionSelect.value;
+    render();
+  };
+  stockLabel.querySelector("input").onchange = (e) => {
+    inStockOnly = e.target.checked;
+    render();
+  };
   const params = new URLSearchParams(location.search);
   let filters = {
     type: "all",
@@ -176,8 +217,19 @@
     const terms = normalize(filters.query).split(/\s+/).filter(Boolean);
     const now = Date.now(),
       cutoff = now - 30 * 24 * 60 * 60 * 1000;
+    const searchMatches =
+      filters.query && searchIndex
+        ? new Set(searchIndex.search(filters.query).products.map((p) => p.id))
+        : null;
     return (filters.query ? shop.products : products)
       .filter((product) => {
+        if (
+          region &&
+          product.region !== region &&
+          !(product.variants || []).some((v) => v.region === region)
+        )
+          return false;
+        if (inStockOnly && product.inStock === false) return false;
         if (!filters.query && allIds && !allIds.has(product.id)) return false;
         if (filters.type === "discount" && product.discount <= 0) return false;
         if (filters.type === "popular" && !product.popular) return false;
@@ -212,6 +264,7 @@
             ),
           ].join(" "),
         );
+        if (searchMatches) return searchMatches.has(product.id);
         return terms.every((term) =>
           /^\d+$/.test(term)
             ? new RegExp(`(^|\\D)${term}(\\D|$)`).test(haystack)
@@ -299,6 +352,10 @@
     });
   }
   function reset() {
+    region = "";
+    inStockOnly = false;
+    regionSelect.value = "";
+    stockLabel.querySelector("input").checked = false;
     filters = {
       type: "all",
       category: "",

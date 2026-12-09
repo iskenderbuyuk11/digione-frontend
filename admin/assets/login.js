@@ -1,4 +1,4 @@
-import { api } from "./api.js?v=buykon-server-1";
+import { api } from "./api.js?v=part2-20261209-r1";
 const form = document.querySelector("[data-login-form]");
 let setup = false,
   challenge = "";
@@ -6,7 +6,10 @@ const error = document.querySelector("[data-error]");
 const button = document.querySelector("[data-submit]");
 try {
   const session = await api("auth/admin/session");
-  if (session.admin) location.replace("/admin");
+  if (session.admin && !session.mfaLoginRequired)
+    location.replace(
+      session.mfaEnrollmentRequired ? "/admin/mfa-enroll" : "/admin",
+    );
   setup = session.needsSetup;
   if (setup) {
     document.querySelector("[data-setup-fields]").hidden = false;
@@ -54,7 +57,10 @@ form.addEventListener("submit", async (event) => {
         "İki mərhələli təsdiq";
       button.textContent = "Təsdiqlə";
       form.elements.code.focus();
-    } else location.assign("/admin");
+    } else
+      location.assign(
+        result.mfaEnrollmentRequired ? "/admin/mfa-enroll" : "/admin",
+      );
   } catch (e) {
     error.textContent = e.message;
     error.hidden = false;

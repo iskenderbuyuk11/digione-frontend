@@ -173,6 +173,12 @@
     requestAnimationFrame(() => drawer.classList.add("is-open"));
     refreshUser();
   }
+  function refreshCategories() {
+    const list = drawer?.querySelector(".dg-mobile-categories > div");
+    if (!list) return;
+    const categories = (window.DigioneCategories || []).filter(c => !c.parentId && c.active !== false);
+    list.innerHTML = categories.map(c => `<a href="/kateqoriya?category=${encodeURIComponent(c.id)}">${icon("gamepad-2")}<span>${esc(c.name)}</span>${icon("chevron-right")}</a>`).join("") || '<a href="/#all-products">Bütün məhsullara bax</a>';
+  }
   function buildDrawer() {
     const tools = document.createElement("div");
     tools.className = "dg-mobile-tools";
@@ -180,6 +186,8 @@
     header.querySelector(".dg-header__inner").append(tools);
     menuButton = tools.querySelector("[data-mobile-menu]");
     searchButton = tools.querySelector("[data-mobile-search]");
+    searchButton.disabled = !window.DigioneSearch;
+    if (searchButton.disabled) searchButton.title = "Məhsullar yüklənir…";
     drawer = document.createElement("dialog");
     drawer.id = "dg-mobile-drawer";
     // Keep the existing wheel's namespaced effects without cloning its handlers.
@@ -215,12 +223,20 @@
       if (search?.open) window.DigioneSearch?.close();
       else window.DigioneSearch?.open({ returnFocus: searchButton });
     };
-    const search = document.getElementById("dg-search-dialog");
-    if (search)
+    function bindSearchState() {
+      const search = document.getElementById("dg-search-dialog");
+      if (!search) return;
       new MutationObserver(() => {
         searchButton.setAttribute("aria-expanded", String(search.open));
         if (search.open && drawer.open) closeDrawer(false, true);
       }).observe(search, { attributes: true, attributeFilter: ["open"] });
+    }
+    bindSearchState();
+    document.addEventListener("digione:storefront-ready", () => {
+      refreshCategories(); bindSearchState();
+      searchButton.disabled = !window.DigioneSearch;
+      searchButton.title = "";
+    }, { once: true });
     drawer.querySelector("[data-mobile-close]").onclick = () => closeDrawer();
     drawer.addEventListener("cancel", (event) => {
       event.preventDefault();

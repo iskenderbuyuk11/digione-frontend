@@ -8,6 +8,42 @@
       .replace(/ı/g, "i")
       .replace(/ə/g, "e")
       .trim();
+  const aliases = new Map([
+    ["pabg", "pubg"],
+    ["pubgmobile", "pubg"],
+    ["stema", "steam"],
+    ["stim", "steam"],
+    ["pleysteysen", "playstation"],
+    ["pleystation", "playstation"],
+  ]);
+  function typo(a, b) {
+    if (a.length < 4 || Math.abs(a.length - b.length) > 1) return false;
+    if (a.length === b.length) {
+      const diff = [];
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) diff.push(i);
+      return (
+        diff.length === 1 ||
+        (diff.length === 2 &&
+          diff[1] === diff[0] + 1 &&
+          a[diff[0]] === b[diff[1]] &&
+          a[diff[1]] === b[diff[0]])
+      );
+    }
+    let i = 0,
+      j = 0,
+      edits = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) {
+        i++;
+        j++;
+      } else {
+        if (++edits > 1) return false;
+        if (a.length > b.length) i++;
+        else j++;
+      }
+    }
+    return true;
+  }
   function create({ products = [], categories = [] }) {
     const map = new Map(categories.map((category) => [category.id, category]));
     function path(id) {
@@ -56,8 +92,11 @@
       for (const category of path(product.categoryId))
         counts.set(category.id, (counts.get(category.id) || 0) + 1);
     function match(rows, query, field) {
-      const normalizedQuery = normalize(query);
-      const terms = normalizedQuery.split(/\s+/).filter(Boolean);
+      const normalizedQuery = normalize(query).split(/\s+/).map(t=>aliases.get(t)||t).join(" ");
+      const terms = normalizedQuery
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((t) => aliases.get(t) || t);
       const rank = (row) => {
         const name = normalize(row.name);
         return name === normalizedQuery
@@ -81,7 +120,8 @@
           return terms.every((term) =>
             /^\d+$/.test(term)
               ? new RegExp(`(^|\\D)${term}(\\D|$)`).test(haystack)
-              : haystack.includes(term),
+              : haystack.includes(term) ||
+                haystack.split(/[^a-z0-9]+/).some((word) => typo(term, word)),
           );
         })
         .sort(

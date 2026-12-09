@@ -31,6 +31,18 @@
   let csrf = "",
     csrfPending;
   async function request(route, options = {}, retry = false) {
+    if (
+      route === "chat/conversations" &&
+      options.method === "POST" &&
+      window.DigioneLegal
+    )
+      options = {
+        ...options,
+        body: await window.DigioneLegal.prepareRequest(
+          route,
+          options.body || {},
+        ),
+      };
     if (!csrf) {
       csrfPending ??= fetch(api("auth/csrf"), { credentials: "include" })
         .then(async (r) => {
@@ -60,6 +72,10 @@
       return request(route, options, true);
     }
     if (data.csrf) csrf = data.csrf;
+    if (r.status === 428 && !retry && window.DigioneLegal) {
+      await window.DigioneLegal.ensure("support", { save: true });
+      return request(route, options, true);
+    }
     if (!r.ok) {
       const e = new Error(data.error || "Sorğu tamamlanmadı.");
       e.status = r.status;
@@ -167,7 +183,10 @@
   let soundEnabled = true,
     audioContext;
   try {
-    soundEnabled = localStorage.getItem(soundKey) !== "off";
+    soundEnabled =
+      (window.DigioneLegal?.allows("functional")
+        ? localStorage.getItem(soundKey)
+        : null) !== "off";
   } catch {}
   const heard = new Set();
   try {
@@ -190,7 +209,8 @@
     toggle() {
       soundEnabled = !soundEnabled;
       try {
-        localStorage.setItem(soundKey, soundEnabled ? "on" : "off");
+        window.DigioneLegal?.allows("functional") &&
+          localStorage.setItem(soundKey, soundEnabled ? "on" : "off");
       } catch {}
       if (soundEnabled) unlockSound();
       return soundEnabled;
@@ -206,6 +226,20 @@
         );
       } catch {}
       if (!soundEnabled || audioContext?.state !== "running") return;
+      document.dispatchEvent(
+        new CustomEvent("digione:notification-sound", {
+          detail: { active: true },
+        }),
+      );
+      setTimeout(
+        () =>
+          document.dispatchEvent(
+            new CustomEvent("digione:notification-sound", {
+              detail: { active: false },
+            }),
+          ),
+        800,
+      );
       const notes =
         kind === "queue"
           ? [523.25, 783.99, 1046.5]

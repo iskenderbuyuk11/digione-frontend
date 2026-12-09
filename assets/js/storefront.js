@@ -2,6 +2,7 @@
   "use strict";
   const site = window.DigioneSite;
   if (!site) return;
+  document.dispatchEvent(new Event("digione:storefront-ready"));
   const settings = site.settings || {},
     header = site.header || {};
   const safe = (value) => {
@@ -26,15 +27,7 @@
     svg.append(use);
     return svg;
   };
-  if (header.logo || settings.logo)
-    document.querySelectorAll(".dg-brand__logo").forEach((img) => {
-      img.src = safe(header.logo || settings.logo) || img.src;
-      img.removeAttribute("srcset");
-    });
-  if (header.favicon || settings.favicon) {
-    const icon = document.querySelector("link[rel=icon]");
-    if (icon) icon.href = safe(header.favicon || settings.favicon) || icon.href;
-  }
+  // Theme-specific DIGIONE artwork is shared across all panels.
   if (header.tagline)
     document
       .querySelectorAll(".dg-brand__tagline")
@@ -54,10 +47,10 @@
   const root = document.documentElement;
   const primary = /^#[a-f0-9]{6}$/i.test(settings.brandColor || "")
     ? settings.brandColor
-    : "#f6cf32";
+    : "#ffd600";
   const background = /^#[a-f0-9]{6}$/i.test(settings.brandBackground || "")
     ? settings.brandBackground
-    : "#0c0c0c";
+    : "#0a0a0a";
   const channel = (i) => parseInt(primary.slice(i, i + 2), 16);
   const luminance = [channel(1), channel(3), channel(5)]
     .map((n) => n / 255)
@@ -69,7 +62,7 @@
     luminance > 0.3 ? "#141414" : "#ffffff",
   );
   root.style.setProperty("--dg-brand-background", background);
-  if (primary.toLowerCase() !== "#f6cf32") {
+  if (primary.toLowerCase() !== "#ffd600") {
     root.dataset.brandCustom = "";
     root.style.setProperty(
       "--dg-yellow-hover",
@@ -207,7 +200,7 @@
     ribbon.hidden = settings.marqueeActive === false;
     ribbon.style.setProperty(
       "background",
-      `linear-gradient(112deg,${settings.marqueeBackground || "#f6cf32"},${settings.marqueeGradient || settings.marqueeBackground || "#f6cf32"})`,
+      `linear-gradient(112deg,${settings.marqueeBackground || "#ffd600"},${settings.marqueeGradient || settings.marqueeBackground || "#ffd600"})`,
       "important",
     );
     ribbon

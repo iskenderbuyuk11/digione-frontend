@@ -47,11 +47,25 @@
   audio.preload = "none";
   audio.volume = Math.min(100, Math.max(0, Number(config.volume) || 0)) / 100;
   try {
-    const saved = JSON.parse(localStorage.getItem("digione-music-volume"));
+    const saved = JSON.parse(
+      window.DigioneLegal?.allows("functional")
+        ? localStorage.getItem("digione-music-volume")
+        : null,
+    );
     if (Number.isFinite(saved?.volume))
       audio.volume = Math.min(1, Math.max(0, saved.volume));
     audio.muted = saved?.muted === true;
   } catch {}
+  let unduckedVolume;
+  document.addEventListener("digione:notification-sound", (event) => {
+    if (event.detail?.active) {
+      unduckedVolume ??= audio.volume;
+      audio.volume = unduckedVolume * 0.25;
+    } else if (unduckedVolume !== undefined) {
+      audio.volume = unduckedVolume;
+      unduckedVolume = undefined;
+    }
+  });
   let state = { day, mode: "prompt" },
     requestId = 0,
     lastSave = 0,
@@ -167,7 +181,8 @@
         { once: true },
       );
     updatePlayer();
-    if (!resume || resume.playing) play();
+    // Restoring a player never grants a fresh visit permission to play audio.
+    if (!resume) play();
     return true;
   }
   function prompt() {
@@ -184,10 +199,11 @@
   }
   function saveVolume() {
     try {
-      localStorage.setItem(
-        "digione-music-volume",
-        JSON.stringify({ volume: audio.volume, muted: audio.muted }),
-      );
+      window.DigioneLegal?.allows("functional") &&
+        localStorage.setItem(
+          "digione-music-volume",
+          JSON.stringify({ volume: audio.volume, muted: audio.muted }),
+        );
     } catch {}
   }
   host.addEventListener("input", (event) => {

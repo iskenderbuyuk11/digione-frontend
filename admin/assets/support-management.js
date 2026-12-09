@@ -1,4 +1,4 @@
-import { api, esc, icon, date } from "./api.js?v=buykon-server-1";
+import { api, esc, icon, date } from "./api.js?v=part2-20261209-r1";
 import {
   modal,
   confirm,
@@ -8,19 +8,19 @@ import {
   readFields,
   asset,
   empty,
-} from "./ui.js?v=batch-20261203";
+} from "./ui.js?v=part2-20261209-r1";
 export async function operatorsPage(main, heading) {
   const { items } = await api("admin/support-operators");
   main.innerHTML =
     heading +
-    `<section class="a-panel"><div class="a-panel-header"><h2>Dəstək komandası</h2><button class="a-button a-button--primary" data-operator-new>${icon("plus")} Operator əlavə et</button></div><div class="a-panel-body"><p>Operator yalnız dəstək panelinə daxil olur. Hər giriş Digione şifrəsi və təyin edilmiş Google hesabı ilə təsdiqlənir.</p>${items.length ? `<div class="a-table-wrap"><table class="a-table"><thead><tr><th>Operator</th><th>Status</th><th>Cavablandırılmış müraciətlər</th><th>Son aktivlik</th><th>Əməliyyatlar</th></tr></thead><tbody>${items.map((o) => `<tr><td>${o.avatar ? `<img src="${esc(asset(o.avatar))}" width="40" height="40" alt="">` : ""}<strong>${esc(o.name)}</strong><small>${esc(o.email)}</small></td><td>${o.active ? "Aktiv" : "Deaktiv"}</td><td>${o.answered}</td><td>${o.last_seen_at ? date(o.last_seen_at) : "Hələ daxil olmayıb"}</td><td><button class="a-button" data-operator-edit="${o.id}">Redaktə / şifrə</button><button class="a-button a-button--danger" data-operator-delete="${o.id}">Sil</button></td></tr>`).join("")}</tbody></table></div>` : empty("Operator yoxdur", "İlk operatoru əlavə edin.")}</div></section>`;
+    `<section class="a-panel"><div class="a-panel-header"><h2>Dəstək komandası</h2><button class="a-button a-button--primary" data-operator-new>${icon("plus")} Operator əlavə et</button></div><div class="a-panel-body"><p>Operator yalnız dəstək panelinə daxil olur. Giriş üçün operator e-poçt ünvanı və Digione şifrəsi tələb olunur.</p>${items.length ? `<div class="a-table-wrap"><table class="a-table"><thead><tr><th>Operator</th><th>Status</th><th>Cavablandırılmış müraciətlər</th><th>Son aktivlik</th><th>Əməliyyatlar</th></tr></thead><tbody>${items.map((o) => `<tr><td>${o.avatar ? `<img src="${esc(asset(o.avatar))}" width="40" height="40" alt="">` : ""}<strong>${esc(o.name)}</strong><small>${esc(o.email)}</small></td><td>${o.active ? "Aktiv" : "Deaktiv"}</td><td>${o.answered}</td><td>${o.last_seen_at ? date(o.last_seen_at) : "Hələ daxil olmayıb"}</td><td><button class="a-button" data-operator-edit="${o.id}">Redaktə / şifrə</button><button class="a-button a-button--danger" data-operator-delete="${o.id}">Sil</button></td></tr>`).join("")}</tbody></table></div>` : empty("Operator yoxdur", "İlk operatoru əlavə edin.")}</div></section>`;
   const refresh = () => operatorsPage(main, heading);
   async function edit(o = {}) {
     const fields = [
       { key: "name", label: "Ad və soyad", type: "text", required: true },
       {
         key: "email",
-        label: "Google hesabı — Gmail",
+        label: "E-poçt ünvanı — Gmail",
         type: "email",
         required: true,
       },
