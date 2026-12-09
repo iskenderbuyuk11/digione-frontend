@@ -1,0 +1,168 @@
+.dg-stock-empty .dg-product__image,
+.dg-stock-empty .dg-mini-product__image,
+.sr-product[data-stock="false"] > img,
+.pd-out-of-stock .pd-art {
+  filter: grayscale(1);
+  opacity: 0.58;
+}
+.dg-stock-empty {
+  background-image: linear-gradient(#88888804, #88888804);
+}
+.dg-stock-stamp {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 28px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #fffffff0;
+  border: 1px solid #2222;
+  box-shadow: 0 3px 12px #0001;
+  font-size: clamp(8px, 1vw, 10px);
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  color: #292929;
+  pointer-events: none;
+}
+.dg-product__media,
+.dg-mini-product__media,
+.pd-zoom {
+  position: relative;
+}
+.pd-zoom > .dg-stock-stamp {
+  display: none;
+  left: 15%;
+  right: 15%;
+  bottom: 8%;
+}
+.pd-out-of-stock .pd-zoom > .dg-stock-stamp {
+  display: flex;
+}
+.sr-product[data-stock="false"] .sr-product-text > small {
+  color: var(--dg-muted, #777);
+}
+.pd-variant:disabled {
+  filter: grayscale(1);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.dg-stock-empty .dg-product__price,
+.dg-stock-empty .dg-mini-product__price {
+  opacity: 1;
+  color: var(--dg-text, #111);
+}
+[data-theme="dark"] .dg-stock-stamp {
+  background: #171717ed;
+  color: #d6d6d6;
+  border-color: #ffffff30;
+}
+.dg-user-menu {
+  max-height: min(65dvh, 620px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.dg-scroll-top {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 1px solid #8883;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--dg-surface, #fff);
+  color: var(--dg-text, #151515);
+  box-shadow:
+    0 5px 22px #00000015,
+    inset 0 1px #ffffff20;
+  backdrop-filter: blur(16px);
+  z-index: 80;
+  cursor: pointer;
+  transition:
+    transform 0.2s,
+    background 0.2s;
+}
+.dg-scroll-top[hidden] {
+  display: none;
+}
+.dg-scroll-top > .dg-icon {
+  width: 20px;
+  height: 20px;
+}
+.dg-scroll-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 2;
+}
+.dg-scroll-track {
+  stroke: #8882;
+}
+.dg-scroll-progress {
+  stroke: #d5b700;
+  stroke-linecap: round;
+}
+.dg-scroll-top:hover {
+  transform: scale(1.06);
+}
+.dg-scroll-top:hover .dg-scroll-progress {
+  stroke: #ffd600;
+}
+.dg-scroll-top:active {
+  transform: scale(0.94);
+}
+.dg-scroll-top:focus-visible {
+  outline: 3px solid #ffd600;
+  outline-offset: 4px;
+}
+.dg-scroll-tip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  background: var(--dg-surface, #fff);
+  color: inherit;
+  border: 1px solid #8883;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 10px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.dg-scroll-top:hover .dg-scroll-tip,
+.dg-scroll-top:focus-visible .dg-scroll-tip {
+  opacity: 1;
+}
+@media (max-width: 1099px) {
+  .dg-mood {
+    transform: none;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}
+@media (max-width: 767px) {
+  .dg-scroll-top {
+    left: 16px;
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-scroll-top,
+  .dg-scroll-tip {
+    transition: none;
+  }
+}

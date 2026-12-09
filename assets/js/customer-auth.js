@@ -189,14 +189,15 @@
           ["orders", "Sifarişlərim", "package-check"],
           ["payments", "Ödənişlərim", "wallet-cards"],
           ["notifications", "Bildirişlər", "mail"],
-          ["favorites", "Seçilmişlər", "heart"],
+          ["favorites", "Favorilər", "heart"],
+          ["rewards", "Mükafatlar", "gift"],
           ["bonuses", "Bonuslarım", "gift"],
           ["legal", "Müqavilələr və məxfilik", "shield-check"],
           ["settings", "Tənzimləmələr", "settings"],
         ]
           .map(
             ([id, label, glyph]) =>
-              `<a href="${["balance", "favorites", "bonuses"].includes(id) ? "/" + id : id === "settings" ? "/profile" : "/profile" + (id === "profile" ? "" : "?tab=" + id)}">${icon(glyph)}<span>${label}</span>${id === "balance" ? `<b>${amount}</b>` : id === "notifications" && overview?.unreadNotifications ? `<b class="dg-user-menu__count">${overview.unreadNotifications}</b>` : icon("chevron-right")}</a>`,
+              `<a href="${["balance", "favorites", "bonuses", "rewards"].includes(id) ? "/" + id : id === "settings" ? "/profile" : "/profile" + (id === "profile" ? "" : "?tab=" + id)}">${icon(glyph)}<span>${label}</span>${id === "balance" ? `<b>${amount}</b>` : id === "notifications" && overview?.unreadNotifications ? `<b class="dg-user-menu__count">${overview.unreadNotifications}</b>` : icon("chevron-right")}</a>`,
           )
           .join(
             "",

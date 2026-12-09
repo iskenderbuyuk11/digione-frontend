@@ -136,6 +136,9 @@
     favoriteState().catch(() => {});
   }
   function update(syncUrl = true) {
+    root.classList.toggle('pd-out-of-stock',current().inStock===false);
+    const zoom=root.querySelector('.pd-zoom');
+    if(zoom&&!zoom.querySelector('.dg-stock-stamp')){const stamp=document.createElement('span');stamp.className='dg-stock-stamp';stamp.textContent='STOKDA YOXDUR';zoom.append(stamp);}
     const p = current(),
       old = Number(p.oldPrice || p.price),
       discount = old > p.price ? Math.round(((old - p.price) / old) * 100) : 0;

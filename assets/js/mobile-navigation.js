@@ -27,7 +27,7 @@
     ["/profile", "Profilim", "user-round"],
     ["/bonuses", "Bonus", "gift"],
   ];
-  let bottom, drawer, menuButton, searchButton, luck, luckHome, closeTimer;
+  let bottom, drawer, menuButton, searchButton, closeTimer;
   let user = null,
     ready = false,
     sessionSerial = 0,
@@ -196,7 +196,7 @@
     const categories = (window.DigioneCategories || []).filter(
       (c) => !c.parentId,
     );
-    drawer.innerHTML = `<div class="dg-mobile-drawer__heading"><div><span>DİGİONE.AZ</span><h2 id="dg-mobile-menu-title">Sənə özəl məkan</h2></div><button class="dg-mobile-icon" type="button" data-mobile-close aria-label="Menyunu bağla" autofocus>${icon("x")}</button></div><div class="dg-mobile-drawer__body"><div data-mobile-user></div><div class="dg-mobile-wheel-slot"></div><nav class="dg-mobile-links" aria-label="Mobil menyu"><details class="dg-mobile-categories"><summary><span class="dg-mobile-link-icon">${icon("grid-2x2")}</span><span>Kateqoriyalar</span>${icon("chevron-down")}</summary><div>${categories.map((c) => `<a href="/kateqoriya?category=${encodeURIComponent(c.id)}">${icon("gamepad-2")}<span>${esc(c.name)}</span>${icon("chevron-right")}</a>`).join("") || '<a href="/#all-products">Bütün məhsullara bax</a>'}</div></details>${[
+    drawer.innerHTML = `<div class="dg-mobile-drawer__heading"><div><span>DİGİONE.AZ</span><h2 id="dg-mobile-menu-title">Sənə özəl məkan</h2></div><button class="dg-mobile-icon" type="button" data-mobile-close aria-label="Menyunu bağla" autofocus>${icon("x")}</button></div><div class="dg-mobile-drawer__body"><div data-mobile-user></div><nav class="dg-mobile-links" aria-label="Mobil menyu"><details class="dg-mobile-categories"><summary><span class="dg-mobile-link-icon">${icon("grid-2x2")}</span><span>Kateqoriyalar</span>${icon("chevron-down")}</summary><div>${categories.map((c) => `<a href="/kateqoriya?category=${encodeURIComponent(c.id)}">${icon("gamepad-2")}<span>${esc(c.name)}</span>${icon("chevron-right")}</a>`).join("") || '<a href="/#all-products">Bütün məhsullara bax</a>'}</div></details>${[
       ["/favorites", "Favorilərim", "heart"],
       ["/endirimler", "Endirimlər", "badge-percent"],
       ["/populyar", "Populyar məhsullar", "trending-up"],
@@ -212,11 +212,6 @@
         "",
       )}</nav><button class="dg-mobile-theme" type="button" role="switch" aria-label="Gecə rejimi" aria-checked="false" data-mobile-theme><span class="dg-mobile-link-icon">${icon("moon")}</span><span data-mobile-theme-label>Gecə rejimi</span><span class="dg-mobile-switch" aria-hidden="true"><span>${icon("sun")}${icon("moon")}</span></span></button><button class="dg-mobile-logout" type="button" data-mobile-logout hidden>${icon("log-out")}Hesabdan çıxış${icon("arrow-up-right")}</button><p class="dg-mobile-drawer__signature">Rəqəmsal dünya. Sənin ritminlə.</p></div>`;
     document.body.append(drawer);
-    luck = header.querySelector(".dg-luck");
-    if (luck) {
-      luckHome = document.createComment("Original desktop wheel position");
-      luck.before(luckHome);
-    }
     menuButton.onclick = openDrawer;
     searchButton.onclick = () => {
       const search = document.getElementById("dg-search-dialog");
@@ -253,14 +248,7 @@
       )
         closeDrawer();
     });
-    drawer.addEventListener(
-      "click",
-      (event) => {
-        // Close before the existing wheel handler opens its own dialog.
-        if (event.target.closest(".dg-luck")) closeDrawer(false, true);
-      },
-      true,
-    );
+
     drawer.addEventListener("click", (event) => {
       const a = event.target.closest("a");
       if (a && !a.hasAttribute("data-mobile-private")) closeDrawer(false, true);
@@ -280,12 +268,7 @@
         button.disabled = false;
       }
     };
-    document
-      .getElementById("digione-lucky-wheel")
-      ?.addEventListener("close", () => {
-        if (media.matches && !drawer.open)
-          menuButton.focus({ preventScroll: true });
-      });
+
     new MutationObserver(updateTheme).observe(root, {
       attributes: true,
       attributeFilter: ["data-theme"],
@@ -386,11 +369,9 @@
     if (media.matches) {
       initialize();
       root.classList.add("dg-mobile-ready");
-      if (luck) drawer.querySelector(".dg-mobile-wheel-slot").append(luck);
     } else {
       finishClose(false);
       root.classList.remove("dg-mobile-ready", "dg-mobile-keyboard");
-      if (luck && luckHome) luckHome.after(luck);
     }
   }
   media.addEventListener("change", adapt);

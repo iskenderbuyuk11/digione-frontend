@@ -128,7 +128,7 @@ async function render() {
       );
     } else if (module.id === "wheel") {
       const { wheelPage } =
-        await import("./wheel-management.js?v=batch-20261203");
+        await import("./wheel-management.js?v=rewards21-20261209");
       await wheelPage(main, heading(module), allowed("wheel", "update"));
     } else if (module.id === "support-operators") {
       const { operatorsPage } =

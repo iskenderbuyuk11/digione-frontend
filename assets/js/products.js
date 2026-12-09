@@ -379,6 +379,8 @@
     }
   }
   function configureProductCard(card, product) {
+    card.classList.toggle("dg-stock-empty", product.inStock === false);
+    if(product.inStock===false){const stamp=document.createElement('span');stamp.className='dg-stock-stamp';stamp.textContent='STOKDA YOXDUR';card.querySelector('.dg-mini-product__media,.dg-product__media')?.append(stamp);}
     const productHref =
       product.url ||
       "/product/" + encodeURIComponent(product.slug || product.id);

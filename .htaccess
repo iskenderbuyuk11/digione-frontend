@@ -12,6 +12,7 @@ RewriteCond %{DOCUMENT_ROOT}/prerender/$1.html -f
 RewriteRule ^(product/[a-zA-Z0-9%-]+|category/[a-zA-Z0-9%-]+|endirimler|populyar|xeberler|melumat|kateqoriya|legal)/?$ prerender/$1.html [END]
 RewriteCond %{DOCUMENT_ROOT}/prerender/$1 -f
 RewriteRule ^(sitemap\.xml|robots\.txt)$ prerender/$1 [END]
+RewriteRule ^rewards(?:/wheel)?/?$ pages/rewards.html [END]
 RewriteRule ^category/[a-zA-Z0-9%-]+/?$ pages/kateqoriya.html [END]
 RewriteRule ^product/[a-zA-Z0-9%-]+/?$ pages/product.html [END]
 RewriteRule ^legal(?:/[a-z0-9-]+)?/?$ pages/legal.html [END]

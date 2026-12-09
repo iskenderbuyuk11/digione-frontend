@@ -58,6 +58,7 @@
     ["orders", "Sifarişlərim", "package-check"],
     ["payments", "Ödənişlərim", "wallet-cards"],
     ["notifications", "Bildirişlər", "mail"],
+    ["rewards", "Mükafatlar", "gift"],
   ];
   const state = {
     tab: new URLSearchParams(location.search).get("tab") || "profile",
@@ -286,6 +287,14 @@
     }
     if (state.tab === "legal") {
       window.DigioneLegal.profile(content);
+      return;
+    }
+    if (state.tab === "rewards") {
+      const request = token;
+      window.DigioneRewards.mountProfile(
+        content,
+        () => token === request && state.tab === "rewards",
+      );
       return;
     }
     listing(content, state.tab);

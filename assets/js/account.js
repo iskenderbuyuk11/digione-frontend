@@ -60,6 +60,8 @@
           [
             "/profile",
             "/favorites",
+            "/rewards",
+            "/rewards/wheel",
             "/profil",
             "/balance",
             "/bonuses",

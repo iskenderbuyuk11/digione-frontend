@@ -36,7 +36,6 @@
       crossorigin
     />
     <link rel="stylesheet" href="assets/css/header.css?v=2aaa7719c2de" />
-    <link rel="stylesheet" href="/assets/css/lucky-wheel.css?v=a272327c8995" />
     <link rel="stylesheet" href="assets/css/navigation.css?v=568e6371d40c" />
     <link rel="stylesheet" href="assets/css/theme.css?v=9b83b1c5d351" />
     <link rel="stylesheet" href="assets/css/hero.css?v=3f51fb3cabc0" />
@@ -53,9 +52,9 @@
     <link rel="stylesheet" href="assets/css/storefront.css?v=d5246a81452b" />
     <script src="/assets/js/branding.js?v=3c76f23373da" defer></script>
     <script src="assets/js/store-api.js?v=b12106644a7e" defer></script>
-    <script src="assets/js/header.js?v=161b10d9ed95" defer></script>
+    <script src="assets/js/header.js?v=d6ee49ebf770" defer></script>
     <script src="assets/js/navigation.js?v=f017f6f853ad" defer></script>
-    <script src="/assets/js/mobile-navigation.js?v=e4fa517e927e" defer></script>
+    <script src="/assets/js/mobile-navigation.js?v=fb09456202a4" defer></script>
     <script
       src="https://api.buykon.com/api/storefront-data.js"
       crossorigin="use-credentials"
@@ -71,14 +70,12 @@
     <script src="assets/vendor/dompurify.min.js?v=f69a46022ab1" defer></script>
 
     <script src="assets/js/hero.js?v=e61f746ba513" defer></script>
-    <script src="assets/js/products.js?v=4406c1401918" defer></script>
+    <script src="assets/js/products.js?v=7becd39b718c" defer></script>
     <link rel="stylesheet" href="/assets/css/quick-buy.css?v=6ff53b47553b" />
     <script src="/assets/js/quick-buy.js?v=b07620b1b774" defer></script>
     <link rel="stylesheet" href="/assets/css/search.css?v=87a4884c4d8b" />
     <script src="/assets/js/search-index.js?v=f356032f35fa" defer></script>
-    <script src="/assets/js/search.js?v=5690ad7c4db9" defer></script>
-    <link rel="stylesheet" href="/assets/css/wheel-modal.css?v=e003ab97cabe" />
-    <script src="/assets/js/lucky-wheel.js?v=7ee69bf3e03e" defer></script>
+    <script src="/assets/js/search.js?v=cdb635662b86" defer></script>
     <script src="assets/js/marquee.js?v=430010e17cc1" defer></script>
     <script src="assets/js/catalog.js?v=5515687f87f9" defer></script>
     <script src="assets/js/category-sections.js?v=6f6641291359" defer></script>
@@ -88,7 +85,7 @@
       rel="stylesheet"
       href="/assets/css/customer-auth.css?v=bde405c845f7"
     />
-    <script src="/assets/js/customer-auth.js?v=d16e3231217a" defer></script>
+    <script src="/assets/js/customer-auth.js?v=e2101835270f" defer></script>
     <link
       rel="stylesheet"
       href="/assets/css/notifications.css?v=eafb65ef56cb"
@@ -120,7 +117,7 @@
       rel="stylesheet"
       href="/assets/css/system-optimization.css?v=6420ea92c800"
     />
-  </head>
+  <link rel="stylesheet" href="/assets/css/rewards.css?v=e8d6ec6c3708"><link rel="stylesheet" href="/assets/css/rewards-ui.css?v=790966315d99"><script src="/assets/js/rewards-ui.js?v=2a233e9dc60d" defer></script><script src="/assets/js/rewards.js?v=f12ac14ea5b9" defer></script></head>
   <body>
     <a class="dg-skip-link" href="#main-content">Əsas məzmuna keç</a>
 
@@ -172,148 +169,7 @@
         </form>
 
         <div class="dg-actions">
-          <button
-            type="button"
-            class="dg-luck"
-            aria-label="Şans çarxı — iştirak şərtlərini öyrən"
-            title="Şans çarxı — iştirak şərtlərini öyrən"
-          >
-            <span class="dg-luck__surface" aria-hidden="true"
-              ><span class="dg-luck__sheen"></span
-            ></span>
-            <span class="dg-luck__emblem"
-              ><span
-                class="dg-luck__spark dg-luck__spark--one"
-                aria-hidden="true"
-              ></span
-              ><span
-                class="dg-luck__spark dg-luck__spark--two"
-                aria-hidden="true"
-              ></span
-              ><svg
-                class="dg-luck__wheel"
-                viewBox="0 0 64 68"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <defs>
-                  <linearGradient id="dg-luck-rim" x1="0" y1="0" x2="1" y2="1">
-                    <stop stop-color="#fff2bd" />
-                    <stop offset=".45" stop-color="#e5b857" />
-                    <stop offset="1" stop-color="#ad782a" />
-                  </linearGradient>
-                  <radialGradient id="dg-luck-hub" cx=".3" cy=".2">
-                    <stop stop-color="#fff7d9" />
-                    <stop offset=".5" stop-color="#f6cd71" />
-                    <stop offset="1" stop-color="#b5822e" />
-                  </radialGradient>
-                </defs>
-                <circle
-                  cx="32"
-                  cy="34"
-                  r="25"
-                  fill="#463471"
-                  stroke="url(#dg-luck-rim)"
-                  stroke-width="2"
-                />
-                <g class="dg-luck__boost">
-                  <g class="dg-luck__rotor">
-                    <path
-                      d="M32 34L32.000 13.000A21 21 0 0 1 46.849 19.151Z"
-                      fill="#f6cc63"
-                      stroke="white"
-                      stroke-opacity=".3"
-                      stroke-width=".6"
-                    />
-                    <path
-                      d="M32 34L46.849 19.151A21 21 0 0 1 53.000 34.000Z"
-                      fill="#b58aff"
-                      stroke="white"
-                      stroke-opacity=".3"
-                      stroke-width=".6"
-                    />
-                    <path
-                      d="M32 34L53.000 34.000A21 21 0 0 1 46.849 48.849Z"
-                      fill="#7298ff"
-                      stroke="white"
-                      stroke-opacity=".3"
-                      stroke-width=".6"
-                    />
-                    <path
-                      d="M32 34L46.849 48.849A21 21 0 0 1 32.000 55.000Z"
-                      fill="#56cfce"
-                      stroke="white"
-                      stroke-opacity=".3"
-                      stroke-width=".6"
-                    />
-                    <path
-                      d="M32 34L32.000 55.000A21 21 0 0 1 17.151 48.849Z"
-                      fill="#f1b56b"
-                      stroke="white"
-                      stroke-opacity=".3"
-                      stroke-width=".6"
-                    />
-                    <path
-                      d="M32 34L17.151 48.849A21 21 0 0 1 11.000 34.000Z"
-                      fill="#b981f0"
-                      stroke="white"
-                      stroke-opacity=".3"
-                      stroke-width=".6"
-                    />
-                    <path
-                      d="M32 34L11.000 34.000A21 21 0 0 1 17.151 19.151Z"
-                      fill="#6e91ec"
-                      stroke="white"
-                      stroke-opacity=".3"
-                      stroke-width=".6"
-                    />
-                    <path
-                      d="M32 34L17.151 19.151A21 21 0 0 1 32.000 13.000Z"
-                      fill="#eb91c0"
-                      stroke="white"
-                      stroke-opacity=".3"
-                      stroke-width=".6"
-                    />
-                  </g>
-                </g>
-                <circle
-                  cx="32"
-                  cy="34"
-                  r="21"
-                  fill="none"
-                  stroke="white"
-                  stroke-opacity=".4"
-                  stroke-width="1"
-                />
-                <circle
-                  cx="32"
-                  cy="34"
-                  r="6.5"
-                  fill="url(#dg-luck-hub)"
-                  stroke="#fff0bd"
-                  stroke-width="1.3"
-                />
-                <circle cx="30" cy="32" r="1.6" fill="white" opacity=".65" />
-                <path
-                  d="M27 5Q32 2 37 5L33.4 16Q32 19 30.6 16Z"
-                  fill="url(#dg-luck-rim)"
-                  stroke="#fff1bf"
-                  stroke-width="1"
-                /></svg
-            ></span>
-            <span class="dg-luck__badge" aria-hidden="true">İŞTİRAK</span
-            ><span class="dg-luck__copy"
-              ><span class="dg-luck__slot" aria-hidden="true"
-                ><span class="dg-luck__track"
-                  ><span>ŞANS ÇARXI</span><span>BÖYÜK UDUŞ</span
-                  ><span>GÜNDƏ 1 DƏFƏ</span><span>ŞƏRTLƏRLƏ TANIŞ OL</span
-                  ><span>BONUS QAZAN</span><span>ŞANSINI SINA</span
-                  ><span>HƏDİYYƏLƏR QAZAN</span><span>FIRLAT VƏ QAZAN</span
-                  ><span>ŞANS ÇARXI</span></span
-                ></span
-              ><small>iştirak şərtlərini öyrən</small></span
-            >
-          </button>
+          
           <div class="dg-action-wrap">
             <a
               href="/bonuses"

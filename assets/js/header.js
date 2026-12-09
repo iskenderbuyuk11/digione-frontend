@@ -54,18 +54,6 @@
 
   if (!["/", "/index.html"].includes(location.pathname))
     header.querySelectorAll(".dg-brand__tagline").forEach((n) => n.remove());
-  const luck = header.querySelector(".dg-luck");
-  luck?.addEventListener("click", () => {
-    luck.classList.remove("is-pressed");
-    requestAnimationFrame(() => {
-      if (!luck.isConnected) return;
-      luck.classList.add("is-pressed");
-    });
-  });
-  luck?.addEventListener("animationend", (event) => {
-    if (event.target === luck && event.animationName === "dg-luck-press")
-      luck.classList.remove("is-pressed");
-  });
   const search = header.querySelector(".dg-search");
   const input = header.querySelector(".dg-search__input");
   const clear = header.querySelector(".dg-search__clear");
