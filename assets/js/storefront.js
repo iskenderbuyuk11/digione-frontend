@@ -243,8 +243,8 @@
       why: ".dc-why",
       faq: ".dc-faq",
     };
-    const modified = (site.home || []).some((b) => b.original === false);
-    if (modified) main.classList.add("dg-home-builder");
+    // Every managed section must share one layout, including the original blocks.
+    main.classList.add("dg-home-builder");
     const owner = document.querySelector("[data-discount-section]");
     if (owner) {
       const overlays = document.createElement("div");
@@ -254,7 +254,9 @@
         .forEach((n) => overlays.append(n));
       if (overlays.children.length) document.body.append(overlays);
     }
-    for (const block of site.home || []) {
+    for (const block of [...(site.home || [])].sort(
+      (a, b) => Number(a.order || 0) - Number(b.order || 0),
+    )) {
       let node;
       if (block.kind === "shelf")
         node = [...document.querySelectorAll("[data-shelf-id]")].find(
@@ -327,6 +329,7 @@
       }
       if (!node) continue;
       node.dataset.homeManaged = "";
+      node.dataset.homeBlockId = block.id;
       node.hidden =
         block.active === false ||
         (block.kind === "marquee" && settings.marqueeActive === false);

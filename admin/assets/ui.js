@@ -1,4 +1,4 @@
-import { api, esc, icon, labels } from "./api.js?v=part2-20261209-r1";
+import { api, esc, icon, labels } from "./api.js?v=product-stage-20261209-r1";
 let toastTimer;
 export function toast(message, error = false) {
   const node = document.querySelector("[data-toast]");

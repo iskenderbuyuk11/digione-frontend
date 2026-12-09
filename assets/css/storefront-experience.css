@@ -466,6 +466,110 @@ body:has(.dg-category-page) > .dg-site-footer {
     gap: 4px;
   }
 }
+/* A single price/action row keeps mobile cards short and equally sized. */
+@media (max-width: 768px) {
+  .dg-deals [data-product-grid],
+  .dg-catalog-grid,
+  .pd-related-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  :is(.dg-product--compact, .dg-mini-product)
+    :is(.dg-product__body, .dg-mini-product__body) {
+    padding: 9px;
+  }
+  :is(.dg-product--compact, .dg-mini-product) h3 {
+    font-size: 13px;
+    height: 2.8em;
+    min-height: 2.8em;
+  }
+  :is(.dg-product--compact, .dg-mini-product) .dg-stock-region {
+    display: none;
+  }
+  .dg-product--compact .dg-product__meta {
+    display: none;
+  }
+  :is(.dg-product__sales, .dg-mini-product__sales) {
+    font-size: 10px;
+    margin: 4px 0 6px;
+    line-height: 1.4;
+  }
+  :is(.dg-product--compact, .dg-mini-product)
+    :is(.dg-product__footer, .dg-mini-product__footer) {
+    flex-direction: row !important;
+    flex-wrap: nowrap;
+    align-items: center !important;
+    gap: 6px !important;
+    padding-top: 0;
+  }
+  :is(.dg-product--compact, .dg-mini-product)
+    :is(.dg-product__compact-price, .dg-mini-product__prices) {
+    min-width: 0;
+    flex: 1 1 auto;
+    min-height: 42px;
+  }
+  :is(.dg-product--compact, .dg-mini-product)
+    :is(.dg-product__price, .dg-mini-product__price) {
+    font-size: clamp(18px, 5vw, 22px);
+    letter-spacing: -0.7px;
+  }
+  :is(.dg-product--compact, .dg-mini-product)
+    :is(.dg-product__old, .dg-mini-product__old) {
+    font-size: 10px;
+  }
+  :is(.dg-product--compact, .dg-mini-product) .dg-purchase-actions {
+    align-self: center;
+    margin-left: 0;
+    min-height: 40px;
+  }
+  :is(.dg-product--compact, .dg-mini-product) .dg-buy-now {
+    display: none;
+  }
+  :is(.dg-product--compact, .dg-mini-product)
+    :is(.dg-product__cart, .dg-mini-product__cart) {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+  }
+  :is(.dg-product--compact, .dg-mini-product) .dg-favorite {
+    width: 34px;
+    height: 34px;
+    top: 7px;
+    right: 7px;
+  }
+  .dg-product--compact .dg-product__bonus,
+  .dg-product--compact .dg-product__bonus[hidden] {
+    display: none !important;
+  }
+  :is(.dg-product--compact, .dg-mini-product) .dg-product__badge {
+    top: 7px;
+    left: 7px;
+    padding: 4px 6px;
+    font-size: 9px;
+  }
+  :is(.dg-product--compact, .dg-mini-product) .dg-stock-stamp {
+    left: 7px;
+    right: 7px;
+    bottom: 7px;
+    font-size: 8px;
+    min-height: 21px;
+  }
+}
+@media (max-width: 359px) {
+  .dg-deals [data-product-grid],
+  .dg-catalog-grid,
+  .pd-related-grid {
+    gap: 10px;
+  }
+  :is(.dg-product--compact, .dg-mini-product)
+    :is(.dg-product__body, .dg-mini-product__body) {
+    padding: 8px;
+  }
+  :is(.dg-product--compact, .dg-mini-product)
+    :is(.dg-product__price, .dg-mini-product__price) {
+    font-size: 17px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .dg-header .dg-subnav,
   .dg-catalog__menu,

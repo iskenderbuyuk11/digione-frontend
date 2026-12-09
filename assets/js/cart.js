@@ -131,7 +131,7 @@
         <aside class="ct-summary"><div class="ct-summary-heading"><span class="ct-eyebrow">SON BİR BAXIŞ</span><h2>Sifariş xülasəsi</h2><span class="ct-summary-mark">${icon("shopping-bag")}</span></div>${checkout ? `<form data-checkout-form novalidate><div class="ct-promo"><label for="ct-coupon">Promokodun var?</label><input id="ct-coupon" name="coupon" value="${esc(coupon)}" maxlength="100" placeholder="Promokodu daxil et" autocomplete="off"><small>Promokod yazıldıqda endirim avtomatik hesablanır.</small></div><div class="ct-bonus"><div><label for="ct-bonus">Bonusla ödə</label><a href="/bonuses">${t.available} xal${icon("chevron-right")}</a></div><div class="ct-bonus-input"><input id="ct-bonus" name="bonus" type="number" min="0" max="${t.maxBonus}" step="1" value="${esc(bonus)}" ${t.maxBonus ? "" : "disabled"} aria-describedby="ct-bonus-hint ct-bonus-error"><button type="button" data-cart-bonus-max ${t.maxBonus ? "" : "disabled"}>Maksimum</button></div><small id="ct-bonus-hint">${t.maxBonus ? `Bu səbətdə ${t.minimum > 0 ? `${t.minimum}–${t.maxBonus}` : t.maxBonus + "-dək"} xal istifadə edə bilərsən.` : "Bu səbət üçün istifadə edilə bilən bonus yoxdur."}</small><small id="ct-bonus-error" class="ct-error" hidden></small></div>${summaryMarkup(t)}<p class="ct-error" data-checkout-error role="alert" hidden></p><button type="submit" class="ct-button ct-button--gold ct-submit">Sifariş yarat${icon("arrow-right")}</button><p class="ct-payment-note">Bu addımda kartından pul çəkilmir. Ödəniş məlumatları sifariş yaradıldıqdan sonra göstərilir.</p></form>` : `${summaryMarkup(t)}<a class="ct-button ct-button--gold ct-submit" href="/checkout" data-checkout-link>Sifarişə keç${icon("arrow-right")}</a><p class="ct-payment-note">Promokod və bonuslarını növbəti addımda istifadə edə bilərsən.</p>`}<div class="ct-summary-footer">${icon("shield-check")}Yekun qiymət və ehtiyat sifarişdə təsdiqlənir.</div></aside></div>`);
       if (
         checkout &&
-        t.items.some((item) => item.product.game === "pubg-mobile")
+        t.items.some((item) => item.product.requiresPlayerId === true)
       ) {
         const lookup = document.createElement("div");
         host.querySelector(".ct-main").prepend(lookup);
@@ -458,7 +458,7 @@
         setBusy(true);
         try {
           const gameAccount = t.items.some(
-            (item) => item.product.game === "pubg-mobile",
+            (item) => item.product.requiresPlayerId === true,
           )
             ? window.DigioneGame.orderAccount()
             : null;

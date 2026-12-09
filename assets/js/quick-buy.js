@@ -30,7 +30,8 @@
     draft,
     busy = false,
     request = 0,
-    controller;
+    controller,
+    gameLookup;
   const money = (cents) => shop.formatPrice(cents);
   const note = `<p class="qb-note">${icon("shield-check")}Demo rejimidir. Kartdan pul tutulmur və real məhsul çatdırılmır.</p>`;
   function showError(message) {
@@ -51,8 +52,14 @@
     return `<div class="qb-product"><span class="qb-product-icon">${icon("shopping-bag")}</span><div><h3>${esc(quote.name)}</h3><p>${money(quote.unitCents)} / ədəd</p></div></div>`;
   }
   function details() {
-    content.innerHTML = `${summary()}<form data-qb-details novalidate><label class="qb-field" for="qb-quantity">Miqdar<input id="qb-quantity" name="quantity" type="number" inputmode="numeric" min="1" max="99" step="1" value="${draft.quantity}" required></label>${quote.requiresPlayerId ? `<label class="qb-field" for="qb-player">PUBG Mobile oyunçu ID-si<input id="qb-player" name="playerId" type="text" inputmode="numeric" maxlength="20" value="${esc(draft.playerId)}" placeholder="Oyunçu ID-ni daxil et" autocomplete="off" required><small>ID-ni oyundakı profilindən kopyala.</small></label>` : ""}<label class="qb-terms"><input name="terms" type="checkbox" ${draft.termsAccepted ? "checked" : ""}><span><a href="/melumat.html?topic=terms" target="_blank" rel="noopener">Alış şərtlərini</a> oxudum və qəbul edirəm.</span></label><div class="qb-total"><span>Yekun məbləğ</span><strong data-qb-total>${money(quote.unitCents * draft.quantity)}</strong></div><p class="qb-error" data-qb-error role="alert" hidden></p><button class="qb-primary" type="submit">Ödənişi tamamla</button>${note}</form>`;
+    gameLookup?.destroy();
+    content.innerHTML = `${summary()}<form data-qb-details novalidate><label class="qb-field" for="qb-quantity">Miqdar<input id="qb-quantity" name="quantity" type="number" inputmode="numeric" min="1" max="99" step="1" value="${draft.quantity}" required></label>${quote.requiresPlayerId ? "<div data-qb-lookup></div>" : ""}<label class="qb-terms"><input name="terms" type="checkbox" ${draft.termsAccepted ? "checked" : ""}><span><a href="/melumat.html?topic=terms" target="_blank" rel="noopener">Alış şərtlərini</a> oxudum və qəbul edirəm.</span></label><div class="qb-total"><span>Yekun məbləğ</span><strong data-qb-total>${money(quote.unitCents * draft.quantity)}</strong></div><p class="qb-error" data-qb-error role="alert" hidden></p><button class="qb-primary" type="submit">Ödənişi tamamla</button>${note}</form>`;
     const form = content.querySelector("form");
+    if (quote.requiresPlayerId)
+      gameLookup = window.DigioneGame.mountLookup(
+        form.querySelector("[data-qb-lookup]"),
+        { required: true },
+      );
     form.elements.quantity.addEventListener("input", () => {
       const quantity = Number(form.elements.quantity.value);
       content.querySelector("[data-qb-total]").textContent =
@@ -63,16 +70,22 @@
     form.onsubmit = (event) => {
       event.preventDefault();
       const quantity = Number(form.elements.quantity.value),
-        playerId = form.elements.playerId?.value.trim() || "";
+        playerId = quote.requiresPlayerId
+          ? window.DigioneGame.current().playerId
+          : "";
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
         showError("Miqdar 1–99 arasında tam ədəd olmalıdır.");
         form.elements.quantity.focus();
         return;
       }
-      if (quote.requiresPlayerId && !/^\d{5,20}$/.test(playerId)) {
-        showError("Oyunçu ID-si 5–20 rəqəmdən ibarət olmalıdır.");
-        form.elements.playerId.focus();
-        return;
+      if (quote.requiresPlayerId) {
+        try {
+          draft.verificationToken =
+            window.DigioneGame.orderAccount().verificationToken;
+        } catch (error) {
+          showError(error.message);
+          return;
+        }
       }
       if (!form.elements.terms.checked) {
         showError("Davam etmək üçün alış şərtlərini qəbul edin.");
@@ -88,11 +101,19 @@
         termsAccepted: true,
         idempotencyKey: changed ? crypto.randomUUID() : draft.idempotencyKey,
       };
-      try{draft.legal=window.DigioneLegal?.collect(form.querySelector("[data-legal-context]"));}catch(error){showError(error.message);return;}
+      try {
+        draft.legal = window.DigioneLegal?.collect(
+          form.querySelector("[data-legal-context]"),
+        );
+      } catch (error) {
+        showError(error.message);
+        return;
+      }
       codeStep();
     };
   }
   function codeStep() {
+    gameLookup?.destroy();
     content.innerHTML = `${summary()}<div class="qb-selection"><span>${draft.quantity} ədəd${draft.playerId ? ` · ID: ${esc(draft.playerId)}` : ""}</span><strong>${money(quote.unitCents * draft.quantity)}</strong></div><form data-qb-code novalidate><label class="qb-field" for="qb-demo-code">Demo təsdiq kodu<input id="qb-demo-code" name="code" type="text" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Demo kodunu daxil et" required><small>Sifarişi qəbul etmək üçün demo kodunu daxil et.</small></label><p class="qb-error" data-qb-error role="alert" hidden></p><button class="qb-primary" type="submit">Sifarişi təsdiqlə</button><button class="qb-secondary" type="button" data-qb-back>Geri qayıt</button>${note}</form>`;
     const form = content.querySelector("form");
     content.querySelector("[data-qb-back]").onclick = details;
@@ -114,10 +135,15 @@
         const result = await api.request("demo/orders", {
           method: "POST",
           body: {
-            legal:draft.legal,
+            legal: draft.legal,
             productId: quote.id,
             quantity: draft.quantity,
-            ...(quote.requiresPlayerId ? { playerId: draft.playerId } : {}),
+            ...(quote.requiresPlayerId
+              ? {
+                  playerId: draft.playerId,
+                  verificationToken: draft.verificationToken,
+                }
+              : {}),
             termsAccepted: true,
             termsVersion: quote.termsVersion,
             expectedUnitCents: quote.unitCents,
@@ -157,6 +183,7 @@
   });
   dialog.addEventListener("close", () => {
     request++;
+    gameLookup?.destroy();
     controller?.abort();
     if (opener?.isConnected && opener.getClientRects().length) opener.focus();
   });
@@ -172,7 +199,7 @@
       draft = {
         quantity: 1,
         playerId:
-          product.game === "pubg-mobile"
+          product.requiresPlayerId === true
             ? window.DigioneGame?.current().playerId || ""
             : "",
         termsAccepted: false,
@@ -189,7 +216,8 @@
         quote = result;
         details();
         (
-          content.querySelector("#qb-player") || content.querySelector("input")
+          content.querySelector(".pg-lookup input") ||
+          content.querySelector("input")
         )?.focus();
       } catch (error) {
         if (attempt === request && dialog.open)

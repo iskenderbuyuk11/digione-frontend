@@ -47,6 +47,7 @@
       const section = document.createElement("section");
       section.className = "dg-category-shelf";
       section.dataset.shelfId = item.id;
+      section.style.order = String(Number(item.order) || 0);
       if (/^#[0-9a-f]{6}$/i.test(item.accent || ""))
         section.style.setProperty("--shelf-accent", item.accent);
       const heading = document.createElement("div");
@@ -86,7 +87,9 @@
       identity.append(logo, title);
       const more = document.createElement("a");
       more.className = "dg-deals__more";
-      more.href = (window.DigioneCategories||[]).find(c=>c.id===item.categoryId)?.url || '/kateqoriya';
+      more.href =
+        (window.DigioneCategories || []).find((c) => c.id === item.categoryId)
+          ?.url || "/kateqoriya";
       more.append(document.createTextNode("Daha çox"), icon("arrow-right"));
       more.setAttribute("aria-label", `${item.title}: daha çox məhsul`);
       heading.append(identity, more);

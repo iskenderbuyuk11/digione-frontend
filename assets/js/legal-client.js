@@ -595,7 +595,7 @@
       mount(container, context, {
         idRequired:
           !!form.elements.playerId ||
-          !!document.querySelector("[data-pubg-check]"),
+          !!document.querySelector(".pg-lookup input[required]"),
         legacyName: !!old,
       })
         .then((r) => {

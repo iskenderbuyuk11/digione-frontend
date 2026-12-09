@@ -6,7 +6,7 @@ import {
   date,
   labels,
   badge,
-} from "./api.js?v=part2-20261209-r1";
+} from "./api.js?v=product-stage-20261209-r1";
 import {
   toast,
   empty,
@@ -18,7 +18,7 @@ import {
   wireFields,
   readFields,
   categoryLabel,
-} from "./ui.js?v=part2-20261209-r1";
+} from "./ui.js?v=product-stage-20261209-r1";
 const main = document.querySelector("[data-main]");
 const layout = document.querySelector("[data-layout]");
 const state = {

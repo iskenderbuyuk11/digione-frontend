@@ -70,7 +70,8 @@
             "/support",
           ].includes(next.pathname)) ||
         (next.origin === location.origin &&
-          /^\/product\/[a-zA-Z0-9%-]+$/.test(next.pathname))
+          (/^\/product\/[a-zA-Z0-9%-]+$/.test(next.pathname) ||
+            /^\/category\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(next.pathname)))
       )
         return next.pathname + next.search + next.hash;
     } catch {}

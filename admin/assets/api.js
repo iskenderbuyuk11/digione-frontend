@@ -59,6 +59,9 @@ export const date = (value) =>
       })
     : "—";
 export const labels = {
+  auto: "Kateqoriyaya görə",
+  required: "Tələb olunur",
+  none: "Tələb olunmur",
   accepted: "Demo qəbul edildi",
   pending: "Gözləyir",
   payment_confirmed: "Ödəniş təsdiqlənib",

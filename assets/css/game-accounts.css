@@ -1,129 +1,190 @@
+.pg-lookup {
+  font-family: Manrope, sans-serif;
+  padding: 20px;
+  border: 1px solid var(--dg-line);
+  border-radius: 16px;
+  background: var(--dg-surface);
+  color: var(--dg-text);
+  transition:
+    border-color 250ms,
+    box-shadow 250ms;
+}
 .pg-lookup svg {
-  width: 19px;
-  height: 19px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.7;
-}
-.pg-lookup {
-  font-family: Manrope, sans-serif;
-  padding: 22px;
-  border: 1px solid var(--dg-line);
-  border-radius: 14px;
-  background: var(--dg-surface);
-  color: var(--dg-text);
+  stroke-width: 1.75;
 }
 .pg-lookup-heading {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 19px;
+  gap: 10px;
+  margin-bottom: 17px;
 }
 .pg-lookup-heading > span {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 35px;
+  height: 35px;
   flex-shrink: 0;
-  background: var(--dg-surface-soft);
   border: 1px solid var(--dg-line);
-  border-radius: 11px;
-  color: #b09421;
+  border-radius: 10px;
+  background: var(--dg-surface-soft);
 }
 .pg-lookup-heading strong {
   display: block;
   font-size: 14px;
   font-weight: 800;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 .pg-lookup-heading small {
   display: block;
   color: var(--dg-text-muted);
-  font-size: 11px;
-  line-height: 1.7;
+  font-size: 10px;
+  line-height: 1.6;
+  margin-top: 3px;
+}
+.pg-lookup .pg-help {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  margin-left: auto;
+  border: 1px solid var(--dg-line);
+  border-radius: 9px;
+  background: var(--dg-surface-soft);
+  color: var(--dg-text-muted);
+  cursor: pointer;
+}
+.pg-help svg {
+  width: 15px;
+  height: 15px;
 }
 .pg-lookup > label {
   display: block;
-  margin: 0 0 7px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 750;
+  margin-bottom: 8px;
 }
 .pg-lookup-input {
   display: flex;
-  align-items: stretch;
-  gap: 9px;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--dg-line);
+  border-radius: 11px;
+  padding: 0 12px;
+  background: var(--dg-surface-soft);
+  transition:
+    border-color 250ms,
+    box-shadow 250ms;
+}
+.pg-lookup-input > svg {
+  width: 17px;
+  height: 17px;
+  color: var(--dg-text-muted);
 }
 .pg-lookup .pg-lookup-input input {
   width: 100%;
   min-width: 0;
-  min-height: 43px;
-  border: 1px solid var(--dg-line);
-  border-radius: 9px;
-  background: var(--dg-surface-soft);
-  color: var(--dg-text);
-  padding: 10px 12px;
-  font:
-    600 14px Manrope,
-    sans-serif;
+  min-height: 46px;
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
   box-shadow: none;
+  background: transparent;
+  color: var(--dg-text);
+  font:
+    650 13px Manrope,
+    sans-serif;
   letter-spacing: 0.3px;
 }
-.pg-lookup-input button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  flex-shrink: 0;
-  border: 1px solid #f6cf32;
-  border-radius: 9px;
-  background: #f6cf32;
-  color: #19170f;
-  padding: 10px 13px;
-  font:
-    750 12px Manrope,
-    sans-serif;
-  cursor: pointer;
-  transition: background 250ms;
+.pg-lookup-input:focus-within {
+  border-color: #c9a91e;
+  box-shadow: 0 0 0 3px #eac72a17;
 }
-.pg-lookup-input button:hover {
-  background: #ffdf65;
+.pg-input-state {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
 }
-.pg-lookup-input button:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
+.pg-spinner {
+  width: 17px;
+  height: 17px;
+  display: block;
+  border: 2px solid var(--dg-line);
+  border-top-color: #d1b122;
+  border-radius: 50%;
+  animation: pg-spin 700ms linear infinite;
 }
 .pg-lookup-status {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 9px;
   margin-top: 12px;
-  font-size: 12px;
-  line-height: 1.7;
+  font-size: 11px;
+  line-height: 1.8;
   color: var(--dg-text-muted);
+  overflow-wrap: anywhere;
 }
 .pg-lookup-status:empty {
   display: none;
 }
+.pg-lookup-status > svg {
+  margin-top: 2px;
+}
 .pg-lookup-status strong {
   display: block;
-  font-size: 15px;
+  font-size: 11px;
+  font-weight: 750;
+  color: inherit;
+}
+.pg-lookup-status b {
+  display: block;
+  font-size: 16px;
   font-weight: 800;
-  overflow-wrap: anywhere;
   color: var(--dg-text);
+  margin: 2px 0;
 }
 .pg-lookup-status span {
   display: block;
-  font-size: 11px;
-}
-.pg-lookup-status.is-error {
-  color: #c34f41;
+  font-size: 10px;
 }
 .pg-lookup.is-verified {
-  border-color: #b39b3f;
+  border-color: #32946770;
 }
-.pg-lookup.is-verified .pg-lookup-status > svg {
-  color: #b1992c;
+.pg-lookup.is-verified .pg-lookup-input {
+  border-color: #32946780;
+}
+.pg-lookup.is-verified .pg-input-state,
+.pg-lookup.is-verified .pg-lookup-status {
+  color: #23865b;
+}
+.pg-lookup.is-verified .pg-lookup-status {
+  padding: 12px;
+  border: 1px solid #32946738;
+  border-radius: 11px;
+  background: #32946709;
+}
+.pg-lookup.is-error .pg-lookup-input {
+  border-color: #ce5b50;
+}
+.pg-lookup.is-error .pg-lookup-status {
+  color: #c64f45;
+}
+.pg-lookup.is-unavailable .pg-lookup-status {
+  color: var(--dg-text-muted);
+}
+[data-theme="dark"] .pg-lookup.is-verified .pg-input-state,
+[data-theme="dark"] .pg-lookup.is-verified .pg-lookup-status {
+  color: #74d4a4;
+}
+[data-theme="dark"] .pg-lookup.is-error .pg-lookup-status {
+  color: #f18b7f;
 }
 .pg-lookup > .pg-lookup-hint {
   display: block;
@@ -132,10 +193,24 @@
   font-size: 10px;
   line-height: 1.8;
 }
+.pg-lookup .pg-retry {
+  display: block;
+  margin-top: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dg-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font:
+    700 11px Manrope,
+    sans-serif;
+  cursor: pointer;
+}
 .ct-main > .pg-lookup {
   margin-bottom: 18px;
 }
-.pg-lookup :is(input, button):focus-visible {
+.pg-lookup button:focus-visible {
   outline: 2px solid #b99e2d;
   outline-offset: 3px;
 }
@@ -147,13 +222,21 @@
   line-height: 1.8;
   overflow-wrap: anywhere;
 }
-@media (max-width: 700px) {
-  .pg-lookup { padding: 18px; }
+@keyframes pg-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
-@media (max-width: 360px) {
-  .pg-lookup-input { gap: 7px; }
-  .pg-lookup-input button { padding-inline: 10px; }
+@media (max-width: 700px) {
+  .pg-lookup {
+    padding: 16px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pg-lookup * { transition: none !important; }
+  .pg-lookup * {
+    transition: none !important;
+  }
+  .pg-spinner {
+    animation-duration: 1800ms;
+  }
 }

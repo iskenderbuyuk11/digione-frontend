@@ -363,7 +363,7 @@
       featured.querySelector(".dg-bestseller__details p").textContent =
         best.salesCount > 0
           ? best.salesCount + " təsdiqlənmiş satış"
-          : "Məhsulun variantları və şərtləri ilə tanış ol.";
+          : "Məhsul məlumatları və alış şərtləri ilə tanış ol.";
       featured.querySelectorAll("a").forEach((a) => {
         a.href =
           best.url || "/product/" + encodeURIComponent(best.slug || best.id);
