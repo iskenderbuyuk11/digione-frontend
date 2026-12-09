@@ -254,6 +254,12 @@
               .join("")}</div>`
           : ""
       }<button class="dc-footer-language" type="button" data-community-action="language" aria-label="Dil seçimi: Azərbaycan dili">${icon("languages")}Azərbaycan dili${icon("chevron-down")}</button><button class="dc-back-top" type="button" aria-label="Səhifənin yuxarısına qayıt" data-community-action="top">${icon("arrow-up")}</button></div></div>`;
+    // The shared footer also renders on nested category URLs.
+    footer.querySelectorAll('a[href]').forEach((link) => {
+      const href = link.getAttribute('href');
+      if (href && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(href))
+        link.href = new URL(href, location.origin + '/').href;
+    });
     if (contact.isSample) {
       const details = footer.querySelector(".dc-footer-contact");
       if (details)

@@ -48,7 +48,7 @@ export const esc = (value) =>
       ],
   );
 export const icon = (name) =>
-  `<svg aria-hidden="true"><use href="/assets/icons/lucide.svg?v=legal-4#${esc(name)}"></use></svg>`;
+  `<svg aria-hidden="true"><use href="/assets/icons/lucide.svg?v=ux-20261209#${esc(name)}"></use></svg>`;
 export const money = (cents) =>
   `${(Number(cents || 0) / 100).toFixed(2).replace(".", ",")} ₼`;
 export const date = (value) =>

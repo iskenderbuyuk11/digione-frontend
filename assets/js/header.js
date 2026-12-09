@@ -1,21 +1,91 @@
 (() => {
   "use strict";
-  const compactHeader = document.querySelector(".dg-header");
-  let compactFrame = 0;
+  const header = document.querySelector("[data-digione-header]");
+  if (!header) return;
+  // The sticky header retains its natural footprint. Only the subnav is animated.
+  const subnav = header.querySelector("[data-subnav]");
+  let lastY = Math.max(0, scrollY),
+    direction = 0,
+    travel = 0,
+    frame = 0,
+    navHidden = false;
+  let fullHeight = header.offsetHeight,
+    navHeight = subnav?.offsetHeight || 0;
+  function setNavigationHidden(hidden) {
+    hidden = !!hidden && navHeight > 0;
+    if (navHidden === hidden) return;
+    navHidden = hidden;
+    header.classList.toggle("is-nav-hidden", hidden);
+    if (subnav) {
+      subnav.inert = hidden;
+      subnav.setAttribute("aria-hidden", String(hidden));
+    }
+    document.documentElement.style.setProperty(
+      "--dg-header-height",
+      `${fullHeight - (hidden ? navHeight : 0)}px`,
+    );
+  }
+  function measureHeader() {
+    fullHeight = header.offsetHeight;
+    navHeight = subnav?.offsetHeight || 0;
+    header.style.setProperty("--dg-subnav-height", navHeight + "px");
+    if (!navHeight) setNavigationHidden(false);
+    document.documentElement.style.setProperty(
+      "--dg-header-height",
+      `${fullHeight - (navHidden ? navHeight : 0)}px`,
+    );
+  }
+  function updateNavigation() {
+    frame = 0;
+    const y = Math.max(0, scrollY),
+      delta = y - lastY;
+    lastY = y;
+    if (y <= 32) {
+      direction = 0;
+      travel = 0;
+      setNavigationHidden(false);
+      return;
+    }
+    if (Math.abs(delta) < 2) return;
+    const sign = Math.sign(delta);
+    if (sign !== direction) {
+      direction = sign;
+      travel = 0;
+    }
+    travel += Math.abs(delta);
+    const interacting =
+      (header.contains(document.activeElement) &&
+        document.activeElement.matches(":focus-visible")) ||
+      document.querySelector(
+        "#dg-catalog-menu.is-open, .sr-dialog[open], .dg-mobile-drawer[open]",
+      );
+    if (interacting) {
+      setNavigationHidden(false);
+      travel = 0;
+      return;
+    }
+    if (sign > 0 && y > 120 && travel >= 56) {
+      setNavigationHidden(true);
+      travel = 0;
+    } else if (sign < 0 && travel >= 28) {
+      setNavigationHidden(false);
+      travel = 0;
+    }
+  }
   window.addEventListener(
     "scroll",
     () => {
-      if (compactFrame) return;
-      compactFrame = requestAnimationFrame(() => {
-        compactHeader?.classList.toggle("is-compact", scrollY > 80);
-        compactFrame = 0;
-      });
+      if (!frame) frame = requestAnimationFrame(updateNavigation);
     },
     { passive: true },
   );
-
-  const header = document.querySelector("[data-digione-header]");
-  if (!header) return;
+  document.addEventListener("digione:header-navigation-open", () => {
+    travel = 0;
+    setNavigationHidden(false);
+  });
+  header.addEventListener("focusin", () => setNavigationHidden(false));
+  new ResizeObserver(measureHeader).observe(header);
+  measureHeader();
 
   const demoMessage =
     "Bu demo mühitidir. Nümunə məhsullar real satış üçün nəzərdə tutulmayıb.";

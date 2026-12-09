@@ -114,7 +114,14 @@
     const a = document.createElement("a");
     a.className = "dg-category";
     a.href = category.url;
-    a.append(makeIcon("gamepad-2"), document.createTextNode(category.name));
+    const artwork = document.createElement("span");
+    artwork.innerHTML = window.DigioneCategoryUI.imageMarkup(category);
+    a.append(artwork.firstElementChild, document.createTextNode(category.name));
+    if (categories.some((c) => c.parentId === category.id))
+      a.insertAdjacentHTML(
+        "beforeend",
+        window.DigioneCategoryUI.icon("chevron-right"),
+      );
     return a;
   }
   if (header.popularCategoryIds?.length) {
@@ -134,23 +141,14 @@
   }
   const navLinks = document.querySelector(".dg-catalog__groups");
   if (navLinks) {
-    const ul = document.createElement("ul");
-    ul.className = "dg-catalog__links";
-    for (const c of categories.filter((c) => !c.parentId)) {
+    const list = document.createElement("ul");
+    list.className = "dg-catalog__links";
+    for (const category of categories.filter((c) => !c.parentId)) {
       const li = document.createElement("li");
-      li.append(categoryLink(c));
-      ul.append(li);
+      li.append(categoryLink(category));
+      list.append(li);
     }
-    for (const item of header.links || []) {
-      if (!safe(item.href)) continue;
-      const li = document.createElement("li");
-      const a = document.createElement("a");
-      a.href = safe(item.href);
-      a.textContent = item.label;
-      li.append(a);
-      ul.append(li);
-    }
-    navLinks.replaceChildren(ul);
+    navLinks.replaceChildren(list);
   }
   const cart = document.querySelector("[data-local-cart]");
   if (cart && !cart.querySelector("[data-checkout-link]")) {

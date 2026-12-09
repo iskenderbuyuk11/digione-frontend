@@ -7,7 +7,7 @@
   const header = document.querySelector("[data-digione-header]");
   const api = window.DigioneApi;
   const icon = (name) =>
-    `<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg?v=mobile-navigation-1#${name}"></use></svg>`;
+    `<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg?v=ux-20261209#${name}"></use></svg>`;
   const esc = (value) =>
     String(value ?? "").replace(
       /[&<>"']/g,
@@ -176,8 +176,17 @@
   function refreshCategories() {
     const list = drawer?.querySelector(".dg-mobile-categories > div");
     if (!list) return;
-    const categories = (window.DigioneCategories || []).filter(c => !c.parentId && c.active !== false);
-    list.innerHTML = categories.map(c => `<a href="/kateqoriya?category=${encodeURIComponent(c.id)}">${icon("gamepad-2")}<span>${esc(c.name)}</span>${icon("chevron-right")}</a>`).join("") || '<a href="/#all-products">Bütün məhsullara bax</a>';
+    const allCategories = (window.DigioneCategories || []).filter(
+      (c) => c.active !== false,
+    );
+    const categories = allCategories.filter((c) => !c.parentId);
+    list.innerHTML =
+      categories
+        .map(
+          (c) =>
+            `<a href="${esc(c.url)}">${window.DigioneCategoryUI.imageMarkup(c)}<span>${esc(c.name)}</span>${allCategories.some((child) => child.parentId === c.id) ? icon("chevron-right") : ""}</a>`,
+        )
+        .join("") || '<a href="/#all-products">Bütün məhsullara bax</a>';
   }
   function buildDrawer() {
     const tools = document.createElement("div");
@@ -193,10 +202,7 @@
     // Keep the existing wheel's namespaced effects without cloning its handlers.
     drawer.className = "dg-mobile-drawer dg-header";
     drawer.setAttribute("aria-labelledby", "dg-mobile-menu-title");
-    const categories = (window.DigioneCategories || []).filter(
-      (c) => !c.parentId,
-    );
-    drawer.innerHTML = `<div class="dg-mobile-drawer__heading"><div><span>DİGİONE.AZ</span><h2 id="dg-mobile-menu-title">Sənə özəl məkan</h2></div><button class="dg-mobile-icon" type="button" data-mobile-close aria-label="Menyunu bağla" autofocus>${icon("x")}</button></div><div class="dg-mobile-drawer__body"><div data-mobile-user></div><nav class="dg-mobile-links" aria-label="Mobil menyu"><details class="dg-mobile-categories"><summary><span class="dg-mobile-link-icon">${icon("grid-2x2")}</span><span>Kateqoriyalar</span>${icon("chevron-down")}</summary><div>${categories.map((c) => `<a href="/kateqoriya?category=${encodeURIComponent(c.id)}">${icon("gamepad-2")}<span>${esc(c.name)}</span>${icon("chevron-right")}</a>`).join("") || '<a href="/#all-products">Bütün məhsullara bax</a>'}</div></details>${[
+    drawer.innerHTML = `<div class="dg-mobile-drawer__heading"><div><span>DİGİONE.AZ</span><h2 id="dg-mobile-menu-title">Sənə özəl məkan</h2></div><button class="dg-mobile-icon" type="button" data-mobile-close aria-label="Menyunu bağla" autofocus>${icon("x")}</button></div><div class="dg-mobile-drawer__body"><div data-mobile-user></div><nav class="dg-mobile-links" aria-label="Mobil menyu"><details class="dg-mobile-categories"><summary><span class="dg-mobile-link-icon">${icon("layout-grid")}</span><span>Kateqoriyalar</span>${icon("chevron-down")}</summary><div></div></details>${[
       ["/favorites", "Favorilərim", "heart"],
       ["/endirimler", "Endirimlər", "badge-percent"],
       ["/populyar", "Populyar məhsullar", "trending-up"],
@@ -212,6 +218,7 @@
         "",
       )}</nav><button class="dg-mobile-theme" type="button" role="switch" aria-label="Gecə rejimi" aria-checked="false" data-mobile-theme><span class="dg-mobile-link-icon">${icon("moon")}</span><span data-mobile-theme-label>Gecə rejimi</span><span class="dg-mobile-switch" aria-hidden="true"><span>${icon("sun")}${icon("moon")}</span></span></button><button class="dg-mobile-logout" type="button" data-mobile-logout hidden>${icon("log-out")}Hesabdan çıxış${icon("arrow-up-right")}</button><p class="dg-mobile-drawer__signature">Rəqəmsal dünya. Sənin ritminlə.</p></div>`;
     document.body.append(drawer);
+    refreshCategories();
     menuButton.onclick = openDrawer;
     searchButton.onclick = () => {
       const search = document.getElementById("dg-search-dialog");
@@ -227,11 +234,16 @@
       }).observe(search, { attributes: true, attributeFilter: ["open"] });
     }
     bindSearchState();
-    document.addEventListener("digione:storefront-ready", () => {
-      refreshCategories(); bindSearchState();
-      searchButton.disabled = !window.DigioneSearch;
-      searchButton.title = "";
-    }, { once: true });
+    document.addEventListener(
+      "digione:storefront-ready",
+      () => {
+        refreshCategories();
+        bindSearchState();
+        searchButton.disabled = !window.DigioneSearch;
+        searchButton.title = "";
+      },
+      { once: true },
+    );
     drawer.querySelector("[data-mobile-close]").onclick = () => closeDrawer();
     drawer.addEventListener("cancel", (event) => {
       event.preventDefault();

@@ -13,7 +13,7 @@
         })[c],
     );
   const icon = (n) =>
-    `<svg aria-hidden="true" class="dg-icon"><use href="/assets/icons/lucide.svg#${esc(n)}"></use></svg>`;
+    `<svg aria-hidden="true" class="dg-icon"><use href="/assets/icons/lucide.svg?v=ux-20261209#${esc(n)}"></use></svg>`;
   const money = (n) =>
     (Number(n || 0) / 100).toFixed(2).replace(".", ",") + " ₼";
   const date = (v) =>

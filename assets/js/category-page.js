@@ -38,7 +38,9 @@
   heading.replaceWith(title);
   section.classList.add("dg-category-page");
   const intro = section.querySelector(".dg-deals__heading p");
-  if (category.description) intro.textContent = category.description;
+  intro.textContent =
+    category.description ||
+    `${base.length} məhsulu müqayisə et və seçiminə uyğun olanı tap.`;
   if (category.banner) {
     const image = document.createElement("img");
     image.className = "dg-category-banner";
@@ -83,7 +85,9 @@
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.className = "dg-primary dg-category-filter-toggle";
-  toggle.textContent = "Filtrlər və sıralama";
+  toggle.innerHTML =
+    window.DigioneCategoryUI.icon("sliders-horizontal") +
+    "Filtrlər və sıralama";
   toggle.setAttribute("aria-expanded", "false");
   const count = document.createElement("p");
   count.setAttribute("role", "status");
@@ -91,7 +95,10 @@
   const chips = document.createElement("div");
   chips.className = "dg-filter-chips";
   chips.setAttribute("aria-label", "Aktiv filtrlər");
-  grid.before(layout);
+  const productsHeading = document.createElement("h2");
+  productsHeading.className = "dg-category-section-title";
+  productsHeading.textContent = category.name + " — Bütün məhsullar";
+  grid.before(productsHeading, layout);
   aside.append(form);
   panel.append(toolbar, chips, grid);
   layout.append(aside, panel);
@@ -99,7 +106,7 @@
   sheet.className = "dg-filter-sheet";
   sheet.setAttribute("aria-label", "Məhsul filtrləri");
   sheet.innerHTML =
-    '<button class="dg-filter-sheet-close" type="button" aria-label="Filtrləri bağla">×</button><div data-sheet-content></div>';
+    '<button class="dg-filter-sheet-close" type="button" aria-label="Filtrləri bağla"><svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg#x"></use></svg></button><div data-sheet-content></div>';
   document.body.append(sheet);
   toggle.onclick = () => {
     sheet.querySelector("[data-sheet-content]").append(form);

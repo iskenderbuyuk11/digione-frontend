@@ -158,53 +158,21 @@
       list.className = "dg-category-list dg-subcategory-list";
       for (const category of childCategories) {
         const li = document.createElement("li");
-        const link = document.createElement("a");
-        link.className = "dg-category-tile";
-        link.href = category.url;
-        if (
-          /^#[0-9a-f]{6}$/i.test(category.accent || categoryPage.accent || "")
-        )
-          link.style.setProperty(
-            "--category-accent",
-            category.accent || categoryPage.accent,
-          );
-        const img = document.createElement("img");
-        img.className = "dg-category-tile__image";
-        const fallback = "/assets/brands/digione-mark-light.png?v=20261206";
-        let imageUrl;
-        try {
-          imageUrl = new URL(
-            category.image ||
-              category.logo ||
-              categoryPage.image ||
-              categoryPage.logo ||
-              fallback,
-            location.href,
-          );
-        } catch {}
-        img.src =
-          imageUrl && ["http:", "https:"].includes(imageUrl.protocol)
-            ? imageUrl.href
-            : fallback;
-        img.alt = "";
-        img.width = img.height = 72;
-        img.loading = "lazy";
-        img.addEventListener(
-          "error",
-          () => {
-            img.src = fallback;
-          },
-          { once: true },
-        );
-        const name = document.createElement("strong");
-        name.textContent = category.name;
-        const count = document.createElement("small");
-        count.textContent = `${products.filter((product) => (product.categoryPath || [product.categoryId]).includes(category.id)).length} məhsul`;
-        link.append(img, name, count);
+        const link = window.DigioneCategoryUI.createCard(category, {
+          parent: categoryPage,
+          count: products.filter((product) =>
+            (product.categoryPath || [product.categoryId]).includes(
+              category.id,
+            ),
+          ).length,
+        });
         li.append(link);
         list.append(li);
       }
-      nav.append(list);
+      const heading = document.createElement("h2");
+      heading.className = "dg-category-section-title";
+      heading.textContent = categoryPage.name + " — Alt kateqoriyalar";
+      nav.append(heading, list);
       grid.before(nav);
     }
   }
@@ -279,16 +247,16 @@
       ? product.image
       : null;
     if (stem) {
-      img.src = `assets/images/products/${stem}-800.webp`;
+      img.src = `/assets/images/products/${stem}-800.webp`;
       img.srcset = [400, 800, 1200]
         .map(
-          (width) => `assets/images/products/${stem}-${width}.webp ${width}w`,
+          (width) => `/assets/images/products/${stem}-${width}.webp ${width}w`,
         )
         .join(", ");
       img.sizes = sizes;
     } else {
       try {
-        const url = new URL(product.image, location.href);
+        const url = new URL(product.image, location.origin);
         if (["http:", "https:"].includes(url.protocol)) img.src = url.href;
       } catch {
         /* Text remains usable without artwork. */
@@ -380,7 +348,14 @@
   }
   function configureProductCard(card, product) {
     card.classList.toggle("dg-stock-empty", product.inStock === false);
-    if(product.inStock===false){const stamp=document.createElement('span');stamp.className='dg-stock-stamp';stamp.textContent='STOKDA YOXDUR';card.querySelector('.dg-mini-product__media,.dg-product__media')?.append(stamp);}
+    if (product.inStock === false) {
+      const stamp = document.createElement("span");
+      stamp.className = "dg-stock-stamp";
+      stamp.textContent = "STOKDA YOXDUR";
+      card
+        .querySelector(".dg-mini-product__media,.dg-product__media")
+        ?.append(stamp);
+    }
     const productHref =
       product.url ||
       "/product/" + encodeURIComponent(product.slug || product.id);
@@ -399,10 +374,16 @@
       ? "Demo məhsul · Satışda deyil"
       : (product.inStock === false ? "Stokda yoxdur" : "Stokda var") +
         (product.region ? " · " + product.region : "") +
-        " · " +
-        Number(product.salesCount || 0) +
-        " satış";
+        "";
     card.querySelector("h3").after(facts);
+    if (!card.querySelector(".dg-mini-product__sales")) {
+      const sales = document.createElement("p");
+      sales.className = "dg-product__sales";
+      sales.textContent = `${Number(product.salesCount || 0)
+        .toLocaleString("en-US")
+        .replace(/,/g, " ")} satış`;
+      facts.after(sales);
+    }
     if (product.discount > 0) {
       card.classList.add("dg-product--sale");
       if (!card.querySelector(".dg-product__badge")) {

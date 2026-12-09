@@ -1,15 +1,6 @@
 (() => {
   const glyph = (name) =>
     `<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg#${name}"></use></svg>`;
-  const header = document.querySelector(".dg-actions");
-  if (header) {
-    const a = document.createElement("a");
-    a.href = "/favorites";
-    a.className = "dg-action dg-action--favorites";
-    a.setAttribute("aria-label", "Favorilərim");
-    a.innerHTML = glyph("heart") + "<span data-favorites-count>0</span>";
-    header.prepend(a);
-  }
   function count() {
     const n = window.DigioneShop?.getFavorites().length || 0;
     document
