@@ -5,11 +5,22 @@ header('Cache-Control: no-store, private');
 header('X-Content-Type-Options: nosniff');
 $configPath = getenv('DIGIONE_EDGE_CONFIG') ?: dirname(__DIR__) . '/.digione-edge.php';
 $settings = is_file($configPath) ? require $configPath : [];
-$apiOrigin = rtrim((string)($settings['apiOrigin'] ?? ''), '/');
+$apiOrigin = rtrim((string)($settings['apiOrigin'] ?? 'https://api.buykon.com'), '/');
 $secret = (string)($settings['secret'] ?? '');
 $host = parse_url($apiOrigin, PHP_URL_HOST);
 $scheme = parse_url($apiOrigin, PHP_URL_SCHEME);
 $configured = strlen($secret) >= 32 && ($scheme === 'https' || ($scheme === 'http' && in_array($host, ['127.0.0.1','localhost'], true)));
+$publicPath=parse_url($_SERVER['REQUEST_URI'] ?? '/',PHP_URL_PATH);
+if(in_array($publicPath,['/sitemap.xml','/robots.txt'],true)) {
+    if (!($scheme==='https' || ($scheme==='http' && in_array($host,['127.0.0.1','localhost'],true)))) { http_response_code(503); exit; }
+    $context=stream_context_create(['http'=>['timeout'=>3,'follow_location'=>0],'ssl'=>['verify_peer'=>true,'verify_peer_name'=>true,'allow_self_signed'=>false]]);
+    $body=@file_get_contents($apiOrigin.'/api/catalog'.$publicPath,false,$context);
+    if($body===false){ http_response_code(503); exit; }
+    header('Content-Type: '.($publicPath==='/sitemap.xml'?'application/xml':'text/plain').'; charset=utf-8');
+    header('Cache-Control: public, max-age=60');
+    if(($_SERVER['REQUEST_METHOD'] ?? 'GET')!=='HEAD') echo $body;
+    exit;
+}
 $health = ($_GET['health'] ?? '') === '1' && parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) === '/maintenance-gateway.php';
 if ($health) {
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
@@ -17,6 +28,19 @@ if ($health) {
 }
 $clientIp = (string)($_SERVER['REMOTE_ADDR'] ?? ''); // Never use an untrusted forwarded header.
 $policy = null;
+function digione_api_json(string $url): ?array {
+    $context=stream_context_create(['http'=>['timeout'=>3,'follow_location'=>0,'header'=>"Accept: application/json\r\n"],'ssl'=>['verify_peer'=>true,'verify_peer_name'=>true,'allow_self_signed'=>false]]);
+    $body=@file_get_contents($url,false,$context);
+    $value=$body===false?null:json_decode($body,true);
+    return is_array($value)?$value:null;
+}
+// SEO routing also works before the optional private maintenance key is installed.
+// Never grant a maintenance bypass without the signed IP policy.
+if (!is_file($configPath) && $apiOrigin === 'https://api.buykon.com') {
+    $status=digione_api_json($apiOrigin.'/api/maintenance/status');
+    if (is_array($status) && ($status['enabled'] ?? null) === false)
+        $policy=['enabled'=>false,'allowed'=>true,'message'=>$status['message'] ?? ''];
+}
 if ($configured && filter_var($clientIp, FILTER_VALIDATE_IP)) {
     $cacheDir = dirname($configPath) . '/.digione-edge-cache';
     $cache = $cacheDir . '/' . hash_hmac('sha256', $apiOrigin . "\n" . $clientIp, $secret) . '.json';
@@ -55,6 +79,18 @@ if ($blocked) {
     http_response_code(503); header('Retry-After: 60'); header('X-Robots-Tag: noindex, nofollow');
     $file = __DIR__ . '/pages/maintenance.html';
 } else {
+    $catalog = preg_match('~^/(?:category|product)/~',$path) || (preg_match('~^/kateqoriya(?:\.html)?$~',$path) && (isset($_GET['category']) || isset($_GET['sub'])));
+    if ($catalog) {
+        $params=['path'=>$path,'seo'=>'1'];
+        foreach($_GET as $key=>$value) if($key!=='path' && is_string($value)) $params[$key]=$value;
+        $resolved=digione_api_json($apiOrigin.'/api/catalog/resolve?'.http_build_query($params));
+        if (!isset($resolved['type'],$resolved['url']) || !in_array($resolved['type'],['category','product'],true) || !preg_match('#^/category/[a-z0-9/-]+(?:\?[^\r\n]*)?$#D',$resolved['url'])) { http_response_code(404); echo 'Səhifə tapılmadı.'; exit; }
+        parse_str((string)parse_url($resolved['url'],PHP_URL_QUERY),$targetQuery);
+        if (parse_url($resolved['url'],PHP_URL_PATH) !== $path || (string)($_GET['variant'] ?? '') !== (string)($targetQuery['variant'] ?? '')) { header('Location: '.$resolved['url'],true,301); exit; }
+        $file=__DIR__.'/pages/'.($resolved['type']==='product'?'product':'kateqoriya').'.html';
+        $snapshot=__DIR__.'/prerender/'.ltrim($path,'/').'.html';
+        if (is_file($snapshot)) $file=$snapshot;
+    } else {
     $map = ['/'=>'index.html','/index'=>'index.html','/index.html'=>'index.html','/rewards'=>'pages/rewards.html','/rewards/wheel'=>'pages/rewards.html'];
     foreach (['profile','profil','balance','bonuses','checkout','support','cart','favorites','forgot-password','reset-password','login','register'] as $route) $map['/'.$route] = 'pages/customer.html';
     foreach (['endirimler','populyar','kateqoriya','xeberler','melumat'] as $route) { $map['/'.$route]='pages/'.$route.'.html'; $map['/'.$route.'.html']='pages/'.$route.'.html'; }
@@ -68,10 +104,16 @@ if ($blocked) {
     $file=__DIR__.'/'.$relative;
     $snapshot=$path==='/'?'index':ltrim(preg_replace('~\.html$~','',$path),'/');
     if (preg_match('~^(?:index|product/[a-zA-Z0-9-]+|category/[a-zA-Z0-9-]+|endirimler|populyar|kateqoriya|xeberler|melumat|legal)$~D',$snapshot) && is_file(__DIR__.'/prerender/'.$snapshot.'.html')) $file=__DIR__.'/prerender/'.$snapshot.'.html';
+    }
 }
 if (!is_file($file)) { http_response_code(503); exit; }
 header('Content-Type: text/html; charset=utf-8');
 $html=(string)file_get_contents($file);
+if (!$blocked && isset($resolved['head']) && is_string($resolved['head'])) {
+    $html=preg_replace('~<title\b[^>]*>.*?</title>|<link\b[^>]*rel=["\x27]canonical["\x27][^>]*>|<meta\b[^>]*(?:name|property)=["\x27](?:description|robots|og:[^"\x27]+|twitter:[^"\x27]+)["\x27][^>]*>|<script\b[^>]*type=["\x27]application/ld\+json["\x27][^>]*>.*?</script>~is','',$html);
+    $head=preg_replace('~<base\b[^>]*>~i','',$resolved['head']);
+    $html=str_replace('</head>',$head.'</head>',$html);
+}
 if (!preg_match('~<base\b~i',$html)) $html=preg_replace('~<head>~i','<head><base href="/">',$html,1);
 if ($blocked) {
     $message=(string)($policy['message'] ?? 'Sayt müvəqqəti olaraq texniki yoxlamadadır. Bir az sonra yenidən yoxlayın.');

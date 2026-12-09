@@ -1,15 +1,10 @@
 @font-face {
   font-family: Manrope;
-  src: url("/assets/fonts/manrope-latin-ext.woff2") format("woff2");
-  font-weight: 200 800;
+  /* Keep the existing family name for admin components and legal dialogs. */
+  src: url("/assets/fonts/noto-sans-admin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
   font-display: swap;
-}
-@font-face {
-  font-family: Manrope;
-  src: url("/assets/fonts/manrope-latin.woff2") format("woff2");
-  font-weight: 200 800;
-  font-display: swap;
-  unicode-range: U+0000-00FF;
 }
 :root {
   font-family: Manrope, sans-serif;

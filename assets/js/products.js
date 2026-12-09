@@ -146,7 +146,7 @@
     if (parent) {
       const back = document.createElement("a");
       back.className = "dg-category-back";
-      back.href = `/kateqoriya.html?category=${encodeURIComponent(parent.id)}`;
+      back.href = parent.url;
       back.textContent = `${parent.name} kateqoriyasına qayıt`;
       section.querySelector(".dg-deals__heading").before(back);
     }
@@ -160,7 +160,7 @@
         const li = document.createElement("li");
         const link = document.createElement("a");
         link.className = "dg-category-tile";
-        link.href = `/kateqoriya.html?category=${encodeURIComponent(category.id)}`;
+        link.href = category.url;
         if (
           /^#[0-9a-f]{6}$/i.test(category.accent || categoryPage.accent || "")
         )

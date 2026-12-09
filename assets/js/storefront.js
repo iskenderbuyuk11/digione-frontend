@@ -113,7 +113,7 @@
   function categoryLink(category) {
     const a = document.createElement("a");
     a.className = "dg-category";
-    a.href = "/kateqoriya.html?category=" + encodeURIComponent(category.id);
+    a.href = category.url;
     a.append(makeIcon("gamepad-2"), document.createTextNode(category.name));
     return a;
   }

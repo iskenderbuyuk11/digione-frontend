@@ -164,20 +164,18 @@
     const hasChildren = categories.some(
       (child) => child.parentId === category.id,
     );
-    link.href = hasChildren
-      ? `/kateqoriya.html?category=${encodeURIComponent(category.id)}`
-      : `./?category=${encodeURIComponent(category.id)}#all-products`;
-    if (hasChildren) link.dataset.categoryNavigate = "";
+    link.href = category.url;
+    link.dataset.categoryNavigate = "";
     link.dataset.categoryId = category.id;
     link.draggable = false;
     if (/^#[0-9a-f]{6}$/i.test(category.accent || ""))
       link.style.setProperty("--category-accent", category.accent);
     const img = document.createElement("img");
     img.className = "dg-category-tile__image";
-    img.src = category.image;
+    img.src = category.image || category.logo || '/assets/brands/digione-mark-dark.png';
     img.alt = "";
-    img.width = 72;
-    img.height = 72;
+    img.width = 400;
+    img.height = 500;
     img.loading = "lazy";
     img.decoding = "async";
     img.draggable = false;
@@ -192,7 +190,11 @@
     const use = document.createElementNS(svg.namespaceURI, "use");
     use.setAttribute("href", "assets/icons/lucide.svg#arrow-right");
     svg.append(use);
-    link.append(img, name, countLabel, svg);
+    const arrow = document.createElement('span');
+    arrow.className = 'dg-category-tile__arrow';
+    arrow.setAttribute('aria-hidden','true');
+    arrow.append(svg);
+    link.append(img, name, countLabel, arrow);
     li.append(link);
     categoryList.append(li);
   });

@@ -92,6 +92,7 @@
     const variants = product.variants || [];
     selected =
       variants.find((v) => v.sku === selectedSku()) ||
+      variants.find((v) => v.productId === product.id) ||
       variants.find((v) => v.inStock) ||
       variants[0] ||
       null;
@@ -100,7 +101,7 @@
       .reverse()
       .map(
         (c) =>
-          `<a href="/kateqoriya.html?category=${encodeURIComponent(c.id)}">${esc(c.name)}</a><span>›</span>`,
+          `<a href="${esc(c.url)}">${esc(c.name)}</a><span>›</span>`,
       )
       .join(
         "",
@@ -177,9 +178,11 @@
       .forEach((b) => (b.disabled = busy || !p.inStock || variantUnavailable));
     if (syncUrl) {
       const url = new URL(location.href);
-      if (selected) url.searchParams.set("variant", selected.sku);
+      if(selected?.productId&&selected.url){url.pathname=new URL(selected.url,location.origin).pathname;url.searchParams.delete('variant');}
+      else if (selected) url.searchParams.set("variant", selected.sku);
       else url.searchParams.delete("variant");
       history.replaceState(null, "", url);
+      document.querySelector('link[rel="canonical"]')?.setAttribute('href',url.origin+url.pathname);
     }
   }
   async function favoriteState() {
@@ -396,7 +399,7 @@
       data = await api.request(
         "products/" +
           encodeURIComponent(
-            decodeURIComponent(
+            shop.products.find(p=>p.url?.split('?')[0]===location.pathname)?.id || decodeURIComponent(
               location.pathname.split("/").filter(Boolean).pop(),
             ),
           ),

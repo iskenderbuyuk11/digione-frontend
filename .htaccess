@@ -9,6 +9,11 @@ RewriteRule \.(?:zip|dump|sql|pem|key|log|map)$ - [R=404,END,NC]
 # Prevent direct access to HTML snapshots/templates before applying the public gate.
 RewriteCond %{THE_REQUEST} \s/+((?:admin/)?pages|prerender|backend|\.git)(?:[/\s?]) [NC]
 RewriteRule ^ - [R=404,END]
+# Catalog URLs require server-side resolution for canonical redirects and nested paths.
+RewriteRule ^(?:sitemap\.xml|robots\.txt)$ maintenance-gateway.php [END]
+RewriteRule ^(?:category|product)/[a-zA-Z0-9%/-]+/?$ maintenance-gateway.php [END]
+RewriteCond %{QUERY_STRING} (^|&)(category|sub)= [NC]
+RewriteRule ^kateqoriya(?:\.html)?/?$ maintenance-gateway.php [END]
 # Install the private edge config once; subsequent IP/mode changes come from the admin API.
 RewriteCond %{DOCUMENT_ROOT}/../.digione-edge.php -f
 RewriteRule ^(?:$|index(?:\.html)?/?$|rewards(?:/wheel)?/?$|product/[a-zA-Z0-9%-]+/?$|category/[a-zA-Z0-9%-]+/?$|legal(?:/[a-z0-9-]+)?/?$|(?:profile|profil|balance|bonuses|checkout|support|cart|favorites|forgot-password|reset-password|login|register|endirimler|populyar|kateqoriya|xeberler|melumat|hesab|daxil-ol|qeydiyyat|sebet)(?:\.html)?/?$) maintenance-gateway.php [END]

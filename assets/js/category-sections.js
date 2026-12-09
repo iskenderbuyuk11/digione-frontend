@@ -86,7 +86,7 @@
       identity.append(logo, title);
       const more = document.createElement("a");
       more.className = "dg-deals__more";
-      more.href = `kateqoriya.html?category=${encodeURIComponent(item.categoryId || "")}`;
+      more.href = (window.DigioneCategories||[]).find(c=>c.id===item.categoryId)?.url || '/kateqoriya';
       more.append(document.createTextNode("Daha çox"), icon("arrow-right"));
       more.setAttribute("aria-label", `${item.title}: daha çox məhsul`);
       heading.append(identity, more);
