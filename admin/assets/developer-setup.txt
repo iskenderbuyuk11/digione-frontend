@@ -1,0 +1,63 @@
+DIGIONE — DEVELOPER YOXLAMASI / CANLI QURAŞDIRMA
+
+Admin bölməsi: /admin/developer-access. Yalnız super administrator idarə edir.
+Aktiv texniki rejimdə icazəli IP-lər müştəri saytını görə bilir; digər ziyarətçilər 503 texniki səhifəsi alır.
+Admin panel açıq qalır. Yeni sifarişlər texniki rejimdə bağlı qalır.
+
+BUYKON.COM CPANEL-DƏDİR, API AZURE-DƏDİR
+Node serveri yalnız Azure sorğularını idarə edir. cPanel-dəki HTML üçün aşağıdakı PHP giriş qatını
+bir dəfə qoşmaq lazımdır. Sonrakı rejim/IP dəyişiklikləri admin paneldən avtomatik ötürülür.
+
+1. ƏVVƏL BACKUP
+cPanel sayt fayllarını və Azure backend/.env/DB-ni əvvəlki deploy təlimatına uyğun backup edin.
+Bu sənəd özü server dəyişikliyi etmir.
+
+2. AZURE BACKEND
+Yeni backend kodunu yerləşdirin, npm ci --omit=dev və npm run migrate işlədin (028_developer_access.sql).
+Serverdə şəxsi açar yaradın:
+  openssl rand -hex 32
+Bu nəticəni yalnız serverin şəxsi .env faylında FRONTEND_EDGE_SECRET dəyəri kimi saxlayın.
+GitHub-a, frontend JavaScript-ə və ekran görüntüsünə daxil etməyin.
+Mövcud SESSION_SECRET/INVENTORY_KEY/DATABASE_URL dəyişdirilməməlidir.
+Nginx arxasında TRUST_PROXY=loopback mövcud olmalıdır; Nginx real client IP-ni ötürməlidir.
+  sudo systemctl restart digione-api
+
+3. CPANEL FRONTEND
+Frontend-i GitHub-a push edin. cPanel → Git Version Control → Manage → Pull or Deploy:
+Update from Remote, sonra Deploy HEAD Commit.
+.cpanel.yml maintenance-gateway.php faylını da buykon.com qovluğuna köçürür.
+
+4. ŞƏXSİ HOSTİNQ KONFİQURASİYASI — BİR DƏFƏ
+cPanel File Manager-də /home/yqwthrxbik/.digione-edge.php yaradın.
+Bu fayl buykon.com qovluğunun İÇİNDƏ OLMAMALIDIR. İcazə 0600 seçin.
+Məzmun:
+  <?php
+  return [
+    'apiOrigin' => 'https://api.buykon.com',
+    'secret' => 'AZURE_FRONTEND_EDGE_SECRET_ILE_EYNI_ACAR',
+  ];
+Nümunə mətni həqiqi yaradılmış açarla əvəz edin. Açarlarda boşluq və əlavə sətir olmasın.
+Hostinqdə PHP 8+ və allow_url_fopen ilə HTTPS sorğuları işləməlidir.
+Konfiqurasiya faylı yaradıldıqdan sonra .htaccess girişləri PHP qatından keçirir.
+PHP qaydanı API-dən imzalı sorğu ilə alır. Özbaşına X-Forwarded-For etibar edilmir.
+Qayda alınmasa giriş təhlükəsiz şəkildə 503 olur; /admin açıq qalır.
+
+5. ADMİN PANEL
+Developer yoxlaması bölməsinə daxil olun. “Bağlantını yoxla” basın: cPanel qoruması hazırdır görünməlidir.
+“Mənim IP-mi əlavə et” basın. Lazımdırsa digər developer IP-lərini və qeydləri əlavə edin.
+API və hostinq IPv4/IPv6 səbəbi ilə fərqli IP görürsə göstərilən hostinq IP-ni də əlavə edin.
+Production-da loopback/private proxy IP-ləri qəbul edilmir; cihazın ictimai IP-si lazımdır.
+“Yadda saxla” basın, sonra texniki rejimi aktiv edib yenə saxlayın.
+İcazəli şəbəkədən əsas saytı açın. Başqa şəbəkədən texniki xidmət səhifəsi görünməlidir.
+PHP qaydanı ən çox 2 saniyə keşləyir. Açıq brauzerlər də statusu vaxtaşırı yeniləyir.
+Deaktiv etmək üçün həmin switch-i söndürüb saxlayın. IP siyahısı qorunur.
+Növbəti IP/rejim dəyişiklikləri üçün cPanel deploy tələb edilmir.
+
+6. PROBLEM VƏ GERİ QAYTARMA
+Backend əsas ayarları yalnız bu bölmədən dəyişin. Eyni vaxtda ayrı sessiya dəyişiklik edibsə 409 alınır;
+səhifəni yeniləyib son məlumatla davam edin.
+Bağlantı yoxlaması alınmırsa açarın hər iki tərəfdə eyni olduğunu və PHP outbound HTTPS-i yoxlayın.
+Sertifikat yoxlamasını söndürməyin. Hostinq bağlantısı hazır olmadan production texniki rejimi açıla bilməz.
+Geri qaytarmaq üçün əvvəl admin paneldən texniki rejimi deaktiv edin və hamıya açıldığını yoxlayın.
+Sonra əvvəlki .htaccess/frontend/backend backup-ını qaytarın. IP məlumatını silməyə ehtiyac yoxdur.
+Şəxsi PHP konfiqurasiya faylını web root-a köçürməyin.

@@ -1,10 +1,22 @@
-fetch(window.DigioneRuntime?.api("public") || "/api/public", {
-  credentials: "include",
-})
+fetch(
+  window.DigioneRuntime?.api("maintenance/status") || "/api/maintenance/status",
+  {
+    credentials: "include",
+  },
+)
   .then((r) => r.json())
   .then((d) => {
-    if (d.site?.settings?.maintenanceMessage)
+    if (d.message)
       document.querySelector("[data-maintenance-message]").textContent =
-        d.site.settings.maintenanceMessage;
+        d.message;
+    if (d.allowed) {
+      const next = new URLSearchParams(location.search).get("next") || "/";
+      location.replace(
+        /^\/(?![\/\\])/.test(next) &&
+          !next.startsWith("/maintenance")
+          ? next
+          : "/",
+      );
+    }
   })
   .catch(() => {});

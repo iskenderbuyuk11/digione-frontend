@@ -126,6 +126,9 @@ async function render() {
         module.id,
         allowed(module.id, "update"),
       );
+    } else if (module.id === 'developer-access') {
+      const {developerAccessPage}=await import('./developer-access.js?v=developer-1');
+      await developerAccessPage(main,heading(module,'','Texniki rejim və developer giriş icazələri.'),()=>version===loadVersion);
     } else if (module.id === "wheel") {
       const { wheelPage } =
         await import("./wheel-management.js?v=rewards21-20261209");

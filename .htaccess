@@ -6,6 +6,12 @@ RewriteEngine On
 # Reject hidden source/configuration files at every depth, including old Git copies.
 RewriteRule (^|/)\.(?!well-known(?:/|$)) - [R=404,END]
 RewriteRule \.(?:zip|dump|sql|pem|key|log|map)$ - [R=404,END,NC]
+# Prevent direct access to HTML snapshots/templates before applying the public gate.
+RewriteCond %{THE_REQUEST} \s/+((?:admin/)?pages|prerender|backend|\.git)(?:[/\s?]) [NC]
+RewriteRule ^ - [R=404,END]
+# Install the private edge config once; subsequent IP/mode changes come from the admin API.
+RewriteCond %{DOCUMENT_ROOT}/../.digione-edge.php -f
+RewriteRule ^(?:$|index(?:\.html)?/?$|rewards(?:/wheel)?/?$|product/[a-zA-Z0-9%-]+/?$|category/[a-zA-Z0-9%-]+/?$|legal(?:/[a-z0-9-]+)?/?$|(?:profile|profil|balance|bonuses|checkout|support|cart|favorites|forgot-password|reset-password|login|register|endirimler|populyar|kateqoriya|xeberler|melumat|hesab|daxil-ol|qeydiyyat|sebet)(?:\.html)?/?$) maintenance-gateway.php [END]
 RewriteCond %{DOCUMENT_ROOT}/prerender/index.html -f
 RewriteRule ^$ prerender/index.html [END]
 RewriteCond %{DOCUMENT_ROOT}/prerender/$1.html -f

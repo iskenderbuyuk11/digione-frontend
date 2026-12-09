@@ -21,4 +21,29 @@
         ? apiOrigin + value
         : value,
   });
+  if (
+    !/^\/(?:admin|support-admin|streamer|widget|maintenance)(?:\/|$)/.test(
+      location.pathname,
+    )
+  ) {
+    const checkMaintenance = () =>
+      fetch(apiOrigin + "/api/maintenance/status", {
+        cache: "no-store",
+        credentials: "omit",
+        signal: AbortSignal.timeout(5000),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((p) => {
+          if (p?.enabled && !p.allowed)
+            location.replace(
+              "/maintenance?next=" +
+                encodeURIComponent(location.pathname + location.search),
+            );
+        })
+        .catch(() => {});
+    checkMaintenance();
+    setInterval(() => {
+      if (!document.hidden) checkMaintenance();
+    }, 15000);
+  }
 })();
