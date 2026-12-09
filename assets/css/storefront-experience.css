@@ -14,6 +14,28 @@
   backdrop-filter: blur(22px) saturate(120%);
   -webkit-backdrop-filter: blur(22px) saturate(120%);
   pointer-events: auto;
+  min-height: 88px;
+  padding-block: 16px;
+}
+/* The old edge belongs to the full sticky footprint, so it floats below a hidden subnav. */
+.dg-header[data-digione-header] > .dg-header__edge {
+  display: none;
+}
+.dg-header[data-digione-header] .dg-subnav__inner {
+  height: 52px;
+}
+@media (max-width: 1150px) {
+  .dg-header[data-digione-header] > .dg-header__inner {
+    min-height: 84px;
+    padding-block: 14px;
+  }
+}
+@media (max-width: 768px) {
+  :root .dg-header[data-digione-header] > .dg-header__inner {
+    min-height: calc(64px + env(safe-area-inset-top, 0px));
+    padding-top: calc(9px + env(safe-area-inset-top, 0px));
+    padding-bottom: 9px;
+  }
 }
 .dg-header[data-digione-header] .dg-demo-notice {
   z-index: 3;
