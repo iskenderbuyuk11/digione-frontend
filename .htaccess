@@ -16,7 +16,11 @@ RewriteCond %{QUERY_STRING} (^|&)(category|sub)= [NC]
 RewriteRule ^kateqoriya(?:\.html)?/?$ maintenance-gateway.php [END]
 # Install the private edge config once; subsequent IP/mode changes come from the admin API.
 RewriteCond %{DOCUMENT_ROOT}/../.digione-edge.php -f
-RewriteRule ^(?:$|index(?:\.html)?/?$|rewards(?:/wheel)?/?$|product/[a-zA-Z0-9%-]+/?$|category/[a-zA-Z0-9%-]+/?$|legal(?:/[a-z0-9-]+)?/?$|(?:profile|profil|balance|bonuses|checkout|support|cart|favorites|forgot-password|reset-password|login|register|endirimler|populyar|kateqoriya|xeberler|melumat|hesab|daxil-ol|qeydiyyat|sebet)(?:\.html)?/?$) maintenance-gateway.php [END]
+RewriteRule ^(?:$|index(?:\.html)?/?$|rewards(?:/wheel)?/?$|product/[a-zA-Z0-9%-]+/?$|category/[a-zA-Z0-9%-]+/?$|legal(?:/[a-z0-9-]+)?/?$|melumat/topic=(?:terms|privacy)/?$|(?:profile|profil|balance|bonuses|checkout|support|cart|favorites|forgot-password|reset-password|login|register|endirimler|populyar|kateqoriya|xeberler|melumat|hesab|daxil-ol|qeydiyyat|sebet)(?:\.html)?/?$) maintenance-gateway.php [END]
+RewriteCond %{QUERY_STRING} (?:^|&)topic=(terms|privacy)(?:&|$)
+RewriteRule ^melumat(?:\.html)?/?$ /melumat/topic=%1 [R=301,END,QSD]
+RewriteRule ^melumat/topic=(terms|privacy)/$ /melumat/topic=$1 [R=301,END,NE]
+RewriteRule ^melumat/topic=(terms|privacy)$ pages/legal-$1.html [END]
 RewriteCond %{DOCUMENT_ROOT}/prerender/index.html -f
 RewriteRule ^$ prerender/index.html [END]
 RewriteCond %{DOCUMENT_ROOT}/prerender/$1.html -f

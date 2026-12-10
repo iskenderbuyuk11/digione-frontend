@@ -55,7 +55,7 @@ window.DigioneCommunityData = {
       { id: "services", title: "Müştəri xidmətləri", links: [
         { label: "Sifarişlərim", href: "melumat.html?topic=orders" }, { label: "Bonuslarım", href: "melumat.html?topic=bonus" },
         { label: "Bəyəndiklərim", action: "favorites" }, { label: "Tez-tez verilən suallar", href: "./#faq" },
-        { label: "İstifadə şərtləri", href: "melumat.html?topic=terms" }, { label: "Məxfilik siyasəti", href: "melumat.html?topic=privacy" },
+        { label: "İstifadə şərtləri", href: "/melumat/topic=terms" }, { label: "Məxfilik siyasəti", href: "/melumat/topic=privacy" },
         { label: "Geri qaytarma qaydaları", href: "melumat.html?topic=returns" }
       ] }
     ],
@@ -68,8 +68,6 @@ window.DigioneCommunityData = {
     contact: { icon: "headset", title: "Bizimlə əlaqə", subtitle: "Əlaqə kanalları hazırlanır.", paragraphs: ["Rəsmi əlaqə məlumatları hələ əlavə edilməyib. Aşağıdakı dəyərlər yalnız dizayn nümunəsidir və işlək əlaqə kanalları deyil.", "E-poçt: info@digione.example · Telefon: +994 XX XXX XX XX", "Nümunə iş saatları: B.e. – Şənbə, 09:00–18:00. Canlı dəstək xidməti hələ aktiv deyil."] },
     orders: { icon: "shopping-bag", title: "Sifarişlərim", subtitle: "Sifariş tarixçəsi üçün şəxsi hesab tələb olunur.", paragraphs: ["Qeydiyyat və sifariş xidməti hələ aktiv deyil. Bu səbəbdən hazırda real sifariş tarixçəsi göstərilmir.", "Ana səhifədəki lokal səbətdən istifadə edə bilərsən. Səbətə əlavə etmək real sifariş yaratmır və ödəniş aparmır."] },
     bonus: { icon: "gift", title: "Bonuslarım", subtitle: "Hər seçimə əlavə dəyər.", paragraphs: ["Bonus sistemi hazırda dizayn nümunəsidir. Göstərilən xallar real bonus balansı deyil və istifadə edilə bilməz.", "Şəxsi hesab, xal toplama və istifadə qaydaları xidmət aktivləşəndə əlavə ediləcək."] },
-    terms: { icon: "info", title: "İstifadə şərtləri", subtitle: "Yekun sənəd hələ dərc edilməyib.", paragraphs: ["Bu səhifə gələcək istifadə şərtləri üçün ayrılıb. Hazırda satış və ödəniş xidməti aktiv deyil.", "Xidmət istifadəyə verilməzdən əvvəl yekun qaydalar və operatorun rəsmi məlumatları burada dərc ediləcək."] },
-    privacy: { icon: "shield-check", title: "Məxfilik siyasəti", subtitle: "Yekun məxfilik sənədi hazırlanır.", paragraphs: ["Bu prototip səbət və bəyənilən məhsulları digione-shop-v1, görünüş seçimini isə digione-theme açarı ilə brauzerin localStorage yaddaşında saxlayır.", "Rəy və abunəlik formaları backend qoşulmadan məlumat göndərmir və e-poçtunu yadda saxlamır. Brauzerin sayt məlumatlarını təmizləməklə lokal seçimləri silə bilərsən.", "Xidmətlər aktivləşməzdən əvvəl yekun məxfilik siyasəti və məlumatların emalı şərtləri dərc ediləcək."] },
     returns: { icon: "arrow-left", title: "Geri qaytarma qaydaları", subtitle: "Yekun qaydalar hələ dərc edilməyib.", paragraphs: ["Bu prototipdə real alış və ödəniş aparılmır. Məhsullar üçün yekun geri qaytarma və ləğv şərtləri hələ müəyyənləşdirilməyib.", "Real satış istifadəyə verilməzdən əvvəl tətbiq olunan qaydalar burada və məhsul səhifələrində təqdim ediləcək."] }
   }
 };

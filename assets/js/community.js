@@ -259,6 +259,10 @@
       const href = link.getAttribute('href');
       if (href && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(href))
         link.href = new URL(href, location.origin + '/').href;
+      if (link.origin !== location.origin || !/^\/melumat(?:\.html)?\/?$/.test(link.pathname)) return;
+      const topic = new URLSearchParams(link.search).get('topic');
+      if (topic === 'terms' || topic === 'privacy')
+        link.href = '/melumat/topic=' + topic;
     });
     if (contact.isSample) {
       const details = footer.querySelector(".dc-footer-contact");

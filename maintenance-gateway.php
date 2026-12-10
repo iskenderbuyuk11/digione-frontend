@@ -91,7 +91,13 @@ if ($blocked) {
         $snapshot=__DIR__.'/prerender/'.ltrim($path,'/').'.html';
         if (is_file($snapshot)) $file=$snapshot;
     } else {
+    $legalTopics = ['terms'=>'pages/legal-terms.html', 'privacy'=>'pages/legal-privacy.html'];
+    $topic = $_GET['topic'] ?? '';
+    if (in_array($path, ['/melumat', '/melumat.html'], true) && is_string($topic) && isset($legalTopics[$topic])) {
+        header('Location: /melumat/topic='.$topic, true, 301); exit;
+    }
     $map = ['/'=>'index.html','/index'=>'index.html','/index.html'=>'index.html','/rewards'=>'pages/rewards.html','/rewards/wheel'=>'pages/rewards.html'];
+    foreach ($legalTopics as $name=>$template) $map['/melumat/topic='.$name]=$template;
     foreach (['profile','profil','balance','bonuses','checkout','support','cart','favorites','forgot-password','reset-password','login','register'] as $route) $map['/'.$route] = 'pages/customer.html';
     foreach (['endirimler','populyar','kateqoriya','xeberler','melumat'] as $route) { $map['/'.$route]='pages/'.$route.'.html'; $map['/'.$route.'.html']='pages/'.$route.'.html'; }
     $redirects=['/daxil-ol'=>'/login','/qeydiyyat'=>'/register','/sebet'=>'/cart','/sebet.html'=>'/cart','/hesab'=>'/profile','/hesab.html'=>'/profile'];
