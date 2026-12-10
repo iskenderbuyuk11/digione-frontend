@@ -1,6 +1,7 @@
 import { api, esc, date, badge } from "./api.js?v=10a78a3e7a99";
 import { toast, modal } from "./ui.js?v=316d52710bf4";
 const names = {
+  sponsor: "Digione Animated Sponsor",
   logo: "Digione Animated Logo",
   banner: "Dynamic Advertising Banner",
   products: "Product Showcase",
@@ -9,7 +10,13 @@ const names = {
   offers: "Special Offers",
   badge: "Minimal Sponsor Badge",
 };
-export async function streamerPage(main, heading, module, canEdit) {
+export async function streamerPage(
+  main,
+  heading,
+  module,
+  canEdit,
+  current = () => true,
+) {
   if (module === "streamers") {
     let page = 1,
       q = "";
@@ -76,60 +83,7 @@ export async function streamerPage(main, heading, module, canEdit) {
     await load();
     return;
   }
-  const [d, meta] = await Promise.all([
-    api("admin/streamer-widgets"),
-    api("admin/meta"),
-  ]);
-  main.innerHTML =
-    heading +
-    `<p class="a-note">Dəyişikliklər bütün yayımçıların aktiv widgetlərinə avtomatik ötürülür. Şəxsi fərdiləşdirmələr standart parametrlərdən üstündür.</p>` +
-    d.types
-      .map(
-        (t) =>
-          `<form class="a-panel a-panel-body" data-type="${t.id}" style="margin-bottom:20px"><h2>${esc(names[t.id])}</h2><div class="a-form-grid"><label class="a-field">Aktiv<input name="enabled" type="checkbox" ${t.enabled ? "checked" : ""}></label><label class="a-field">Reklam mətnləri (hər sətirdə bir mətn)<textarea name="texts" rows="7">${esc((t.content.texts || []).join("\n"))}</textarea></label><label class="a-field">Reklam məhsulları<select name="productIds" multiple size="6">${meta.products.map((p) => `<option value="${esc(p.id)}" ${(t.content.productIds || []).includes(p.id) ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select><small>Seçim boş olduqda bütün uyğun məhsullar göstərilir.</small></label><label class="a-field">Kampaniya banneri (HTTPS və ya /uploads/)<input name="campaignImage" type="text" value="${esc(t.content.campaignImage || "")}"></label><label class="a-field">Kampaniya başlığı<input name="campaignTitle" maxlength="150" value="${esc(t.content.campaignTitle || "")}"></label><label class="a-field">Standart animasiya<select name="animation">${["slide", "fade", "mask", "none"].map((v, i) => `<option value="${v}" ${v === (t.content.defaults?.animation || "slide") ? "selected" : ""}>${["Sürüşmə", "Solma", "Maska", "Animasiyasız"][i]}</option>`).join("")}</select></label><label class="a-field">Standart sürət<input name="speed" type="number" min=".5" max="3" step=".1" value="${t.content.defaults?.speed || 1}"></label><label class="a-field">Göstərilmə müddəti (saniyə)<input name="duration" type="number" min="3" max="120" value="${t.content.defaults?.duration || 10}"></label><label class="a-field">Təkrar intervalı (saniyə)<input name="interval" type="number" min="0" max="3600" value="${t.content.defaults?.interval ?? 20}"></label></div><button class="a-button a-button--primary" ${canEdit ? "" : "disabled"}>Dəyişiklikləri saxla</button><p role="status" data-result></p></form>`,
-      )
-      .join("");
-  main.querySelectorAll("[data-type]").forEach((form) => {
-    if (!canEdit)
-      form
-        .querySelectorAll("input,select,textarea")
-        .forEach((el) => (el.disabled = true));
-    form.onsubmit = async (e) => {
-      e.preventDefault();
-      const b = form.querySelector("button");
-      b.disabled = true;
-      try {
-        const f = new FormData(form),
-          original = d.types.find((t) => t.id === form.dataset.type);
-        await api("admin/streamer-widgets/" + form.dataset.type, {
-          method: "PUT",
-          body: {
-            enabled: f.has("enabled"),
-            content: {
-              texts: String(f.get("texts"))
-                .split("\n")
-                .map((s) => s.trim())
-                .filter(Boolean),
-              productIds: f.getAll("productIds"),
-              campaignImage: f.get("campaignImage"),
-              campaignTitle: f.get("campaignTitle"),
-              defaults: {
-                ...original.content.defaults,
-                animation: f.get("animation"),
-                speed: Number(f.get("speed")),
-                duration: Number(f.get("duration")),
-                interval: Number(f.get("interval")),
-              },
-            },
-          },
-        });
-        form.querySelector("[data-result]").textContent =
-          "Saxlanıldı. Aktiv widgetlər avtomatik yenilənir.";
-      } catch (e) {
-        toast(e.message, true);
-      } finally {
-        b.disabled = false;
-      }
-    };
-  });
+  const { widgetManagement } =
+    await import("./widget-management.js?v=ef35836cf3de");
+  await widgetManagement(main, heading, canEdit, current);
 }

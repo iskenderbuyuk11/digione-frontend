@@ -1,5 +1,21 @@
 import { api, esc, icon } from "./api.js?v=10a78a3e7a99";
 
+const pageGuards = new Set();
+export function registerPageGuard(guard) {
+  pageGuards.add(guard);
+  return () => pageGuards.delete(guard);
+}
+export async function checkPageGuards() {
+  for (const guard of pageGuards) if (!(await guard.leave())) return false;
+  return true;
+}
+window.addEventListener("beforeunload", (event) => {
+  if ([...pageGuards].some((guard) => guard.dirty())) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+});
+
 export const settingSections = [
   [
     "general",

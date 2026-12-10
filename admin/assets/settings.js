@@ -6,9 +6,13 @@ import {
   toast,
   modal,
 } from "./ui.js?v=316d52710bf4";
-import { settingSections } from "./workspace.js?v=1d9d86e8123c";
+import {
+  settingSections,
+  checkPageGuards,
+} from "./workspace.js?v=1cc2c976c861";
 let dirty = false;
 export async function canLeave() {
+  if (!(await checkPageGuards())) return false;
   if (document.querySelector("[data-pending=true]")) {
     toast("Faylın yüklənməsi tamamlanana qədər gözləyin.", true);
     return false;

@@ -23,8 +23,8 @@ import {
   navigation,
   commandPalette,
   enhanceRowActions,
-} from "./workspace.js?v=1d9d86e8123c";
-import { settingsPage, canLeave } from "./settings.js?v=0dc32ccd64a5";
+} from "./workspace.js?v=1cc2c976c861";
+import { settingsPage, canLeave } from "./settings.js?v=630f47257fae";
 const visibleMeta = (meta) => ({
   ...meta,
   modules: meta.modules.filter((m) => m.id !== "inventory"),
@@ -146,12 +146,19 @@ async function render() {
       await legalPage(main, heading(module), module.id);
     } else if (["streamers", "streamer-widgets"].includes(module.id)) {
       const { streamerPage } =
-        await import("./streamer-management.js?v=dacbe9b17918");
+        await import("./streamer-management.js?v=852adb658470");
       await streamerPage(
         main,
-        heading(module),
+        heading(
+          module,
+          "",
+          module.id === "streamer-widgets"
+            ? "Yayım formatlarını seçin, məzmunu hazırlayın və nəticəni canlı izləyin."
+            : "Yayımçı hesablarını və tərəfdaşlıqları idarə edin.",
+        ),
         module.id,
         allowed(module.id, "update"),
+        () => version === loadVersion,
       );
     } else if (module.id === "developer-access") {
       const { developerAccessPage } =
