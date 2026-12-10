@@ -16,6 +16,7 @@
   let csrf = "",
     cookieState = null,
     company = null,
+    publishedDocuments = new Set(),
     choice = {
       necessary: true,
       functional: false,
@@ -625,10 +626,11 @@
         ["cookie-policy", "Cookie siyasəti"],
         ["campaign-rules", "Kampaniya qaydaları"],
       ]
+        .filter(([slug]) => publishedDocuments.has(slug))
         .map(([s, t]) => `<a href="/legal/${s}">${t}</a>`)
         .join(
           "",
-        )}<a href="/legal">Bütün hüquqi sənədlər</a><button type="button" data-cookie-preferences>Cookie seçimləri</button></nav>${company ? `<p>${esc(company.legalName)} · VÖEN ${esc(company.taxId)}<br>${esc(company.address)}<br>${esc(company.email)} · ${esc(company.phone)}</p>` : ""}`;
+        )}<a href="/legal">Bütün hüquqi sənədlər</a><button type="button" data-cookie-preferences>Cookie seçimləri</button></nav>${company ? `<section class="lg-footer-trader" aria-label="Satıcı rekvizitləri"><h4>${esc(company.status || "Satıcı")}</h4><dl><div><dt>Ad və soyad</dt><dd>${esc(company.legalName)}</dd></div><div><dt>VÖEN</dt><dd>${esc(company.taxId)}</dd></div><div><dt>Ünvan</dt><dd>${esc(company.address)}</dd></div></dl><a href="/legal#sahibkar">Tam rekvizitlər</a></section>` : ""}`;
       const grid = footer.querySelector(".dc-footer-grid");
       if (grid) {
         col.classList.add("lg-footer--column");
@@ -720,6 +722,7 @@
       if (!cookieState.choices) cookieBanner();
       const c = await request("company");
       company = c.company;
+      publishedDocuments = new Set(c.documentSlugs || []);
       enhance();
       let scheduled = false;
       new MutationObserver(() => {

@@ -43,25 +43,45 @@ async function documents(
   initialVersion = null,
 ) {
   const d = await api("admin/legal/documents");
+  const items = d.items.filter((i) => module !== "legal-contracts" || i.is_contract);
+  const hasDraft = (i) => i.versions.some((v) => v.status !== "published");
+  const hasPublished = (i) => i.versions.some((v) => v.status === "published");
   let selected = null;
-  root.innerHTML = `<div class="lg-admin-notice"><b>Hüquqi sənədləriniz bir yerdə.</b> Sənədləri redaktə edin, versiyaları izləyin və birbaşa yayımlayın. Yayımlanmış mətnə düzəliş üçün yeni versiya yaradın.</div><div class="lg-toolbar"><input type="search" placeholder="Sənəd axtar…" aria-label="Sənəd axtar">${d.permissions.create ? button("Yeni sənəd", "data-new-document") : ""}</div><div class="lg-admin-grid"><aside class="lg-admin-list"></aside><section class="lg-editor"><p>Sənəd və ya versiya seçin.</p></section></div>`;
+  let pending = 0;
+  root.innerHTML = `<div class="lg-admin-stats" aria-label="Sənədlərin icmalı">
+    <div><span>Sənədlər</span><strong>${items.length}</strong></div>
+    <div><span>Qaralaması olan</span><strong>${items.filter(hasDraft).length}</strong></div>
+    <div><span>Yayımlanmış versiyası olan</span><strong>${items.filter(hasPublished).length}</strong></div>
+    </div><details class="lg-admin-sources lg-publication-checks"><summary>Dərcdən əvvəl hüquqi baxış</summary><ul>
+      <li>Rəsmi ad, ata adı, vergi uçotu ünvanı və tələb olunan fəaliyyət icazələri</li>
+      <li>Fiskal sənədin təqdim edilməsi, imtina müddəti və erkən rəqəmsal icrada ayrıca razılıq</li>
+      <li>Fərdi məlumat reyestri, saxlanma müddətləri, xaricə ötürmə və razılığın idarə edilməsi</li>
+      <li>Canlı balansın hüquqi təsnifatı və şans çarxının buraxılış proseduru</li>
+    </ul></details><div class="lg-toolbar lg-admin-filterbar">
+      <input type="search" placeholder="Sənəd adı və ya mövzu" aria-label="Sənəd axtar">
+      <select data-doc-category aria-label="Kateqoriya"><option value="">Bütün kateqoriyalar</option>${d.categories.filter((c) => items.some((i) => i.category === c)).map((c) => `<option>${esc(c)}</option>`).join("")}</select>
+      <select data-doc-status aria-label="Yayım vəziyyəti"><option value="">Bütün vəziyyətlər</option><option value="draft">Qaralaması olan</option><option value="published">Yayımlanmış versiyası olan</option></select>
+      ${d.permissions.create ? button("Yeni sənəd", "data-new-document") : ""}
+    </div><div class="lg-admin-grid"><aside class="lg-admin-list" aria-label="Sənədlər"></aside><section class="lg-editor lg-editor-empty"><h3>Sənəd seçin</h3><p>Mətni, versiyaları və istinadları nəzərdən keçirmək üçün siyahıdan sənəd açın.</p></section></div>`;
   const list = root.querySelector(".lg-admin-list"),
-    editor = root.querySelector(".lg-editor");
-  function listing(search = "") {
-    list.innerHTML = d.items
-      .filter(
-        (i) =>
-          (module !== "legal-contracts" || i.is_contract) &&
-          `${i.title} ${i.category}`.toLocaleLowerCase("az").includes(search),
-      )
-      .map(
-        (i) =>
-          `<button type="button" data-document="${i.id}" aria-current="${selected === i.id}"><b>${esc(i.title)}</b><small>${esc(i.category)} · ${i.versions.length} versiya</small><small>${i.versions[0] ? statuses[i.versions[0].status] + " · v" + esc(i.versions[0].version) : "Versiya yoxdur"}</small></button>`,
-      )
-      .join("");
+    editor = root.querySelector(".lg-editor"),
+    search = root.querySelector("input[type=search]"),
+    category = root.querySelector("[data-doc-category]"),
+    status = root.querySelector("[data-doc-status]");
+  function listing() {
+    const term = search.value.trim().toLocaleLowerCase("az");
+    list.innerHTML = items.filter((i) => {
+      const title = i.versions[0]?.title || i.title;
+      return (!category.value || i.category === category.value) &&
+        (status.value !== "draft" || hasDraft(i)) &&
+        (status.value !== "published" || hasPublished(i)) &&
+        `${title} ${i.title} ${i.category} ${i.slug}`.toLocaleLowerCase("az").includes(term);
+    }).map((i) => {
+      const latest = i.versions[0];
+      return `<button type="button" data-document="${i.id}" aria-current="${selected === i.id}"><b>${esc(latest?.title || i.title)}</b><small>${esc(i.category)} · ${i.versions.length} versiya</small><small class="lg-admin-version" data-status="${latest?.status || ""}">${latest ? `${statuses[latest.status]} · v${esc(latest.version)}` : "Versiya yoxdur"}</small></button>`;
+    }).join("") || '<p class="lg-admin-list-empty" role="status">Uyğun sənəd tapılmadı.</p>';
   }
-  root.querySelector("input[type=search]").oninput = (e) =>
-    listing(e.target.value.trim().toLocaleLowerCase("az"));
+  search.oninput = category.onchange = status.onchange = listing;
   listing();
   list.onclick = (e) => {
     const id = e.target.closest("[data-document]")?.dataset.document;
@@ -89,8 +109,9 @@ async function documents(
     };
   });
   async function openDocument(id, versionId) {
+    const request = ++pending;
     selected = id;
-    listing(root.querySelector("input[type=search]").value);
+    listing();
     const doc = d.items.find((i) => i.id === id);
     let v = versionId
       ? (await api("admin/legal/versions/" + versionId)).version
@@ -107,7 +128,9 @@ async function documents(
         status: "draft",
         requires_reaccept: true,
       };
+    if (request !== pending) return;
     const published = v.status === "published";
+    editor.classList.remove("lg-editor-empty");
     editor.innerHTML = `<div class="lg-toolbar"><div><b>${esc(doc.title)}</b><p class="lg-meta">${statuses[v.status]} · /legal/${esc(doc.slug)}</p></div><select data-version-select aria-label="Sənəd versiyası">${doc.versions.map((i) => `<option value="${i.id}" ${i.id === v.id ? "selected" : ""}>v${esc(i.version)} — ${statuses[i.status]}</option>`).join("")}</select></div><form data-version-form><div class="lg-two-cols">${field("Başlıq", "title", v.title)}${field("Versiya", "version", v.version)}<label>Kateqoriya<select name="category">${d.categories.map((c) => `<option ${c === doc.category ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>${field("Qüvvəyə minmə (yerli vaxt)", "effective_at", dt(v.effective_at), "datetime-local")}</div><label>Qısa açıqlama<textarea name="summary" rows="2">${esc(v.summary)}</textarea></label><div><span>Hüquqi mətn</span><div class="lg-editor-toolbar">${[
       ["bold", "Qalın"],
       ["italic", "Kursiv"],
@@ -122,6 +145,10 @@ async function documents(
       .join(
         "",
       )}</div><div contenteditable="${!published}" role="textbox" aria-multiline="true" aria-label="Hüquqi mətn redaktoru" data-rich-editor>${window.DigioneLegal.sanitize(v.body_html)}</div></div><label>Dəyişiklik xülasəsi<textarea name="change_summary" rows="3">${esc(v.change_summary || "")}</textarea></label><label class="lg-check"><input name="requires_reaccept" type="checkbox" ${v.requires_reaccept ? "checked" : ""}><span>Yeni versiyanın təkrar təsdiqi tələb olunur</span></label><div class="lg-actions">${!published && d.permissions.update ? '<button class="lg-button" type="submit">Qaralama saxla</button>' : ""}${d.permissions.create ? button("Yeni versiya yarat", "data-new-version") : ""}${button("Önizləmə", "data-preview")}${v.id ? `<a class="lg-button lg-secondary" href="${rootApi("versions/" + v.id + "/pdf")}">PDF generasiya et</a>` : ""}</div></form>${v.id && !published ? `<hr><label>PDF əlavə et <input data-pdf type="file" accept="application/pdf"></label><p class="lg-meta">Kanonik mətn üzrə PDF ayrıca generasiya olunur.</p><div class="lg-actions">${d.permissions.publish ? button("Yayımla / planlaşdır", "data-publish") : ""}</div>` : ""}<p class="lg-meta">SHA-256: ${esc(v.content_hash || "Saxlanıldıqdan sonra hesablanır")}</p>`;
+    const sources = (v.sources || []).filter((source) => /^https:\/\//i.test(source.url));
+    if (sources.length) {
+      editor.insertAdjacentHTML("beforeend", `<details class="lg-admin-sources"><summary>Rəsmi istinadlar (${sources.length})</summary><ul>${sources.map((source) => `<li><a href="${esc(source.url)}" target="_blank" rel="noopener">${esc(source.title)}</a></li>`).join("")}</ul></details>`);
+    }
     const form = editor.querySelector("form"),
       rich = editor.querySelector("[data-rich-editor]");
     if (published)
@@ -319,39 +346,107 @@ async function documents(
   if (initialDocument) await openDocument(initialDocument, initialVersion);
 }
 async function company(root) {
-  const d = await api("admin/legal/company"),
-    s = d.settings;
-  const names = {
-    legalName: "Hüquqi ad",
-    status: "Hüquqi status",
-    taxId: "VÖEN",
-    address: "Hüquqi ünvan",
-    email: "Əlaqə e-poçtu",
-    phone: "Telefon",
-    rightsEmail: "Məlumat hüquqları üçün e-poçt",
-    legalNoticeBasis: "Bildiriş müddətinin hüquqi əsası",
-    retentionSchedule:
-      "Saxlama cədvəli: məlumat növü, müddət / meyar, hüquqi əsas, silinmə üsulu",
-    processingRegistry:
-      "Emal reyestri: xidmət / ölkə, məlumat, məqsəd, hüquqi əsas, ötürmə təminatı və AI təlim parametri",
-  };
-  root.innerHTML = `<div class="lg-admin-notice">Şirkətinizin faktiki rekvizitlərini və əlaqə məlumatlarını buradan idarə edin. Saxlanılan məlumatlar yeni yayımlanan versiyalara əlavə olunur. Sənədlər ayrıca təsdiq mərhələsi olmadan yayımlanır.</div><section class="lg-editor"><form data-company><div class="lg-two-cols">${Object.entries(
-    names,
-  )
-    .filter(([k]) => !["retentionSchedule", "processingRegistry"].includes(k))
-    .map(([k, t]) => field(t, k, s.data[k] || ""))
-    .join(
-      "",
-    )}${field("Erkən rəqəmsal icra razılığının hüquqi əsası", "earlyPerformanceLegalBasis", s.data.earlyPerformanceLegalBasis || "")}${field("Ayrıca göstəriləcək rəqəmsal icra razılığının mətni", "earlyPerformanceText", s.data.earlyPerformanceText || "")}${field("Əhəmiyyətli dəyişiklik üçün bildiriş müddəti (gün)", "noticeDays", s.data.noticeDays ?? 0, "number")}</div>${["retentionSchedule", "processingRegistry"].map((k) => `<label>${names[k]}<textarea rows="6" name="${k}">${esc(s.data[k] || "")}</textarea></label>`).join("")}<label class="lg-check"><input type="checkbox" name="earlyPerformanceRequired" ${s.data.earlyPerformanceRequired ? "checked" : ""}><span>Hüquqi rəyə əsasən ayrıca erkən rəqəmsal icra razılığı tələb olunur. Bu seçim ümumi hüquqdan imtina yaratmamalıdır.</span></label><label class="lg-check"><input type="checkbox" name="confirmed" ${s.data.confirmed ? "checked" : ""}><span>Rekvizitlər və hüquqi reyestr yoxlanılıb.</span></label><button class="lg-button">Rekvizitləri saxla</button></form><hr><h3>Məcburi müqavilə təsdiqləməsi</h3><p>Hazırda: <b>${s.enforcement_enabled ? "Aktiv" : "Hazırlıq rejimi — qaralamalar tələb edilmir"}</b></p>${button(s.enforcement_enabled ? "Təsdiqləmə tələbini dayandır" : "Təsdiqləmə tələbini aktivləşdir", "data-enforce")}<hr><h3>Şans çarxının hüquqi təsdiqi</h3><p>Konfiqurasiya dəyişdikdə əvvəlki təsdiq etibarsız olur. Ani çarx ilə stimullaşdırıcı lotereyanın tiraj tələbi ayrıca yoxlanılmalıdır.</p><details><summary>Real kampaniya parametrləri</summary><pre style="white-space:pre-wrap">${esc(JSON.stringify(d.campaign, null, 2))}</pre></details><form data-wheel>${field("Yoxlayan hüquqşünas", "reviewer", s.wheel_review.reviewer || "")}<label>Hüquqi rəy, təsnifat və zəruri bildiriş / prosedur sübutu<textarea name="reference" minlength="20" required>${esc(s.wheel_review.reference || "")}</textarea></label><label>Təsdiqlənmiş mexanizm<textarea name="mechanism" minlength="20" required>${esc(s.wheel_review.mechanism || "")}</textarea></label><div class="lg-two-cols">${field("Başlanğıc", "startsAt", dt(s.wheel_review.startsAt), "datetime-local")}${field("Bitmə", "endsAt", dt(s.wheel_review.endsAt), "datetime-local")}${field("Mükafatın etibarlılığı və təqdim müddəti", "validity", s.wheel_review.validity || "")}</div><label class="lg-check"><input type="checkbox" name="approved" ${s.wheel_review.approved ? "checked" : ""}><span>Faktiki mexanizmin hüquqi statusu və prosedurları təsdiqlənib.</span></label><button class="lg-button">Kampaniya təsdiqini saxla</button></form></section>`;
-  root.querySelector("[data-company]").onsubmit = async (e) => {
+  const { settings: s, campaign } = await api("admin/legal/company");
+  const { data, wheel_review: review } = s;
+  const visible = (data.publicDetailsConfirmed ?? data.confirmed) === true;
+  const panels = [
+    ["identity", "Sahibkar rekvizitləri"],
+    ["privacy", "Məxfilik və reyestr"],
+    ["acceptance", "Müqavilə qəbulu"],
+    ["wheel", "Şans çarxı"],
+  ];
+  const check = (name, checked, label) =>
+    '<label class="lg-check"><input type="checkbox" name="' + name + '" ' + (checked ? "checked" : "") + '><span>' + label + '</span></label>';
+  const textarea = (label, name, rows = 4) =>
+    '<label>' + label + '<textarea name="' + name + '" rows="' + rows + '">' + esc(data[name]) + '</textarea></label>';
+  const fields = [
+    ["Ad və soyad", "legalName"],
+    ["Ata adı", "patronymic"],
+    ["VÖEN", "taxId"],
+    ["Fəaliyyət ünvanı", "address"],
+    ["İş e-poçtu", "email"],
+    ["Telefon", "phone", "tel"],
+    ["Faks (varsa)", "fax", "tel"],
+    ["Dövlət qeydiyyatı məlumatı (varsa)", "registrationInfo"],
+    ["Lisenziya və icazə məlumatı (tələb olunursa)", "licenseInfo"],
+  ];
+  root.innerHTML = `
+    <div class="lg-admin-stats lg-trader-stats">
+      <div><span>Hüquqi status</span><strong>Fərdi sahibkar</strong></div>
+      <div><span>İctimai rekvizitlər</span><strong>${visible ? "Göstərilir" : "Gizlidir"}</strong></div>
+      <div><span>Məcburi müqavilə qəbulu</span><strong>${s.enforcement_enabled ? "Aktiv" : "Hazırlıq rejimi"}</strong></div>
+    </div>
+    <div class="lg-admin-sections" role="group" aria-label="Hüquqi tənzimləmə bölmələri">
+      ${panels.map(([id, title], index) => `<button type="button" data-legal-section="${id}" aria-controls="lg-legal-${id}" aria-pressed="${index === 0}">${title}</button>`).join("")}
+    </div>
+    <section class="lg-editor lg-trader-editor">
+      <form data-company>
+        <div class="lg-legal-panel" id="lg-legal-identity" data-legal-panel="identity">
+          <header><h3>Açıq satıcı məlumatları</h3><p>Saytın footerində və hüquqi məlumatlar səhifəsində göstərilən rekvizitlər.</p></header>
+          <input type="hidden" name="status" value="Fərdi sahibkar">
+          <div class="lg-two-cols">
+            ${fields.map(([label, name, type]) => field(label, name, data[name] || "", type)).join("")}
+          </div>
+          ${!data.patronymic ? '<p class="lg-admin-notice">Sənədləri dərc etməzdən əvvəl rəsmi ata adını əlavə edin və fəaliyyət ünvanını vergi uçotu məlumatları ilə tutuşdurun.</p>' : ""}
+          ${check("publicDetailsConfirmed", visible, "Bu rekvizitləri footerdə və rekvizitlər bölməsində göstər")}
+        </div>
+        <div class="lg-legal-panel" id="lg-legal-privacy" data-legal-panel="privacy" hidden>
+          <header><h3>Məlumatların emalı və saxlanması</h3><p>Xidmət təminatçılarını, məlumatların saxlanma müddətlərini və razılığın idarə edilməsi qaydasını qeyd edin.</p></header>
+          ${field("Məlumat hüquqları üzrə e-poçt", "rightsEmail", data.rightsEmail || "")}
+          ${textarea("Emal reyestri (xidmət, ölkə, məlumat, məqsəd, hüquqi əsas, ötürmə təminatı)", "processingRegistry", 6)}
+          ${textarea("Saxlama cədvəli (məlumat növü, müddət, hüquqi əsas və silinmə üsulu)", "retentionSchedule", 6)}
+          <p class="lg-meta">Fərdi məlumatların xaricə ötürülməsi, qeydiyyat tələbi və razılığın Elektron Hökumət İnformasiya Sistemi üzərindən idarə edilməsinin tətbiq dairəsini hüquqi baxışda dəqiqləşdirin.</p>
+        </div>
+        <div class="lg-legal-panel" id="lg-legal-acceptance" data-legal-panel="acceptance" hidden>
+          <header><h3>Qəbul və bildiriş şərtləri</h3><p>Müqavilə tələblərini aktivləşdirmək üçün rekvizitlər, emal reyestri və qüvvədə olan sənədlər tamamlanmalıdır.</p></header>
+          <div class="lg-two-cols">
+            ${field("Bildiriş müddəti (gün)", "noticeDays", data.noticeDays ?? 0, "number")}
+            ${field("Bildiriş müddətinin hüquqi əsası", "legalNoticeBasis", data.legalNoticeBasis || "")}
+          </div>
+          ${textarea("Erkən rəqəmsal icra razılığının hüquqi əsası", "earlyPerformanceLegalBasis")}
+          ${textarea("Ayrıca göstərilən erkən rəqəmsal icra razılığının mətni", "earlyPerformanceText")}
+          ${check("earlyPerformanceRequired", data.earlyPerformanceRequired, "Hüquqi baxışa əsasən erkən rəqəmsal icra üçün ayrıca razılıq tələb et")}
+          ${check("confirmed", data.confirmed, "Rekvizitlər və emal reyestri yoxlanılıb")}
+          <div class="lg-legal-action">${button(s.enforcement_enabled ? "Qəbul tələbini dayandır" : "Qəbul tələbini aktivləşdir", "data-enforce")}</div>
+        </div>
+        <div class="lg-legal-save"><button class="lg-button">Dəyişiklikləri saxla</button></div>
+      </form>
+      <form class="lg-legal-panel" id="lg-legal-wheel" data-legal-panel="wheel" data-wheel hidden>
+        <header><h3>Şans çarxının hüquqi təsdiqi</h3><p>İştirak və mükafat mexanizmi üzrə təsnifat, tətbiq olunan tiraj və bildiriş prosedurlarını yoxlayın. Konfiqurasiya dəyişdikdə əvvəlki təsdiq qüvvədən düşür.</p></header>
+        <details class="lg-admin-sources"><summary>Faktiki kampaniya parametrləri</summary><pre>${esc(JSON.stringify(campaign, null, 2))}</pre></details>
+        ${field("Yoxlayan hüquqşünas", "reviewer", review.reviewer || "")}
+        <label>Hüquqi rəy, təsnifat və prosedur sübutu<textarea name="reference" minlength="20" required>${esc(review.reference || "")}</textarea></label>
+        <label>Təsdiqlənmiş mexanizm<textarea name="mechanism" minlength="20" required>${esc(review.mechanism || "")}</textarea></label>
+        <div class="lg-two-cols">
+          ${field("Başlanğıc", "startsAt", dt(review.startsAt), "datetime-local")}
+          ${field("Bitmə", "endsAt", dt(review.endsAt), "datetime-local")}
+          ${field("Mükafatın etibarlılığı və təqdim müddəti", "validity", review.validity || "")}
+        </div>
+        ${check("approved", review.approved, "Faktiki mexanizmin hüquqi statusu və prosedurları təsdiqlənib")}
+        <div class="lg-legal-save"><button class="lg-button">Kampaniya təsdiqini saxla</button></div>
+      </form>
+    </section>`;
+  const tabs = [...root.querySelectorAll("[data-legal-section]")];
+  const profile = root.querySelector("[data-company]");
+  function selectPanel(name) {
+    tabs.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.legalSection === name)));
+    root.querySelectorAll("[data-legal-panel]").forEach((panel) => { panel.hidden = panel.dataset.legalPanel !== name; });
+    profile.hidden = name === "wheel";
+  }
+  tabs.forEach((button) => { button.onclick = () => selectPanel(button.dataset.legalSection); });
+  profile.onsubmit = async (e) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget),
-      data = Object.fromEntries(f);
-    data.confirmed = f.has("confirmed");
-    data.earlyPerformanceRequired = f.has("earlyPerformanceRequired");
-    data.noticeDays = Number(data.noticeDays);
+      next = { ...data, ...Object.fromEntries(f) };
+    next.confirmed = f.has("confirmed");
+    next.publicDetailsConfirmed = f.has("publicDetailsConfirmed");
+    next.earlyPerformanceRequired = f.has("earlyPerformanceRequired");
+    next.noticeDays = Number(next.noticeDays);
     try {
-      await api("admin/legal/company", { method: "PUT", body: { data } });
+      await api("admin/legal/company", { method: "PUT", body: { data: next } });
+      const active = tabs.find((button) => button.getAttribute("aria-pressed") === "true");
+      await company(root);
+      root.querySelector('[data-legal-section="' + active.dataset.legalSection + '"]').click();
       notify("Rekvizitlər saxlanıldı.");
     } catch (err) {
       notify(err);
@@ -363,8 +458,9 @@ async function company(root) {
         method: "POST",
         body: { enabled: !s.enforcement_enabled },
       });
-      notify("Təsdiqləmə rejimi dəyişdirildi.");
       await company(root);
+      root.querySelector('[data-legal-section="acceptance"]').click();
+      notify("Təsdiqləmə rejimi dəyişdirildi.");
     } catch (e) {
       notify(e);
     }
@@ -384,6 +480,7 @@ async function company(root) {
     }
   };
 }
+
 async function audit(root) {
   const d = await api("admin/legal/audit");
   root.innerHTML = `<div class="lg-admin-notice">Audit və qəbul qeydləri dəyişməzdir. IP və cihaz məlumatı standart olaraq toplanmır.</div><div class="lg-table-wrap"><table><thead><tr><th>Tarix</th><th>İcraçı</th><th>Əməliyyat</th><th>Obyekt / məlumat</th></tr></thead><tbody>${d.items.map((i) => `<tr><td>${date(i.created_at)}</td><td>${esc(i.actor_id)}</td><td>${esc(i.action)}</td><td>${esc(i.target)}<small>${esc(JSON.stringify(i.detail))}</small></td></tr>`).join("")}</tbody></table></div>`;

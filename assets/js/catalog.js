@@ -36,6 +36,9 @@
     products: shop.products,
     categories,
   });
+  let modalFilters,
+    discountOnly = false,
+    stockState = "all";
   let region = "",
     inStockOnly = false;
   const extra = document.createElement("div");
@@ -178,30 +181,38 @@
       return "Minimum qiymət maksimum qiymətdən böyük olmamalıdır.";
     return "";
   }
-  function applyFilters() {
-    const min = readPrice(filters.min),
-      max = readPrice(filters.max);
-    const terms = normalize(filters.query).split(/\s+/).filter(Boolean);
+  function applyFilters(candidate) {
+    const current = candidate || {
+      ...filters,
+      region,
+      stock: inStockOnly ? "in" : stockState,
+      discount: discountOnly,
+    };
+    const min = readPrice(current.min),
+      max = readPrice(current.max);
+    const terms = normalize(current.query).split(/\s+/).filter(Boolean);
     const now = Date.now(),
       cutoff = now - 30 * 24 * 60 * 60 * 1000;
     const searchMatches =
-      filters.query && searchIndex
-        ? new Set(searchIndex.search(filters.query).products.map((p) => p.id))
+      current.query && searchIndex
+        ? new Set(searchIndex.search(current.query).products.map((p) => p.id))
         : null;
-    return (filters.query ? shop.products : products)
+    return (current.query ? shop.products : products)
       .filter((product) => {
         if (
-          region &&
-          product.region !== region &&
-          !(product.variants || []).some((v) => v.region === region)
+          current.region &&
+          product.region !== current.region &&
+          !(product.variants || []).some((v) => v.region === current.region)
         )
           return false;
-        if (inStockOnly && product.inStock === false) return false;
-        if (!filters.query && allIds && !allIds.has(product.id)) return false;
-        if (filters.type === "discount" && product.discount <= 0) return false;
-        if (filters.type === "popular" && !product.popular) return false;
+        if (current.stock === "in" && product.inStock === false) return false;
+        if (current.stock === "out" && product.inStock !== false) return false;
+        if (current.discount && product.discount <= 0) return false;
+        if (!current.query && allIds && !allIds.has(product.id)) return false;
+        if (current.type === "discount" && product.discount <= 0) return false;
+        if (current.type === "popular" && !product.popular) return false;
         if (
-          filters.type === "new" &&
+          current.type === "new" &&
           !(
             Date.parse(product.addedAt) >= cutoff &&
             Date.parse(product.addedAt) <= now
@@ -209,9 +220,9 @@
         )
           return false;
         if (
-          filters.category &&
+          current.category &&
           !(product.categoryPath || [product.categoryId]).includes(
-            filters.category,
+            current.category,
           )
         )
           return false;
@@ -239,17 +250,25 @@
         );
       })
       .sort((a, b) => {
-        if (filters.sort === "price-asc")
+        if (current.sort === "price-asc")
           return a.cents - b.cents || a.order - b.order;
-        if (filters.sort === "price-desc")
+        if (current.sort === "price-desc")
           return b.cents - a.cents || a.order - b.order;
-        if (filters.sort === "newest")
+        if (current.sort === "newest")
           return (
             (Date.parse(b.addedAt) || 0) - (Date.parse(a.addedAt) || 0) ||
             a.order - b.order
           );
-        if (filters.sort === "bestsellers")
+        if (current.sort === "bestsellers")
           return b.salesCount - a.salesCount || a.order - b.order;
+        if (current.sort === "popular")
+          return (
+            Number(!!b.popular) - Number(!!a.popular) ||
+            b.salesCount - a.salesCount ||
+            a.order - b.order
+          );
+        if (current.sort === "discount")
+          return b.discount - a.discount || a.order - b.order;
         return a.order - b.order;
       });
   }
@@ -308,9 +327,17 @@
         ? "Qiymət aralığını yoxlayın və yenidən cəhd edin."
         : "Bu seçimə uyğun məhsul tapılmadı. Filtrləri sıfırlayaraq yenidən baxa bilərsiniz.";
       allGrid.append(empty);
+      if (!message) {
+        empty.className = "dg-hf-empty";
+        empty.innerHTML =
+          '<svg aria-hidden="true"><use href="/assets/icons/lucide.svg#search"></use></svg><strong>Uyğun məhsul tapılmadı</strong><span>Başqa kateqoriya və ya qiymət aralığı seçərək yenidən baxın.</span><button type="button">Filtrləri dəyiş</button>';
+        empty.querySelector("button").onclick = () =>
+          allSection.querySelector(".dg-hf-trigger").click();
+      }
     }
     updateStatus();
     updateUrl(anchor);
+    modalFilters?.sync();
   }
   function scrollToProducts() {
     allSection.scrollIntoView({
@@ -392,16 +419,45 @@
         ?.querySelector(".dg-product__title")
         ?.focus({ preventScroll: true });
   });
-  function syncMobilePanel() {
-    fields.hidden = mobile.matches && !mobileOpen;
-    filterToggle.setAttribute("aria-expanded", String(!fields.hidden));
-  }
-  filterToggle.addEventListener("click", () => {
-    mobileOpen = !mobileOpen;
-    syncMobilePanel();
+  fields.hidden = false;
+  modalFilters = window.DigioneHomeFilters({
+    section: allSection,
+    categories,
+    products: shop.products,
+    get: () => ({
+      ...filters,
+      region,
+      stock: inStockOnly ? "in" : stockState,
+      discount: discountOnly,
+    }),
+    match: applyFilters,
+    apply: (selection) => {
+      region = selection.region;
+      stockState = selection.stock;
+      inStockOnly = selection.stock === "in";
+      discountOnly = selection.discount;
+      filters = { ...selection };
+      const search = document.querySelector("#dg-search-input");
+      if (search && search.value !== filters.query) {
+        search.value = filters.query;
+        search.dispatchEvent(new Event("input"));
+      }
+      const height = allGrid.getBoundingClientRect().height;
+      allGrid.style.minHeight = height + "px";
+      allGrid.setAttribute("aria-busy", "true");
+      allGrid.innerHTML = Array.from(
+        { length: 4 },
+        () => '<div class="dg-hf-skeleton" aria-hidden="true"></div>',
+      ).join("");
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          render();
+          allGrid.removeAttribute("aria-busy");
+          allGrid.style.minHeight = "";
+        }),
+      );
+    },
   });
-  mobile.addEventListener("change", syncMobilePanel);
-  syncMobilePanel();
   categoryList.addEventListener("click", (event) => {
     const link = event.target.closest("[data-category-id]");
     if (!link || link.hasAttribute("data-category-navigate")) return;

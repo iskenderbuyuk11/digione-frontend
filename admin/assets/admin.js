@@ -142,7 +142,7 @@ async function render() {
       );
     } else if (module.id.startsWith("legal-")) {
       const { legalPage } =
-        await import("./legal-management.js?v=3d13f6bc86e5");
+        await import("./legal-management.js?v=4184b593e24c");
       await legalPage(main, heading(module), module.id);
     } else if (["streamers", "streamer-widgets"].includes(module.id)) {
       const { streamerPage } =
