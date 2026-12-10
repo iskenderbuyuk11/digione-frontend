@@ -3,7 +3,7 @@
   margin: 40px auto;
   padding: 28px;
   border: 1px solid var(--a-line);
-  border-radius: 24px;
+  border-radius: 12px;
   background: var(--a-surface);
   color: var(--a-ink);
 }
@@ -15,12 +15,12 @@
   object-fit: contain;
 }
 .mfa-shell h1 {
-  font-size: 30px;
+  font-size: 25px;
   line-height: 1.2;
   letter-spacing: -1px;
 }
 .mfa-shell p {
-  font-size: 14px;
+  font-size: 12px;
   line-height: 1.7;
   color: var(--a-muted);
 }
@@ -32,7 +32,7 @@
 .mfa-shell label {
   display: grid;
   gap: 8px;
-  font-size: 13px;
+  font-size: 12px;
 }
 .mfa-shell input {
   width: 100%;

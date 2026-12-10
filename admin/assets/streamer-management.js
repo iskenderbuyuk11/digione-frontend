@@ -1,5 +1,5 @@
-import { api, esc, date, badge } from "./api.js?v=part2-20261209-r1";
-import { toast, modal } from "./ui.js?v=part2-20261209-r1";
+import { api, esc, date, badge } from "./api.js?v=10a78a3e7a99";
+import { toast, modal } from "./ui.js?v=316d52710bf4";
 const names = {
   logo: "Digione Animated Logo",
   banner: "Dynamic Advertising Banner",

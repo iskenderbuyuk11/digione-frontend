@@ -1,4 +1,4 @@
-import { api, esc, icon, date } from "./api.js?v=part2-20261209-r1";
+import { api, esc, icon, date } from "./api.js?v=10a78a3e7a99";
 import {
   modal,
   confirm,
@@ -8,7 +8,7 @@ import {
   readFields,
   asset,
   empty,
-} from "./ui.js?v=part2-20261209-r1";
+} from "./ui.js?v=316d52710bf4";
 export async function operatorsPage(main, heading) {
   const { items } = await api("admin/support-operators");
   main.innerHTML =

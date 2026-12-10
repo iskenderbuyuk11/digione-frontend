@@ -47,8 +47,57 @@ export const esc = (value) =>
         c
       ],
   );
+
+// XMLHttpRequest exposes real byte progress while keeping the same CSRF/session contract.
+export async function uploadImage(
+  file,
+  onProgress = () => {},
+  retried = false,
+) {
+  if (!csrf) await api("auth/csrf");
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", apiUrl("admin/uploads"));
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("X-CSRF-Token", csrf);
+    xhr.timeout = 120000;
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable)
+        onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = async () => {
+      let body;
+      try {
+        body = JSON.parse(xhr.responseText);
+      } catch {
+        return reject(new Error("Serverdən etibarlı cavab alınmadı."));
+      }
+      if (xhr.status === 403 && body.code === "CSRF_INVALID" && !retried) {
+        csrf = "";
+        try {
+          resolve(await uploadImage(file, onProgress, true));
+        } catch (e) {
+          reject(e);
+        }
+        return;
+      }
+      if (xhr.status < 200 || xhr.status >= 300) {
+        const e = new Error(body.error || "Şəkil yüklənmədi.");
+        e.status = xhr.status;
+        reject(e);
+      } else resolve(body);
+    };
+    xhr.onerror = () =>
+      reject(new Error("Bağlantı kəsildi. Yenidən cəhd edin."));
+    xhr.ontimeout = () =>
+      reject(new Error("Yükləmə vaxtı bitdi. Yenidən cəhd edin."));
+    const body = new FormData();
+    body.set("image", file);
+    xhr.send(body);
+  });
+}
 export const icon = (name) =>
-  `<svg aria-hidden="true"><use href="/assets/icons/lucide.svg?v=ux-20261209#${esc(name)}"></use></svg>`;
+  `<svg aria-hidden="true"><use href="/admin/assets/icons.svg?v=admin-20261210#${esc(name)}"></use></svg>`;
 export const money = (cents) =>
   `${(Number(cents || 0) / 100).toFixed(2).replace(".", ",")} ₼`;
 export const date = (value) =>

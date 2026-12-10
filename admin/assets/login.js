@@ -1,4 +1,4 @@
-import { api } from "./api.js?v=part2-20261209-r1";
+import { api } from "./api.js?v=10a78a3e7a99";
 const form = document.querySelector("[data-login-form]");
 let setup = false,
   challenge = "";

@@ -1,4 +1,4 @@
-import { api, esc, icon, labels } from "./api.js?v=product-stage-20261209-r1";
+import { api, esc, icon, labels, uploadImage } from "./api.js?v=10a78a3e7a99";
 let toastTimer;
 export function toast(message, error = false) {
   const node = document.querySelector("[data-toast]");
@@ -112,6 +112,68 @@ export function categoryLabel(category, categories) {
   }
   return names.join(" / ");
 }
+const fieldHints = {
+  name: "Saytda və idarəetmə panelində görünən əsas ad.",
+  description: "Məzmunu qısa və aydın şəkildə təqdim edin.",
+  logo: "Şəffaf fonlu loqo tövsiyə olunur. Nisbətlər qorunur.",
+  favicon: "Brauzer tabında görünəcək kiçik nişan.",
+  brandColor: "Düymələr və əsas vurğular üçün brend rəngi.",
+  brandBackground: "Müştəri saytının qaranlıq rejim fonu.",
+  seoTitle: "Axtarış sistemlərində görünən səhifə başlığı.",
+  seoDescription: "Axtarış nəticəsində səhifəni təsvir edən mətn.",
+  seoImage: "Link paylaşılarkən göstərilən önizləmə şəkli.",
+  searchConsoleVerification:
+    "Google tərəfindən verilən təsdiq kodunu daxil edin.",
+  registrationActive: "Yeni müştərilərin qeydiyyatını aktiv edin.",
+  emailEnabled: "Sifariş və hesab e-poçtlarının göndərilməsi.",
+  notificationsEnabled:
+    "İdarəetmə panelində daxili bildirişlərin göstərilməsi.",
+  manualPayments: "Bank köçürməsi ilə ödəniş seçiminin görünməsi.",
+  demoCheckoutActive: "Demo sifariş axınını aktiv edir. Real ödəniş aparmır.",
+  paymentInstructions: "Bank köçürməsi üçün müştəriyə göstərilən təlimatlar.",
+  currency: "Mağazada istifadə edilən əsas valyuta.",
+  heroInterval: "Bannerin avtomatik dəyişmə müddəti, millisaniyə ilə.",
+  marqueeSpeed: "Reklam mətninin hərəkət sürəti, piksel/saniyə ilə.",
+  marqueeTextColor: "Reklam zolağındakı mətnin rəngi.",
+  marqueeBackground: "Reklam zolağının əsas fon rəngi.",
+  marqueeGradient: "Reklam zolağı gradientinin ikinci rəngi.",
+  marqueeFontSize: "Zolaqdakı mətnin ölçüsü, piksel ilə.",
+  marqueeItalic: "Reklam mətnini maili şriftlə göstərin.",
+  marqueeBold: "Reklam mətnini qalın şriftlə vurğulayın.",
+  marqueeDirection: "Reklam mətninin hərəkət istiqaməti.",
+  marqueeActive: "Müştəri saytında reklam zolağının görünməsi.",
+};
+const fieldIcon = (field) =>
+  field.type === "boolean"
+    ? "circle-check"
+    : /seo|verification/i.test(field.key)
+      ? "globe"
+      : /logo|image|favicon/i.test(field.key)
+        ? "camera"
+        : /price|payment|currency/i.test(field.key)
+          ? "wallet-cards"
+          : /email/i.test(field.key)
+            ? "mail"
+            : /color|brand|marquee/i.test(field.key)
+              ? "sparkles"
+              : field.type === "password"
+                ? "lock-keyhole"
+                : field.type === "date"
+                  ? "clock"
+                  : "sliders-horizontal";
+function imagePreview(field, list) {
+  return list
+    .map((url) => {
+      const image = `<img src="${esc(asset(url))}" alt="${esc(field.label)} önizləməsi" loading="lazy">`;
+      const tools = `<div class="a-image-tools"><button type="button" data-image-copy="${esc(url)}" aria-label="Şəkil ünvanını kopyala" title="Ünvanı kopyala">${icon("copy")}</button><button type="button" data-image-remove="${esc(url)}" aria-label="Şəkli sil" title="Şəkli sil">${icon("trash-2")}</button></div>`;
+      if (/logo/i.test(field.key))
+        return `<div class="a-logo-preview"><div class="a-logo-stage">${image}<small>Açıq fon</small></div><div class="a-logo-stage">${image}<small>Tünd fon</small></div>${tools}</div>`;
+      if (/favicon/i.test(field.key))
+        return `<div><div class="a-favicon-preview">${image}DIGIONE<span>×</span></div>${tools}</div>`;
+      return `<div>${image}${tools}</div>`;
+    })
+    .join("");
+}
 export function fieldsMarkup(module, values, meta) {
   return module.fields
     .map((field) => {
@@ -130,7 +192,7 @@ export function fieldsMarkup(module, values, meta) {
       ].includes(field.type);
       let control = "";
       if (field.type === "boolean")
-        control = `<label class="a-switch"><span>${esc(field.label)}</span><input type="checkbox" data-value ${value ? "checked" : ""}></label>`;
+        control = `<label class="a-switch">${icon(fieldIcon(field))}<span>${esc(field.label)}</span><input type="checkbox" data-value ${value ? "checked" : ""}></label>`;
       else if (["select", "categories"].includes(field.type)) {
         const options =
           field.type === "categories"
@@ -162,7 +224,7 @@ export function fieldsMarkup(module, values, meta) {
             : Array.isArray(value)
               ? value
               : [];
-        control = `<div class="a-dropzone" data-dropzone>${icon("clapperboard")}Şəkli buraya sürüşdür və ya fayl seç<button type="button" class="a-button" data-choose-image>Şəkil seç</button><input hidden type="file" accept="image/png,image/jpeg,image/webp,image/avif" ${field.type === "images" ? "multiple" : ""} aria-label="${esc(field.label)}" data-image-file><small>PNG, JPG, WebP, AVIF · maksimum 8 MB</small></div><input type="${field.type === "image" ? "text" : "hidden"}" data-value value="${esc(field.type === "image" ? value : JSON.stringify(list))}" ${field.type === "image" ? 'placeholder="Şəkil yolu və ya HTTPS ünvanı"' : ""}><div class="a-image-preview" data-image-preview>${list.map((url) => `<div><img src="${esc(asset(url))}" alt="Şəkil önizləməsi"><button type="button" data-image-remove="${esc(url)}" aria-label="Şəkli sil">${icon("x")}</button></div>`).join("")}</div>`;
+        control = `<div class="a-upload"><div class="a-dropzone" data-dropzone>${icon("upload")}<div class="a-upload-copy"><strong>Faylı buraya sürüşdürün</strong><small>PNG, JPG, WebP, AVIF · maksimum 8 MB</small></div><button type="button" class="a-button" data-choose-image>${list.length ? "Şəkli dəyişdir" : "Şəkil seç"}</button><input hidden type="file" accept="image/png,image/jpeg,image/webp,image/avif" ${field.type === "images" ? "multiple" : ""} aria-label="${esc(field.label)}" data-image-file></div><progress class="a-upload-progress" max="100" value="0" data-upload-progress hidden></progress><p class="a-upload-status" role="status" data-upload-status hidden></p><div class="a-image-preview" data-image-preview>${imagePreview(field, list)}</div>${field.type === "image" ? `<details class="a-upload-link"><summary>Şəkil ünvanı ilə əlavə et</summary><input type="text" data-value value="${esc(value)}" placeholder="Şəkil yolu və ya HTTPS ünvanı" aria-label="${esc(field.label)} ünvanı"></details>` : `<input type="hidden" data-value value="${esc(JSON.stringify(list))}">`}</div>`;
       } else {
         let type = ["money", "integer"].includes(field.type)
           ? "number"
@@ -186,7 +248,9 @@ export function fieldsMarkup(module, values, meta) {
         }
         control = `<input data-value type="${type}" value="${esc(v)}" ${["money", "integer"].includes(field.type) ? `min="0" step="${field.type === "money" ? "0.01" : "1"}"` : ""} ${field.required ? "required" : ""} maxlength="2048">`;
       }
-      return `<div class="a-field ${wide ? "a-field--wide" : ""}" data-field="${name}" data-type="${field.type}">${field.type === "boolean" ? "" : `<label>${esc(field.label)}${field.required ? " <small>*</small>" : ""}</label>`}${control}</div>`;
+      const id = "a-field-" + (module.id || "dialog") + "-" + field.key;
+      control = control.replace("data-value", `id="${esc(id)}" data-value`);
+      return `<div class="a-field ${wide ? "a-field--wide" : ""}" data-field="${name}" data-type="${field.type}">${field.type === "boolean" ? "" : `<label for="${esc(id)}">${icon(fieldIcon(field))}${esc(field.label)}${field.required ? ' <small title="Məcburi sahə">*</small>' : ""}</label>`}${fieldHints[field.key] ? `<small class="a-field-hint">${esc(fieldHints[field.key])}</small>` : ""}${control}</div>`;
     })
     .join("");
 }
@@ -291,24 +355,56 @@ export function wireFields(form, module, onChange = () => {}) {
         : input.value
           ? [input.value]
           : [];
-    node.querySelector("[data-image-preview]").innerHTML = list
-      .map(
-        (url) =>
-          `<div><img src="${esc(asset(url))}" alt="Şəkil önizləməsi"><button type="button" data-image-remove="${esc(url)}" aria-label="Şəkli sil">${icon("x")}</button></div>`,
-      )
-      .join("");
+    node.querySelector("[data-image-preview]").innerHTML = imagePreview(
+      field,
+      list,
+    );
+    node.querySelector("[data-choose-image]").textContent = list.length
+      ? "Şəkli dəyişdir"
+      : "Şəkil seç";
     onChange();
   };
   const upload = async (node, files) => {
     const field = fieldMap.get(node.dataset.field);
     if (!files.length) return;
+    if (node.dataset.pending === "true") return;
+    if (
+      files.some(
+        (f) =>
+          f.size > 8 * 1024 * 1024 ||
+          !["image/png", "image/jpeg", "image/webp", "image/avif"].includes(
+            f.type,
+          ),
+      )
+    ) {
+      toast("PNG, JPG, WebP və ya AVIF seçin. Maksimum ölçü: 8 MB.", true);
+      return;
+    }
+    if (field.type === "image") files = files.slice(0, 1);
     node.dataset.pending = "true";
+    onChange();
+    const progress = node.querySelector("[data-upload-progress]"),
+      status = node.querySelector("[data-upload-status]"),
+      button = node.querySelector("[data-choose-image]");
+    progress.hidden = false;
+    progress.value = 0;
+    status.hidden = false;
+    status.textContent = "Yüklənir…";
+    button.disabled = true;
     try {
       const urls = [];
-      for (const file of files) {
-        const body = new FormData();
-        body.set("image", file);
-        urls.push((await api("admin/uploads", { method: "POST", body })).url);
+      for (const [index, file] of files.entries()) {
+        urls.push(
+          (
+            await uploadImage(file, (percent) => {
+              progress.value = (index * 100 + percent) / files.length;
+              status.textContent =
+                percent === 100
+                  ? "Şəkil emal olunur…"
+                  : `Yüklənir · ${Math.round(progress.value)}%`;
+            })
+          ).url,
+        );
       }
       const input = node.querySelector("[data-value]");
       input.value =
@@ -316,11 +412,17 @@ export function wireFields(form, module, onChange = () => {}) {
           ? urls[0]
           : JSON.stringify([...JSON.parse(input.value || "[]"), ...urls]);
       preview(node);
+      progress.value = 100;
+      status.textContent = "Şəkil yükləndi · Dəyişikliyi yadda saxlayın.";
       toast("Şəkil yükləndi. Qeydi yadda saxlayın.");
     } catch (e) {
+      status.textContent = e.message;
       toast(e.message, true);
     } finally {
       delete node.dataset.pending;
+      button.disabled = false;
+      node.querySelector("[data-image-file]").value = "";
+      onChange();
     }
   };
   form.querySelectorAll("[data-dropzone]").forEach((zone) => {
@@ -344,6 +446,14 @@ export function wireFields(form, module, onChange = () => {}) {
     if (e.target.closest("[data-rich-command]")) e.preventDefault();
   });
   form.addEventListener("click", (e) => {
+    const copy = e.target.closest("[data-image-copy]");
+    if (copy) {
+      navigator.clipboard
+        .writeText(copy.dataset.imageCopy)
+        .then(() => toast("Şəkil ünvanı kopyalandı."))
+        .catch(() => toast("Ünvanı kopyalamaq mümkün olmadı.", true));
+      return;
+    }
     const chooseAudio = e.target.closest("[data-choose-audio]");
     if (chooseAudio) {
       chooseAudio
@@ -363,11 +473,13 @@ export function wireFields(form, module, onChange = () => {}) {
     const add = e.target.closest("[data-repeat-add]");
     if (add) {
       add.insertAdjacentHTML("beforebegin", repeatRow(add.dataset.repeatAdd));
+      onChange();
       return;
     }
     const remove = e.target.closest("[data-repeat-remove]");
     if (remove) {
       remove.closest("[data-repeat-row]").remove();
+      onChange();
       return;
     }
     const image = e.target.closest("[data-image-remove]");

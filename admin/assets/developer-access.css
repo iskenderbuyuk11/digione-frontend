@@ -231,7 +231,7 @@
   color: var(--a-ink);
   padding: 12px 14px;
   font:
-    500 12px Manrope,
+    500 12px "Inter Admin",
     sans-serif;
   resize: vertical;
 }
@@ -378,7 +378,7 @@
   color: inherit;
   outline: none;
   font:
-    500 11px Manrope,
+    500 11px "Inter Admin",
     sans-serif;
 }
 .dv-table-wrap {
@@ -429,7 +429,7 @@
   background: #8881;
   color: var(--a-muted);
   font:
-    700 10px Manrope,
+    700 10px "Inter Admin",
     sans-serif;
   cursor: pointer;
 }

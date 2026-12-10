@@ -1,4 +1,4 @@
-import { api } from "./api.js?v=part2-20261209-r1";
+import { api } from "./api.js?v=10a78a3e7a99";
 const status = document.querySelector("[data-status]"),
   setup = document.querySelector("[data-setup]"),
   enable = document.querySelector("[data-enable]");

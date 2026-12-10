@@ -9,12 +9,25 @@
     <meta name="robots" content="noindex,nofollow" />
     <title>İdarəetmə — Digione.az</title>
     <link rel="icon" href="/assets/icons/favicon.svg?v=digione-20261206" />
-    <link rel="stylesheet" href="/admin/assets/admin.css?v=44d20cfb082d" />
-    <link rel="stylesheet" href="/admin/assets/developer-access.css?v=d84f1a1c692d" />
-    <script src="/admin/assets/admin.js?v=a6a7e3a04ff6" type="module"></script>
+    <link rel="stylesheet" href="/admin/assets/admin.css?v=955f1468076d" />
+    <link
+      rel="stylesheet"
+      href="/admin/assets/developer-access.css?v=174733032310"
+    />
+    <script src="/admin/assets/admin.js?v=87a8b1ad9e28" type="module"></script>
     <link rel="stylesheet" href="/assets/css/brand-logos.css?v=4dae701c82fe" />
     <script src="/assets/js/branding.js?v=6deb8aad2db8" defer></script>
-  <link rel="stylesheet" href="/assets/css/rewards.css?v=e8d6ec6c3708"><link rel="stylesheet" href="/admin/assets/wheel-management.css?v=897fbd95abe2"><script src="/assets/js/rewards.js?v=b2741946e211" defer></script></head>
+    <link rel="stylesheet" href="/assets/css/rewards.css?v=e8d6ec6c3708" />
+    <link
+      rel="stylesheet"
+      href="/admin/assets/wheel-management.css?v=3966e32f0f6b"
+    />
+    <script src="/assets/js/rewards.js?v=b2741946e211" defer></script>
+    <link
+      rel="stylesheet"
+      href="/admin/assets/specialized.css?v=d3b2d666eb0b"
+    />
+  </head>
   <body>
     <div class="a-layout" data-layout>
       <aside class="a-sidebar" aria-label="İdarəetmə menyusu">
@@ -59,20 +72,22 @@
             aria-label="Menyunu aç və ya bağla"
             title="Menyu"
           >
-            <svg><use href="/assets/icons/lucide.svg#grid-2x2"></use></svg>
+            <svg><use href="/admin/assets/icons.svg#grid-2x2"></use></svg>
           </button>
-          <div class="a-global-search">
-            <svg><use href="/assets/icons/lucide.svg#search"></use></svg
-            ><input
-              type="search"
-              placeholder="Məhsul, xəbər və ya bölmə axtar…"
-              aria-label="Paneldə axtar"
-              maxlength="160"
-              data-global-search
-            /><span>/</span>
-            <div class="a-search-results" data-search-results hidden></div>
+          <div class="a-topbar-context">
+            <span>Workspace</span><b>/</b
+            ><strong data-current-page>İdarəetmə</strong>
           </div>
           <div class="a-top-actions">
+            <button
+              class="a-icon-button"
+              type="button"
+              data-command="search"
+              aria-label="Paneldə axtar (Ctrl+K)"
+              title="Axtar · Ctrl / Cmd + K"
+            >
+              <svg><use href="/admin/assets/icons.svg#search"></use></svg>
+            </button>
             <a class="a-site-link" href="/" target="_blank" rel="noopener"
               >Sayta bax</a
             ><button
@@ -82,16 +97,7 @@
               aria-label="Görünüş rejimini dəyiş"
               title="Görünüş"
             >
-              <svg><use href="/assets/icons/lucide.svg#sun"></use></svg></button
-            ><button
-              class="a-icon-button a-notification-button"
-              type="button"
-              data-command="notifications"
-              aria-label="Bildirişlər"
-              title="Bildirişlər"
-            >
-              <svg><use href="/assets/icons/lucide.svg#mail"></use></svg
-              ><span data-unread hidden></span></button
+              <svg><use href="/admin/assets/icons.svg#sun"></use></svg></button
             ><button
               class="a-profile"
               type="button"
@@ -101,7 +107,7 @@
               <span class="a-avatar" data-avatar>A</span
               ><span data-profile-name></span
               ><svg>
-                <use href="/assets/icons/lucide.svg#chevron-down"></use>
+                <use href="/admin/assets/icons.svg#chevron-down"></use>
               </svg>
             </button>
             <div class="a-profile-menu" data-profile-menu hidden>
@@ -119,8 +125,8 @@
           <div class="a-skeleton a-skeleton--large"></div>
         </main>
         <footer class="a-page-footer">
-          Digione.az idarəetmə mərkəzi
-          <span>PostgreSQL · Canlı məlumatlar</span>
+          DIGIONE Workspace
+          <span>İdarəetmə mərkəzi</span>
         </footer>
       </div>
     </div>
@@ -131,6 +137,30 @@
       data-toast
       hidden
     ></div>
+    <dialog class="a-command" data-command-palette aria-label="Paneldə axtarış">
+      <div class="a-command-input">
+        <svg><use href="/admin/assets/icons.svg#search"></use></svg
+        ><input
+          type="search"
+          placeholder="Bölmə, məhsul, sifariş və ya müştəri axtar…"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="true"
+          aria-controls="a-command-results"
+          autocomplete="off"
+          maxlength="160"
+        /><kbd>ESC</kbd>
+      </div>
+      <div
+        id="a-command-results"
+        data-command-results
+        role="listbox"
+        aria-label="Axtarış nəticələri"
+      ></div>
+      <footer>
+        <span>↑ ↓ Seç <b>↵</b> Aç</span><span>Ctrl / Cmd + K</span>
+      </footer>
+    </dialog>
     <dialog class="a-dialog" aria-labelledby="a-dialog-title" data-dialog>
       <header>
         <h2 id="a-dialog-title"></h2>
@@ -140,7 +170,7 @@
           data-dialog-close
           aria-label="Pəncərəni bağla"
         >
-          <svg><use href="/assets/icons/lucide.svg#x"></use></svg>
+          <svg><use href="/admin/assets/icons.svg#x"></use></svg>
         </button>
       </header>
       <div data-dialog-body></div>

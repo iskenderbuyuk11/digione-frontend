@@ -6,7 +6,7 @@ import {
   date,
   labels,
   badge,
-} from "./api.js?v=product-stage-20261209-r1";
+} from "./api.js?v=10a78a3e7a99";
 import {
   toast,
   empty,
@@ -18,7 +18,17 @@ import {
   wireFields,
   readFields,
   categoryLabel,
-} from "./ui.js?v=product-stage-20261209-r1";
+} from "./ui.js?v=316d52710bf4";
+import {
+  navigation,
+  commandPalette,
+  enhanceRowActions,
+} from "./workspace.js?v=1d9d86e8123c";
+import { settingsPage, canLeave } from "./settings.js?v=0dc32ccd64a5";
+const visibleMeta = (meta) => ({
+  ...meta,
+  modules: meta.modules.filter((m) => m.id !== "inventory"),
+});
 const main = document.querySelector("[data-main]");
 const layout = document.querySelector("[data-layout]");
 const state = {
@@ -27,7 +37,7 @@ const state = {
   module: "dashboard",
   page: 1,
   limit: 20,
-  q: "",
+  q: new URL(location.href).searchParams.get("q") || "",
   status: "",
   categoryId: "",
   rating: "",
@@ -47,40 +57,34 @@ const route = (id = "dashboard", record = "", action = "") =>
   (id === "dashboard" ? "" : "/" + id) +
   (record ? "/" + record : "") +
   (action ? "/" + action : "");
-function navigate(url) {
+async function navigate(url) {
+  if (!(await canLeave())) return;
   history.pushState({}, "", url);
+  lastPath = location.href;
   state.page = 1;
-  state.q = "";
+  state.q = new URL(url, location.origin).searchParams.get("q") || "";
   state.status = "";
   state.categoryId = "";
   state.rating = "";
   state.selected.clear();
   layout.classList.remove("is-mobile-open");
-  render();
+  window.scrollTo({ top: 0, behavior: "instant" });
+  await render();
+  main.focus({ preventScroll: true });
 }
 const link = (label, url) =>
   `<a href="${esc(url)}" data-route>${esc(label)}</a>`;
 function heading(
   module,
   extra = "",
-  subtitle = "Məlumatlar PostgreSQL bazasından göstərilir.",
+  subtitle = "Məlumatları izləyin, yeniləyin və idarə edin.",
 ) {
   return `<div class="a-breadcrumb">${link("İdarəetmə", route())}<span>/</span><span>${esc(module.title)}</span></div><div class="a-page-heading"><div><span class="a-eyebrow">İDARƏETMƏ MƏRKƏZİ</span><h1>${esc(module.title)}</h1><p>${esc(subtitle)}</p></div><div class="a-heading-actions">${extra}</div></div>`;
 }
 const actionButton = (label, command, primary = false) =>
   `<button type="button" class="a-button ${primary ? "a-button--primary" : ""}" data-command="${command}">${icon(primary ? "plus" : "layers-2")}${label}</button>`;
 function nav() {
-  const groups = new Map();
-  for (const m of state.meta.modules) {
-    if (!groups.has(m.group)) groups.set(m.group, []);
-    groups.get(m.group).push(m);
-  }
-  document.querySelector("[data-navigation]").innerHTML = [...groups]
-    .map(
-      ([group, items]) =>
-        `<div class="a-nav-group"><p>${esc(group)}</p>${items.map((m) => `<a class="a-nav-link ${m.id === state.module ? "is-active" : ""}" href="${route(m.id)}" data-route title="${esc(m.title)}" ${m.id === state.module ? 'aria-current="page"' : ""}>${icon(m.icon)}<span>${esc(m.title)}</span></a>`).join("")}</div>`,
-    )
-    .join("");
+  navigation(state.meta.modules, state.module, state.unread || 0);
 }
 function busy() {
   main.innerHTML =
@@ -111,31 +115,59 @@ async function render() {
     history.replaceState({}, "", route(state.module));
   }
   nav();
+  document.title = moduleBy(state.module).title + " · DIGIONE Workspace";
   busy();
   try {
     const module = moduleBy(state.module);
-    if (module.id.startsWith("legal-")) {
-      const { legalPage } = await import("./legal-management.js?v=legal-4");
+    if (module.id === "settings") {
+      await settingsPage(
+        main,
+        heading(
+          module,
+          "",
+          "Mağazanıza uyğun parametrləri bir yerdən idarə edin.",
+        ),
+        module,
+        {
+          meta: state.meta,
+          user: state.user,
+          write: allowed("settings", "update"),
+          current: () => version === loadVersion,
+          integrations: integrationsDialog,
+          onSaved: async () => {
+            state.meta = visibleMeta(await api("admin/meta"));
+            render();
+          },
+        },
+      );
+    } else if (module.id.startsWith("legal-")) {
+      const { legalPage } =
+        await import("./legal-management.js?v=3d13f6bc86e5");
       await legalPage(main, heading(module), module.id);
     } else if (["streamers", "streamer-widgets"].includes(module.id)) {
       const { streamerPage } =
-        await import("./streamer-management.js?v=streamer-1");
+        await import("./streamer-management.js?v=dacbe9b17918");
       await streamerPage(
         main,
         heading(module),
         module.id,
         allowed(module.id, "update"),
       );
-    } else if (module.id === 'developer-access') {
-      const {developerAccessPage}=await import('./developer-access.js?v=developer-1');
-      await developerAccessPage(main,heading(module,'','Texniki rejim və developer giriş icazələri.'),()=>version===loadVersion);
+    } else if (module.id === "developer-access") {
+      const { developerAccessPage } =
+        await import("./developer-access.js?v=7ce695f98bf7");
+      await developerAccessPage(
+        main,
+        heading(module, "", "Texniki rejim və developer giriş icazələri."),
+        () => version === loadVersion,
+      );
     } else if (module.id === "wheel") {
       const { wheelPage } =
-        await import("./wheel-management.js?v=rewards21-20261209");
+        await import("./wheel-management.js?v=ed4db83d1368");
       await wheelPage(main, heading(module), allowed("wheel", "update"));
     } else if (module.id === "support-operators") {
       const { operatorsPage } =
-        await import("./support-management.js?v=support-password-20261203");
+        await import("./support-management.js?v=f1311494b6ae");
       await operatorsPage(main, heading(module));
     } else if (["dashboard", "analytics"].includes(module.id))
       await dashboard(module, version);
@@ -148,6 +180,7 @@ async function render() {
     else if (module.id === "orders" && parts[1])
       await orderPage(parts[1], version);
     else await listing(module, version);
+    if (version === loadVersion) enhanceRowActions(main);
   } catch (e) {
     if (version !== loadVersion) return;
     if (e.status === 401) {
@@ -192,7 +225,7 @@ async function dashboard(module, version) {
     ["pending", "Gözləyən sifarişlər", "clock"],
     ["completed", "Tamamlanmış sifarişlər", "circle-check"],
     ["cancelled", "Ləğv edilmiş sifarişlər", "x"],
-    ["customers", "Ümumi istifadəçi sayı", "user-round-plus"],
+    ["customers", "Qeydiyyatlı müştərilər", "user-round-plus"],
     ["products", "Ümumi məhsul sayı", "layers-2"],
   ];
   main.innerHTML =
@@ -340,8 +373,7 @@ function tableColumns(module) {
     ];
   if (module.id === "payments")
     return ["Sifariş", "Provayder / istinad", "Məbləğ", "Status", "Tarix"];
-  if (module.id === "inventory")
-    return ["Məhsul", "Kod izi", "Status", "Sifariş", "Tarix"];
+
   if (module.id === "customers")
     return ["Müştəri", "Telefon", "Alış məbləği", "Sifariş", "Bonus", "Status"];
   if (module.id === "administrators")
@@ -414,14 +446,6 @@ function rowCells(module, row) {
         badge(d.status),
         date(d.verified_at),
       ];
-    case "inventory":
-      return [
-        esc(d.name || d.product_id),
-        `<code>•••• ${esc(d.fingerprint)}</code>`,
-        badge(d.state),
-        esc(d.order_id?.slice(0, 8) || "—"),
-        date(d.delivered_at || d.created_at),
-      ];
     case "customers":
       return [
         `<div class="a-cell-name"><span>${esc(d.name)}<small>${esc(d.email)}</small></span></div>`,
@@ -477,15 +501,6 @@ function rowActions(module, row) {
     return ico("eye", "payment-order", "Sifarişə bax");
   if (module.id === "orders") return ico("eye", "detail", "Sifarişə bax");
   if (module.id === "customers") return ico("eye", "detail", "Müştəriyə bax");
-  if (module.id === "inventory")
-    return (
-      (allowed("inventory", "reveal")
-        ? ico("eye", "reveal", "Səbəb göstərərək kodu aç")
-        : "") +
-      (allowed("inventory", "delete") && row.state === "available"
-        ? ico("x", "revoke", "Kodu ləğv et")
-        : "")
-    );
   if (module.id === "administrators")
     return (
       (allowed(module.id, "update")
@@ -515,7 +530,7 @@ async function listing(module, version) {
       status: state.status,
       categoryId: state.categoryId,
       rating: state.rating,
-      productId: state.categoryId,
+
       sort: state.sort || "position",
     });
   const data = await api(url);
@@ -532,8 +547,7 @@ async function listing(module, version) {
       "new",
       true,
     );
-  if (module.id === "inventory" && allowed("inventory", "create"))
-    actions += actionButton("Kod idxal et", "import", true);
+
   if (module.id === "administrators") {
     if (allowed(module.id, "create"))
       actions += actionButton("Administrator əlavə et", "new-admin", true);
@@ -556,13 +570,11 @@ async function listing(module, version) {
             "cancelled",
             "refunded",
           ]
-        : module.id === "inventory"
-          ? ["available", "reserved", "delivered", "revoked"]
-          : module.id === "news"
-            ? ["draft", "published", "scheduled"]
-            : editable
-              ? ["true", "false"]
-              : [];
+        : module.id === "news"
+          ? ["draft", "published", "scheduled"]
+          : editable
+            ? ["true", "false"]
+            : [];
   main.innerHTML =
     heading(
       module,
@@ -575,7 +587,17 @@ async function listing(module, version) {
             ? "Məhsulları idarə edin. Sıra dəyişiklikləri avtomatik saxlanılır."
             : undefined,
     ) +
-    `${module.id === "inventory" ? '<p class="a-note">Kodlar AES-256-GCM ilə şifrələnir. Cədvəldə yalnız kodun izi görünür. Avtomatik çatdırılma serverdə təsdiqlənmiş ödənişdən sonra aparılır.</p>' : ""}${module.id === "payments" ? '<p class="a-note">Bu bölmə real ödəniş reyestridir. Manual təsdiq yalnız real bank köçürməsi yoxlandıqdan sonra edilməlidir. Bu panel bankdan pul çəkmir və geriödəmə köçürməsi etmir.</p>' : ""}<div class="a-toolbar"><input type="search" value="${esc(state.q)}" placeholder="Bu bölmədə axtar…" aria-label="Cədvəldə axtar" data-filter-q>${statuses.length ? `<select data-filter-status aria-label="Status"><option value="">Bütün statuslar</option>${statuses.map((v) => `<option value="${v}" ${state.status === v ? "selected" : ""}>${labels[v]}</option>`).join("")}</select>` : ""}${["products", "inventory", "subcategories"].includes(module.id) ? `<select data-filter-category aria-label="${module.id === "inventory" ? "Məhsul" : "Kateqoriya"}"><option value="">Hamısı</option>${(module.id === "inventory" ? state.meta.products : state.meta.categories.filter((o) => module.id !== "subcategories" || !o.parentId)).map((o) => `<option value="${esc(o.id)}" ${state.categoryId === o.id ? "selected" : ""}>${esc(module.id === "inventory" ? o.name : categoryLabel(o, state.meta.categories))}</option>`).join("")}</select>` : ""}${module.id === "reviews" ? `<select data-filter-rating aria-label="Ulduz filtri"><option value="">Bütün ulduzlar</option>${[1, 2, 3, 4, 5].map((i) => `<option value="${i}" ${state.rating === String(i) ? "selected" : ""}>${i} ulduz</option>`).join("")}</select>` : ""}${canBulk ? `<select data-bulk-action aria-label="Toplu əməliyyat"><option value="">Toplu əməliyyat</option>${allowed(module.id, "update") ? '<option value="publish">Aktiv et</option><option value="hide">Gizlət</option>' : ""}${allowed(module.id, "delete") ? '<option value="delete">Sil</option>' : ""}</select><button class="a-button" type="button" data-command="bulk" disabled>Tətbiq et <span data-selected-count></span></button>` : ""}<span class="a-count">${data.total || 0} qeyd${module.sortable && allowed(module.id, "update") ? " · sürüklə və ya yuxarı/aşağı düymələri ilə sırala" : ""}</span></div><section class="a-panel">${
+    `${module.id === "payments" ? '<p class="a-note">Bu bölmə real ödəniş reyestridir. Manual təsdiq yalnız real bank köçürməsi yoxlandıqdan sonra edilməlidir. Bu panel bankdan pul çəkmir və geriödəmə köçürməsi etmir.</p>' : ""}<div class="a-toolbar"><input type="search" value="${esc(state.q)}" placeholder="Bu bölmədə axtar…" aria-label="Cədvəldə axtar" data-filter-q>${statuses.length ? `<select data-filter-status aria-label="Status"><option value="">Bütün statuslar</option>${statuses.map((v) => `<option value="${v}" ${state.status === v ? "selected" : ""}>${labels[v]}</option>`).join("")}</select>` : ""}${
+      ["products", "subcategories"].includes(module.id)
+        ? `<select data-filter-category aria-label="Kateqoriya"><option value="">Hamısı</option>${state.meta.categories
+            .filter((o) => module.id !== "subcategories" || !o.parentId)
+            .map(
+              (o) =>
+                `<option value="${esc(o.id)}" ${state.categoryId === o.id ? "selected" : ""}>${esc(categoryLabel(o, state.meta.categories))}</option>`,
+            )
+            .join("")}</select>`
+        : ""
+    }${module.id === "reviews" ? `<select data-filter-rating aria-label="Ulduz filtri"><option value="">Bütün ulduzlar</option>${[1, 2, 3, 4, 5].map((i) => `<option value="${i}" ${state.rating === String(i) ? "selected" : ""}>${i} ulduz</option>`).join("")}</select>` : ""}${canBulk ? `<select data-bulk-action aria-label="Toplu əməliyyat"><option value="">Toplu əməliyyat</option>${allowed(module.id, "update") ? '<option value="publish">Aktiv et</option><option value="hide">Gizlət</option>' : ""}${allowed(module.id, "delete") ? '<option value="delete">Sil</option>' : ""}</select><button class="a-button" type="button" data-command="bulk" disabled>Tətbiq et <span data-selected-count></span></button>` : ""}<span class="a-count">${data.total || 0} qeyd${module.sortable && allowed(module.id, "update") ? " · sürüklə və ya yuxarı/aşağı düymələri ilə sırala" : ""}</span></div><section class="a-panel">${
       state.rows.length
         ? `<div class="a-table-wrap"><table class="a-table"><thead><tr>${canBulk ? '<th><input type="checkbox" aria-label="Bütün sətirləri seç" data-select-all></th>' : ""}${module.sortable ? "<th>Sıra</th>" : ""}${tableColumns(
             module,
@@ -850,7 +872,7 @@ async function editor(module, id, version) {
         body: { data, version: row.version },
       });
       toast("Məlumat yadda saxlanıldı.");
-      state.meta = await api("admin/meta");
+      state.meta = visibleMeta(await api("admin/meta"));
       if (module.singleton) {
         render();
       } else navigate(route(module.id));
@@ -957,14 +979,19 @@ async function rolesDialog() {
   const data = await api("admin/roles");
   let role = data.items.find((r) => !r.protected) || data.items[0];
   function show() {
-    const body = `<label>Rol seç<select data-role-select>${data.items.map((r) => `<option value="${r.id}" ${r.id === role.id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label><button class="a-button" type="button" data-new-role>Yeni rol</button><label>Rol adı<input data-role-name value="${esc(role.name)}" ${role.protected ? "disabled" : ""}></label><div class="a-table-wrap"><table class="a-permissions"><thead><tr><th>Bölmə</th>${["read", "create", "update", "delete", "reveal"].map((a) => `<th>${labels[a]}</th>`).join("")}</tr></thead><tbody>${state.meta.modules.map((m) => `<tr><td>${esc(m.title)}</td>${["read", "create", "update", "delete", "reveal"].map((a) => `<td>${a === "reveal" && m.id !== "inventory" ? "—" : `<input type="checkbox" data-permission-module="${m.id}" data-permission-action="${a}" ${role.permissions[m.id]?.includes(a) ? "checked" : ""} ${role.protected || state.user.role_id !== "super_admin" ? "disabled" : ""} aria-label="${esc(m.title + " " + labels[a])}">`}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    const body = `<label>Rol seç<select data-role-select>${data.items.map((r) => `<option value="${r.id}" ${r.id === role.id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label><button class="a-button" type="button" data-new-role>Yeni rol</button><label>Rol adı<input data-role-name value="${esc(role.name)}" ${role.protected ? "disabled" : ""}></label><div class="a-table-wrap"><table class="a-permissions"><thead><tr><th>Bölmə</th>${["read", "create", "update", "delete", "reveal"].map((a) => `<th>${labels[a]}</th>`).join("")}</tr></thead><tbody>${state.meta.modules.map((m) => `<tr><td>${esc(m.title)}</td>${["read", "create", "update", "delete", "reveal"].map((a) => `<td>${a === "reveal" ? "—" : `<input type="checkbox" data-permission-module="${m.id}" data-permission-action="${a}" ${role.permissions[m.id]?.includes(a) ? "checked" : ""} ${role.protected || state.user.role_id !== "super_admin" ? "disabled" : ""} aria-label="${esc(m.title + " " + labels[a])}">`}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     const actions = [{ label: "Bağla" }];
     if (!role.protected && state.user.role_id === "super_admin")
       actions.push({
         label: "İcazələri saxla",
         style: "a-button--primary",
         run: async (d) => {
-          const permissions = {};
+          const visibleIds = new Set(state.meta.modules.map((m) => m.id));
+          const permissions = Object.fromEntries(
+            Object.entries(role.permissions).filter(
+              ([id]) => !visibleIds.has(id),
+            ),
+          );
           d.querySelectorAll("[data-permission-module]:checked").forEach((n) =>
             (permissions[n.dataset.permissionModule] ??= []).push(
               n.dataset.permissionAction,
@@ -977,7 +1004,7 @@ async function rolesDialog() {
               permissions,
             },
           });
-          state.meta = await api("admin/meta");
+          state.meta = visibleMeta(await api("admin/meta"));
           toast("Səlahiyyətlər saxlanıldı.");
         },
       });
@@ -1128,11 +1155,11 @@ async function profileDialog() {
   };
   return pending;
 }
-async function integrationsDialog() {
+async function integrationsDialog(selected = "integrations") {
   const c = await api("admin/integrations");
-  return modal(
+  const pending = modal(
     "Server inteqrasiyaları",
-    `<p>Məxfi açarlar serverin .env faylında saxlanılır və buraya geri qaytarılmır. Boş şifrə sahəsi əvvəlki açarı saxlayır.</p><label>SMTP hostu<input data-smtp-host value="${esc(c.smtpHost)}"></label><label>SMTP portu<input type="number" data-smtp-port value="${c.smtpPort}"></label><label>SMTP istifadəçisi<input data-smtp-user value="${esc(c.smtpUser)}"></label><label>Göndərən e-poçt<input type="email" data-smtp-from value="${esc(c.smtpFrom)}"></label><label>SMTP şifrəsi<input type="password" autocomplete="new-password" data-smtp-password placeholder="${c.smtpPasswordConfigured ? "Açar var; dəyişmək üçün yazın" : "Qoşulmayıb"}"></label><label>Ödəniş webhook HMAC açarı<input type="password" autocomplete="new-password" data-webhook-secret placeholder="${c.webhookConfigured ? "Açar var; dəyişmək üçün yazın" : "Ən azı 32 simvol"}"></label><p>Webhook müqaviləsi texniki sənəddə göstərilir. Kart provayderi adapteri və müqaviləsi ayrıca təsdiqlənməlidir.</p><h3>PUBG Mobile oyunçu ID-si</h3><label>Yoxlama xidməti<select data-pubg-provider><option value="">Qoşulmayıb</option value="volsever" ${c.pubgLookupProvider === "volsever" ? "selected" : ""}>Volsever · PUBG Mobile Global</option></select></label><label>Volsever API açarı<input type="password" autocomplete="new-password" data-pubg-api-key placeholder="${c.pubgLookupKeyConfigured ? "Açar var; dəyişmək üçün yazın" : "pk_live_…"}"></label><p>Açar müştəri saytına göndərilmir. Boş saxlasanız mövcud açar qorunur.</p><label>Cari administrator şifrəsi<input type="password" autocomplete="current-password" data-integration-password></label>${state.user.mfa_enabled ? "<label>2FA və ya bərpa kodu<input data-integration-code></label>" : ""}`,
+    `<div class="a-integration-tabs" role="tablist" aria-label="Server inteqrasiyaları"><button type="button" role="tab" data-integration-tab="email">${icon("mail")}E-poçt və SMTP</button><button type="button" role="tab" data-integration-tab="payments">${icon("wallet-cards")}Webhook</button><button type="button" role="tab" data-integration-tab="integrations">${icon("code-xml")}Oyunçu ID-si</button></div><p>Məxfi açarlar serverin .env faylında saxlanılır və buraya geri qaytarılmır. Boş şifrə sahəsi əvvəlki açarı saxlayır.</p><section data-integration-section="email"><label>SMTP hostu<input data-smtp-host value="${esc(c.smtpHost)}"></label><label>SMTP portu<input type="number" data-smtp-port value="${c.smtpPort}"></label><label>SMTP istifadəçisi<input data-smtp-user value="${esc(c.smtpUser)}"></label><label>Göndərən e-poçt<input type="email" data-smtp-from value="${esc(c.smtpFrom)}"></label><label>SMTP şifrəsi<input type="password" autocomplete="new-password" data-smtp-password placeholder="${c.smtpPasswordConfigured ? "Açar var; dəyişmək üçün yazın" : "Qoşulmayıb"}"></label></section><section data-integration-section="payments"><label>Ödəniş webhook HMAC açarı<input type="password" autocomplete="new-password" data-webhook-secret placeholder="${c.webhookConfigured ? "Açar var; dəyişmək üçün yazın" : "Ən azı 32 simvol"}"></label><p>Webhook müqaviləsi texniki sənəddə göstərilir. Kart provayderi adapteri və müqaviləsi ayrıca təsdiqlənməlidir.</p></section><section data-integration-section="integrations"><h3>PUBG Mobile oyunçu ID-si</h3><label>Yoxlama xidməti<select data-pubg-provider><option value="">Qoşulmayıb</option value="volsever" ${c.pubgLookupProvider === "volsever" ? "selected" : ""}>Volsever · PUBG Mobile Global</option></select></label><label>Volsever API açarı<input type="password" autocomplete="new-password" data-pubg-api-key placeholder="${c.pubgLookupKeyConfigured ? "Açar var; dəyişmək üçün yazın" : "pk_live_…"}"></label><p>Açar müştəri saytına göndərilmir. Boş saxlasanız mövcud açar qorunur.</p></section><div class="a-integration-security">${icon("shield-check")}<span>Dəyişiklikləri administrator şifrəsi ilə təsdiqləyin.</span></div><label>Cari administrator şifrəsi<input type="password" autocomplete="current-password" data-integration-password></label>${state.user.mfa_enabled ? "<label>2FA və ya bərpa kodu<input data-integration-code></label>" : ""}`,
     [
       { label: "Ləğv et" },
       {
@@ -1155,16 +1182,45 @@ async function integrationsDialog() {
               code: d.querySelector("[data-integration-code]")?.value,
             },
           });
-          state.meta = await api("admin/meta");
+          state.meta = visibleMeta(await api("admin/meta"));
           toast("Server inteqrasiyaları saxlanıldı.");
           render();
         },
       },
     ],
   );
+  const dialog = document.querySelector("[data-dialog]");
+  const select = (id) => {
+    dialog
+      .querySelectorAll("[data-integration-section]")
+      .forEach((n) => (n.hidden = n.dataset.integrationSection !== id));
+    dialog.querySelectorAll("[data-integration-tab]").forEach((n) => {
+      n.setAttribute("aria-selected", String(n.dataset.integrationTab === id));
+      n.tabIndex = n.dataset.integrationTab === id ? 0 : -1;
+    });
+  };
+  dialog.querySelectorAll("[data-integration-tab]").forEach((n, i, all) => {
+    n.onclick = () => select(n.dataset.integrationTab);
+    n.onkeydown = (e) => {
+      if (["ArrowRight", "ArrowLeft"].includes(e.key)) {
+        e.preventDefault();
+        const next =
+          all[
+            (i + (e.key === "ArrowRight" ? 1 : -1) + all.length) % all.length
+          ];
+        next.click();
+        next.focus();
+      }
+    };
+  });
+  select(["email", "payments"].includes(selected) ? selected : "integrations");
+  return pending;
 }
 async function command(name, node) {
   switch (name) {
+    case "search":
+      palette.open();
+      break;
     case "sidebar":
       if (matchMedia("(max-width:900px)").matches)
         layout.classList.toggle("is-mobile-open");
@@ -1187,6 +1243,7 @@ async function command(name, node) {
       break;
     }
     case "logout":
+      if (!(await canLeave())) return;
       await api("auth/admin/logout", { method: "POST" });
       location.assign("/admin/login");
       break;
@@ -1275,40 +1332,6 @@ async function command(name, node) {
       );
       break;
     }
-    case "import":
-      modal(
-        "Rəqəmsal kodları idxal et",
-        `<p>Kodlar bazada şifrələnir. Təkrar kodlar əlavə edilməyəcək.</p><label>Məhsul<select data-import-product>${state.meta.products.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select></label><label>Variant SKU-su (variant yoxdursa boş saxlayın)<input data-import-sku maxlength="100"></label><label>Kodlar — hər sətirdə bir kod<textarea data-import-codes rows="8" maxlength="450000"></textarea></label><label>Və ya TXT faylı<button type="button" class="a-button" data-import-choose>TXT faylı seç</button><input hidden type="file" accept="text/plain,.txt" data-import-file></label>`,
-        [
-          { label: "Ləğv et" },
-          {
-            label: "Kodları idxal et",
-            style: "a-button--primary",
-            run: async (d) => {
-              const result = await api("admin/inventory/import", {
-                method: "POST",
-                body: {
-                  productId: d.querySelector("[data-import-product]").value,
-                  codes: d.querySelector("[data-import-codes]").value,
-                },
-              });
-              toast(
-                `${result.inserted} kod əlavə edildi, ${result.duplicates} təkrar buraxıldı.`,
-              );
-              render();
-            },
-          },
-        ],
-      );
-      document.querySelector("[data-import-choose]").onclick = () =>
-        document.querySelector("[data-import-file]").click();
-      document.querySelector("[data-import-file]").onchange = async (e) => {
-        if (e.target.files[0]?.size > 450000)
-          return toast("Fayl maksimum 450 KB ola bilər.", true);
-        document.querySelector("[data-import-codes]").value =
-          await e.target.files[0].text();
-      };
-      break;
     case "bulk": {
       const action = main.querySelector("[data-bulk-action]").value;
       if (!action) return toast("Əməliyyat seçin.", true);
@@ -1375,54 +1398,6 @@ async function rowAction(action, id) {
           toast("Əməliyyat tamamlandı.");
           render();
         },
-      );
-      break;
-    case "revoke":
-      confirm(
-        "Kodu ləğv et",
-        "Bu istifadə edilməmiş kod artıq çatdırılma üçün seçilməyəcək.",
-        async () => {
-          await api("admin/inventory/" + id, { method: "DELETE" });
-          toast("Kod ləğv edildi.");
-          render();
-        },
-      );
-      break;
-    case "reveal":
-      modal(
-        "Koda məhdud giriş",
-        '<p>Kodun açılması fəaliyyət tarixçəsinə yazılacaq.</p><label>Səbəb<input data-reveal-reason minlength="5"></label>',
-        [
-          { label: "Ləğv et" },
-          {
-            label: "Kodu göstər",
-            style: "a-button--primary",
-            run: async (d) => {
-              const result = await api("admin/inventory/" + id + "/reveal", {
-                method: "POST",
-                body: { reason: d.querySelector("[data-reveal-reason]").value },
-              });
-              setTimeout(() => {
-                modal(
-                  "Məxfi məhsul kodu",
-                  `<p>Bu kod yaddaşa və ya brauzer tarixçəsinə yazılmır. Pəncərə 30 saniyə sonra bağlanacaq.</p><pre>${esc(result.code)}</pre>`,
-                  [{ label: "Bağla" }],
-                );
-                setTimeout(() => {
-                  const dialog = document.querySelector("[data-dialog]");
-                  if (
-                    dialog.open &&
-                    dialog.querySelector("h2").textContent ===
-                      "Məxfi məhsul kodu"
-                  ) {
-                    dialog.close();
-                    dialog.querySelector("[data-dialog-body]").textContent = "";
-                  }
-                }, 30000);
-              }, 0);
-            },
-          },
-        ],
       );
       break;
     case "read":
@@ -1540,60 +1515,46 @@ document.addEventListener("click", async (e) => {
         ],
       );
     }
-    if (!e.target.closest(".a-top-actions"))
+    if (!e.target.closest(".a-top-actions")) {
       document.querySelector("[data-profile-menu]").hidden = true;
-    if (!e.target.closest(".a-global-search"))
-      document.querySelector("[data-search-results]").hidden = true;
+      document
+        .querySelector('[data-command="profile"]')
+        .setAttribute("aria-expanded", "false");
+    }
   } catch (e) {
     toast(e.message, true);
   }
 });
-document
-  .querySelector("[data-global-search]")
-  .addEventListener("input", (e) => {
-    clearTimeout(searchTimer);
-    const q = e.target.value;
-    const box = document.querySelector("[data-search-results]");
-    if (q.trim().length < 2) {
-      box.hidden = true;
-      return;
-    }
-    searchTimer = setTimeout(async () => {
-      try {
-        const result = await api("admin/search?q=" + encodeURIComponent(q));
-        box.innerHTML = result.items.length
-          ? result.items
-              .map(
-                (r) =>
-                  `<a href="${route(r.collection, r.id, "edit")}" data-route>${esc(r.title)}<small>${esc(moduleBy(r.collection)?.title || r.collection)}</small></a>`,
-              )
-              .join("")
-          : '<div class="a-empty">Nəticə tapılmadı.</div>';
-        box.hidden = false;
-      } catch (e) {
-        toast(e.message, true);
-      }
-    }, 300);
-  });
+const palette = commandPalette({
+  getModules: () => state.meta?.modules || [],
+  navigate,
+});
 document.addEventListener("keydown", (e) => {
-  if (e.key === "/" && !e.target.matches("input,textarea,[contenteditable]")) {
-    e.preventDefault();
-    document.querySelector("[data-global-search]").focus();
-  }
   if (e.key === "Escape") {
     layout.classList.remove("is-mobile-open");
     document.querySelector("[data-profile-menu]").hidden = true;
-    document.querySelector("[data-search-results]").hidden = true;
   }
 });
-window.addEventListener("popstate", render);
+let lastPath = location.href;
+window.addEventListener("digione:admin-location", () => {
+  lastPath = location.href;
+});
+window.addEventListener("popstate", async () => {
+  const next = location.href;
+  if (!(await canLeave())) {
+    history.pushState({}, "", lastPath);
+    return;
+  }
+  lastPath = next;
+  render();
+});
+
 async function updateNotifications() {
   if (!allowed("notifications")) return;
   try {
     const result = await api("admin/notifications?limit=1");
-    const n = document.querySelector("[data-unread]");
-    n.hidden = !result.unread;
-    n.textContent = result.unread > 99 ? "99+" : result.unread;
+    state.unread = result.unread;
+    nav();
   } catch {}
 }
 try {
@@ -1603,9 +1564,8 @@ try {
     location.replace("/admin/login");
   } else {
     state.user = session.admin;
-    state.meta = await api("admin/meta");
-    document.querySelector('[data-command="notifications"]').hidden =
-      !allowed("notifications");
+    state.meta = visibleMeta(await api("admin/meta"));
+
     if (state.meta.environment === "test")
       document.querySelector(".a-page-footer span").textContent =
         "Yoxlama mühiti · ayrıca test bazası";
@@ -1623,6 +1583,9 @@ try {
     } catch {}
     await render();
     updateNotifications();
+    setInterval(() => {
+      if (!document.hidden) updateNotifications();
+    }, 60000);
   }
 } catch (e) {
   main.innerHTML = `<div class="a-error">${esc(e.message)}</div>`;

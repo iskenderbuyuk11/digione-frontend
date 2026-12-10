@@ -1,5 +1,5 @@
-import { api, esc, icon, money, date } from "./api.js?v=21";
-import { toast, asset } from "./ui.js?v=21";
+import { api, esc, icon, money, date } from "./api.js?v=10a78a3e7a99";
+import { toast, asset } from "./ui.js?v=316d52710bf4";
 export async function wheelPage(main, heading, canEdit) {
   const data = await api("admin/wheel");
   let settings = data.settings,
