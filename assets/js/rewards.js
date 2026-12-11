@@ -66,7 +66,7 @@
     return `<svg viewBox="0 0 500 500" class="rw-wheel-svg" role="img" aria-label="Şans çarxının mükafat sektorları"><circle cx="250" cy="256" r="235" fill="#080808"/><circle cx="250" cy="250" r="233" fill="#181818" stroke="#ffd600" stroke-width="6"/><g class="rw-wheel-disc">${paths}</g><circle cx="250" cy="250" r="213" fill="none" stroke="#ffd60070" stroke-width="2"/><circle cx="250" cy="250" r="53" fill="#111" stroke="#ffd600" stroke-width="4"/><image href="${esc(window.DigioneRuntime?.asset(logo) || logo)}" x="219" y="219" width="62" height="62"/>${Array.from({ length: 32 }, (_, i) => `<circle cx="${250 + 224 * Math.cos((i * Math.PI) / 16)}" cy="${250 + 224 * Math.sin((i * Math.PI) / 16)}" r="2" fill="#ffe675"/>`).join("")}</svg>`;
   }
   function cards(systems, compact = false) {
-    return `<div class="rw-grid ${compact ? "rw-grid--compact" : ""}">${systems.map((s, i) => `<article class="rw-card rw-card--${i}"><div class="rw-card-art" aria-hidden="true"><span></span><span></span>${icon(s.icon)}</div><span class="rw-tag">Tezliklə</span><h2>${esc(s.title)}</h2><p>${esc(s.description)}</p>${s.url ? `<a class="rw-link" href="${esc(s.url)}">Şans çarxına bax ${icon("arrow-up-right")}</a>` : '<button class="rw-link" disabled>Hazırlanır</button>'}</article>`).join("")}</div>`;
+    return `<div class="rw-grid ${compact ? "rw-grid--compact" : ""}">${systems.map((s, i) => `<article class="rw-card rw-card--${i}"><div class="rw-card-art" aria-hidden="true"><span></span><span></span>${icon(s.icon)}</div><span class="rw-tag">${s.enabled ? "Aktiv" : s.id === "wheel" ? "Tezliklə" : "Deaktiv"}</span><h2>${esc(s.title)}</h2><p>${esc(s.description)}</p>${s.url || s.enabled ? `<a class="rw-link" href="${esc(s.url || "/rewards#rp-" + s.id)}">Bölməyə bax ${icon("arrow-up-right")}</a>` : ""}</article>`).join("")}</div>`;
   }
   const historyRequests = new WeakMap();
   async function history(host, page = 1) {
@@ -97,7 +97,7 @@
     try {
       const d = await load();
       if (!host.isConnected || !isCurrent()) return;
-      host.innerHTML = `<div class="rw-section-head"><div><h2>Mükafatların bir yerdə</h2><p>Yeni imkanlar hazırlanır. Əvvəlki tarixçən qorunur.</p></div><a class="rw-link" href="/rewards">Bütün mükafatlara bax ${icon("arrow-up-right")}</a></div>${cards(d.systems, true)}<h2>Mükafat tarixçəsi</h2><div data-rw-history></div>`;
+      host.innerHTML = `<div class="rw-section-head"><div><h2>Mükafatların bir yerdə</h2><p>Dəvətlərini, gündəlik tapşırıqlarını və nailiyyətlərini izlə.</p></div><a class="rw-link" href="/rewards">Bütün mükafatlara bax ${icon("arrow-up-right")}</a></div>${cards(d.systems, true)}<h2>Şans çarxının tarixçəsi</h2><div data-rw-history></div>`;
       await history(host.querySelector("[data-rw-history]"));
     } catch (e) {
       if (!host.isConnected || !isCurrent()) return;
@@ -120,6 +120,11 @@
     root.innerHTML =
       '<div class="rw-skeleton" role="status">Mükafat mərkəzi yüklənir…</div>';
     try {
+      if (!wheel && window.DigioneRewardProgram) {
+        const overview = await load();
+        window.DigioneRewardProgram.mount(root, overview.systems.find((s) => s.id === "wheel"), history);
+        return;
+      }
       const [d, catalog] = await Promise.all([
         load(),
         wheel ? window.DigioneApi.request("wheel/catalog") : null,

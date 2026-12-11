@@ -353,6 +353,12 @@
           product.seoDescription || product.description || product.name,
         );
       render();
+      // The server counts each eligible product only once per customer and Baku day.
+      if (!product.isSample)
+        api.session().then((user) => user && api.request("rewards/views", {
+          method: "POST",
+          body: { product: product.id },
+        })).catch(() => {});
     } catch (e) {
       root.innerHTML = `<div class="pd-alert"><h1>Məhsul yüklənmədi</h1><p>${esc(e.message)}</p><button class="dg-primary" type="button" data-pd-retry>Yenidən cəhd et</button> <a href="/">Ana səhifə</a></div>`;
       root.querySelector("[data-pd-retry]").onclick = load;

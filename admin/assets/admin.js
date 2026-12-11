@@ -23,7 +23,7 @@ import {
   navigation,
   commandPalette,
   enhanceRowActions,
-} from "./workspace.js?v=1cc2c976c861";
+} from "./workspace.js?v=cbb0035da40f";
 import { settingsPage, canLeave } from "./settings.js?v=630f47257fae";
 const visibleMeta = (meta) => ({
   ...meta,
@@ -168,6 +168,13 @@ async function render() {
         heading(module, "", "Texniki rejim və developer giriş icazələri."),
         () => version === loadVersion,
       );
+    } else if (module.id === "rewards") {
+      const { rewardPage } = await import("./reward-management.js?v=71f6ca8e3c0b");
+      await rewardPage(main, heading(module, "", "Dəvətləri, gündəlik tapşırıqları, nailiyyətləri və bonus limitlərini idarə edin."), {
+        create: allowed("rewards", "create"),
+        update: allowed("rewards", "update"),
+        delete: allowed("rewards", "delete"),
+      }, () => version === loadVersion);
     } else if (module.id === "wheel") {
       const { wheelPage } =
         await import("./wheel-management.js?v=ed4db83d1368");

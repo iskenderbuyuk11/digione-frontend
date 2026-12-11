@@ -267,11 +267,15 @@
     root.classList.add("dg-auth-host");
     document.title = register ? "Qeydiyyat — Digione.az" : "Giriş — Digione.az";
     const fields = register
-      ? `<div class="dg-auth-names">${field("firstName", "Ad", "text", 'autocomplete="given-name" required minlength="2" maxlength="60" placeholder="Adınız"')}${field("lastName", "Soyad", "text", 'autocomplete="family-name" required minlength="2" maxlength="60" placeholder="Soyadınız"')}</div>${field("email", "E-poçt", "email", 'autocomplete="email" required maxlength="254" placeholder="adiniz@example.com"')}<div class="dg-auth-field" data-auth-field="phone"><label for="dg-auth-phone">Telefon nömrəsi</label><div class="dg-auth-phone"><select name="countryCode" aria-label="Ölkə kodu" autocomplete="tel-country-code"><option value="+994">AZ +994</option><option value="+90">TR +90</option><option value="+1">US +1</option><option value="+44">UK +44</option><option value="+49">DE +49</option><option value="+7">KZ +7</option></select><input id="dg-auth-phone" name="phone" type="tel" autocomplete="tel-national" inputmode="tel" maxlength="20" required placeholder="50 123 45 67" aria-describedby="dg-auth-phone-error"></div><small id="dg-auth-phone-error" data-error="phone" hidden></small></div>${field("password", "Şifrə", "password", 'autocomplete="new-password" minlength="14" maxlength="128" required placeholder="Ən azı 14 simvol"')}<div class="dg-auth-strength" data-strength="0"><span></span><span></span><span></span><span></span><small data-strength-label>Ən azı 14 simvol istifadə edin.</small></div><div class="dg-auth-consent"><label><input name="terms" type="checkbox" required aria-describedby="dg-auth-terms-error"><span><a href="/melumat/topic=terms" target="_blank" rel="noopener">İstifadə şərtlərini</a> və <a href="/melumat/topic=privacy" target="_blank" rel="noopener">məxfilik siyasətini</a> qəbul edirəm.</span></label><small id="dg-auth-terms-error" data-error="terms" hidden></small></div>`
+      ? `<div class="dg-auth-names">${field("firstName", "Ad", "text", 'autocomplete="given-name" required minlength="2" maxlength="60" placeholder="Adınız"')}${field("lastName", "Soyad", "text", 'autocomplete="family-name" required minlength="2" maxlength="60" placeholder="Soyadınız"')}</div>${field("email", "E-poçt", "email", 'autocomplete="email" required maxlength="254" placeholder="adiniz@example.com"')}<div class="dg-auth-field" data-auth-field="phone"><label for="dg-auth-phone">Telefon nömrəsi</label><div class="dg-auth-phone"><select name="countryCode" aria-label="Ölkə kodu" autocomplete="tel-country-code"><option value="+994">AZ +994</option><option value="+90">TR +90</option><option value="+1">US +1</option><option value="+44">UK +44</option><option value="+49">DE +49</option><option value="+7">KZ +7</option></select><input id="dg-auth-phone" name="phone" type="tel" autocomplete="tel-national" inputmode="tel" maxlength="20" required placeholder="50 123 45 67" aria-describedby="dg-auth-phone-error"></div><small id="dg-auth-phone-error" data-error="phone" hidden></small></div>${field("password", "Şifrə", "password", 'autocomplete="new-password" minlength="14" maxlength="128" required placeholder="Ən azı 14 simvol"')}<div class="dg-auth-strength" data-strength="0"><span></span><span></span><span></span><span></span><small data-strength-label>Ən azı 14 simvol istifadə edin.</small></div>${field("referral", "Dəvət kodu (istəyə bağlı)", "text", 'autocomplete="off" maxlength="24" placeholder="Dəvət kodun varsa yaz"')}<div class="dg-auth-consent"><label><input name="terms" type="checkbox" required aria-describedby="dg-auth-terms-error"><span><a href="/melumat/topic=terms" target="_blank" rel="noopener">İstifadə şərtlərini</a> və <a href="/melumat/topic=privacy" target="_blank" rel="noopener">məxfilik siyasətini</a> qəbul edirəm.</span></label><small id="dg-auth-terms-error" data-error="terms" hidden></small></div>`
       : `${field("email", "E-poçt", "email", 'autocomplete="username" required maxlength="254" placeholder="adiniz@example.com"')}${field("password", "Şifrə", "password", 'autocomplete="current-password" required maxlength="128" placeholder="Şifrənizi daxil edin"')}<div class="dg-auth-options"><label><input type="checkbox" name="remember">Məni xatırla</label><button type="button" data-auth-forgot>Şifrəmi unutdum</button></div>`;
     root.innerHTML = `<section class="dg-auth-shell ${register ? "is-register" : ""}"><div class="dg-auth-form-panel"><div class="dg-auth-form-heading"><span class="dg-auth-eyebrow">${icon("shield-check")}DİGİONE HESABINIZ</span><h1>${register ? "Hesabınızı yaradın" : "Hesabınıza daxil olun"}</h1><p>${register ? "Rəqəmsal dünyaya ilk addımınızı atın." : "Digione.az-a yenidən xoş gəlmisiniz!"}</p></div>${register ? google() + divider("və ya e-poçt ilə") : ""}<form data-account-auth="${register ? "register" : "login"}" novalidate>${fields}<p class="dg-auth-notice" data-auth-notice hidden role="alert"></p><button class="dg-auth-button dg-auth-submit" type="submit"><span>${register ? "Qeydiyyatdan keç" : "Giriş et"}</span><span class="dg-auth-spinner" aria-hidden="true"></span></button></form>${register ? "" : divider("və ya") + google()}<p class="dg-auth-switch">${register ? "Artıq hesabınız var?" : "Hesabınız yoxdur?"} <a href="${register ? "/login" : "/register"}" data-auth-switch>${register ? "Giriş et" : "Qeydiyyatdan keçin"}</a></p></div>${visual()}</section>`;
     const form = root.querySelector("form"),
       notice = form.querySelector("[data-auth-notice]");
+    if (register) {
+      const referral = new URLSearchParams(location.search).get("ref");
+      if (/^[a-f0-9]{24}$/i.test(referral || "")) form.elements.referral.value = referral;
+    }
     const googleButton = root.querySelector("[data-auth-google]");
     const googleNote = root.querySelector("[data-google-note]");
     api
@@ -311,6 +315,12 @@
     }
     googleButton.onclick = async () => {
       notice.hidden = true;
+      if (register && form.elements.referral.value.trim() &&
+        !/^[a-f0-9]{24}$/i.test(form.elements.referral.value.trim())) {
+        showField("referral", "24 simvolluq dəvət kodunu yoxlayın.");
+        form.elements.referral.focus();
+        return;
+      }
       if (register && !form.elements.terms.checked) {
         showField(
           "terms",
@@ -328,6 +338,7 @@
             next: new URLSearchParams(location.search).get("next") || "/",
             mode: register ? "register" : "login",
             terms: !register || form.elements.terms.checked,
+            referral: register ? form.elements.referral.value.trim().toLowerCase() : null,
           },
         });
         const url = new URL(response.url);
@@ -376,6 +387,8 @@
           errors.password = "Şifrə ən azı 14 simvoldan ibarət olmalıdır.";
         if (!form.elements.terms.checked)
           errors.terms = "Davam etmək üçün şərtləri qəbul edin.";
+        if (v.referral?.trim() && !/^[a-f0-9]{24}$/i.test(v.referral.trim()))
+          errors.referral = "24 simvolluq dəvət kodunu yoxlayın.";
       }
       return { values: v, errors };
     }
@@ -466,7 +479,10 @@
             ...values,
             email: values.email.trim(),
             ...(register
-              ? { terms: form.elements.terms.checked }
+              ? {
+                  terms: form.elements.terms.checked,
+                  referral: form.elements.referral.value.trim().toLowerCase(),
+                }
               : { remember: form.elements.remember.checked }),
           },
         });

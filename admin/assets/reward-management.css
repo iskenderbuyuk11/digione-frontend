@@ -1,0 +1,31 @@
+.rp-admin-tabs,
+.rp-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.rp-admin-tabs { margin: 0 0 12px; }
+.rp-admin-tabs [aria-pressed="true"] { border-color: #c7a600; background: #ffd600; color: #191500; }
+.rp-admin-status:empty { display: none; }
+.rp-admin-status { margin: 10px 0; font-weight: 700; }
+.rp-admin-panel { margin: 12px 0; }
+.rp-admin-panel > h2 { margin: 0 0 14px; font-size: 19px; }
+.rp-admin-panel details { border-top: 1px solid var(--a-line); padding: 11px 0; }
+.rp-admin-panel summary { cursor: pointer; font-weight: 750; }
+.rp-admin-panel summary small { margin-left: 5px; font-weight: 500; color: var(--a-muted); }
+.rp-admin-panel .dg-icon { width: 16px; height: 16px; vertical-align: middle; }
+.rp-admin-panel fieldset { min-width: 0; padding: 0; margin: 12px 0; border: 0; }
+.rp-admin-panel .a-form-grid { margin-bottom: 13px; }
+.rp-admin-check { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.rp-admin-search { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-bottom: 12px; }
+.rp-admin-search .a-field { flex: 0 1 360px; }
+.rp-admin-table { overflow-x: auto; }
+.rp-admin-table table { width: 100%; min-width: 420px; border-collapse: collapse; }
+.rp-admin-table th, .rp-admin-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--a-line); }
+.rp-admin-table small { display: block; color: var(--a-muted); overflow-wrap: anywhere; }
+.rp-admin-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(128px,1fr)); gap: 10px; }
+.rp-admin-metrics article { display: flex; flex-direction: column; gap: 4px; }
+.rp-admin-metrics article > span { color: var(--a-muted); }
+.rp-admin-metrics article > strong { font-size: 26px; }
+.rp-admin-panel .rp-admin-actions { margin-top: 8px; }

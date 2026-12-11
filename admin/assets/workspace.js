@@ -103,7 +103,7 @@ const groups = [
   [
     "marketing",
     "Marketinq",
-    ["banners", "discounts", "coupons", "bonus", "wheel", "marquee"],
+    ["banners", "discounts", "coupons", "bonus", "rewards", "wheel", "marquee"],
   ],
   [
     "customers",

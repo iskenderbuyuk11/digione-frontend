@@ -78,6 +78,24 @@
     calculate();
   }
   function calculate() {
+    const aside = root.querySelector("#bonus-rules");
+    if (data.terms) {
+      const rules = document.createElement("details");
+      const title = document.createElement("summary");
+      title.textContent = data.terms.title;
+      const list = document.createElement("ul");
+      for (const rule of data.terms.rules) {
+        const item = document.createElement("li");
+        item.textContent = rule;
+        list.append(item);
+      }
+      rules.append(title, list);
+      const rewards = document.createElement("a");
+      rewards.href = "/rewards";
+      rewards.textContent = "Mükafatlar mərkəzinə keç";
+      rewards.className = "bn-link";
+      aside?.append(rules, rewards);
+    }
     const input = root.querySelector("[data-bonus-calculator]");
     if (!input) return;
     const raw = input.value.trim(),
@@ -128,6 +146,10 @@
       );
       if (id !== request) return;
       data = result;
+      if (data.terms && !data.terms.acceptedAt) {
+        window.DigioneRewardProgram.showTerms(root, data.terms, () => load(true));
+        return;
+      }
       const lastPage = Math.max(1, Math.ceil(data.total / data.limit));
       if (page > lastPage) {
         page = lastPage;
