@@ -1,5 +1,7 @@
 .dg-product-card {
   --product-accent: #ffda26;
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -13,8 +15,8 @@
 }
 
 .dg-product-card__media {
-  position: relative;
-  aspect-ratio: 4 / 3;
+  position: absolute;
+  inset: 0;
   background: #eaeaf0;
 }
 
@@ -38,6 +40,8 @@
 }
 
 .dg-product-card__art > .dg-icon {
+  position: absolute;
+  top: 25%;
   width: 30px;
   height: 30px;
 }
@@ -55,7 +59,7 @@
 }
 
 .dg-product-card__art img {
-  object-fit: contain;
+  object-fit: cover;
 }
 
 .dg-product-card__stock {
@@ -140,14 +144,15 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  margin-top: clamp(96px, 62cqi, 172px);
   padding: 10px clamp(8px, 5cqi, 14px) clamp(8px, 5cqi, 14px);
-  background: linear-gradient(180deg, #26262b, #131316 52%, #0a0a0d);
+  background: linear-gradient(180deg, rgb(5 5 8 / 76%), rgb(5 5 8 / 92%) 54%, #08080b);
 }
 
 .dg-product-card__body::before {
   position: absolute;
-  inset: -18px 0 100%;
-  background: linear-gradient(transparent, #26262b);
+  inset: -40px 0 100%;
+  background: linear-gradient(transparent, rgb(5 5 8 / 76%));
   content: "";
   pointer-events: none;
 }
@@ -256,9 +261,8 @@
   color: #9df2b7;
 }
 
-.dg-bestseller .dg-product-card__media {
-  aspect-ratio: auto;
-  height: 104px;
+.dg-bestseller .dg-product-card__body {
+  margin-top: 104px;
 }
 
 @container (max-width: 175px) {
@@ -297,6 +301,38 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .dg-product-card {
+    transition: translate 260ms ease, border-color 260ms ease, box-shadow 260ms ease;
+  }
+  .dg-product-card__art img {
+    transition: scale 360ms ease;
+  }
+  .dg-product-card__art::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 32%, rgb(255 241 180 / 22%) 48%, transparent 63%);
+    translate: -110% 0;
+    content: "";
+    pointer-events: none;
+  }
+  .dg-product-card:has(:focus-visible) {
+    border-color: rgb(255 218 38 / 62%);
+    box-shadow: 0 10px 26px rgb(0 0 0 / 28%), 0 0 18px rgb(255 218 38 / 14%);
+  }
+  @media (hover: hover) {
+    .dg-product-card:hover {
+      translate: 0 -3px;
+      border-color: rgb(255 218 38 / 62%);
+      box-shadow: 0 10px 26px rgb(0 0 0 / 28%), 0 0 18px rgb(255 218 38 / 14%);
+    }
+    .dg-product-card:hover .dg-product-card__art img {
+      scale: 1.035;
+    }
+    .dg-product-card:hover .dg-product-card__art::after {
+      translate: 110% 0;
+      transition: translate 420ms ease-out;
+    }
+  }
   .dg-product-card.is-entering {
     animation: dg-product-card-enter 240ms ease-out both;
   }
