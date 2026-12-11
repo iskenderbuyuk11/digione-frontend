@@ -1,15 +1,16 @@
 (() => {
   "use strict";
   const production = [
-    "buykon.com",
-    "www.buykon.com",
-    "api.buykon.com",
-    "supportadmin.buykon.com",
-    "streamer.buykon.com",
+    "digione.az",
+    "www.digione.az",
+    "api.digione.az",
+    "supportadmin.digione.az",
+    "streamer.digione.az",
   ].includes(location.hostname);
-  const apiOrigin = production ? "https://api.buykon.com" : location.origin;
+  const apiOrigin = production ? "https://api.digione.az" : location.origin;
   window.DigioneRuntime = Object.freeze({
     apiOrigin,
+    storeOrigin: production ? "https://digione.az" : location.origin,
     api: (path) =>
       apiOrigin +
       "/api/" +

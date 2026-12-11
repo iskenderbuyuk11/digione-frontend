@@ -4,7 +4,7 @@ Admin bölməsi: /admin/developer-access. Yalnız super administrator idarə edi
 Aktiv texniki rejimdə icazəli IP-lər müştəri saytını görə bilir; digər ziyarətçilər 503 texniki səhifəsi alır.
 Admin panel açıq qalır. Yeni sifarişlər texniki rejimdə bağlı qalır.
 
-BUYKON.COM CPANEL-DƏDİR, API AZURE-DƏDİR
+DIGIONE.AZ CPANEL-DƏDİR, API AZURE-DƏDİR
 Node serveri yalnız Azure sorğularını idarə edir. cPanel-dəki HTML üçün aşağıdakı PHP giriş qatını
 bir dəfə qoşmaq lazımdır. Sonrakı rejim/IP dəyişiklikləri admin paneldən avtomatik ötürülür.
 
@@ -25,15 +25,15 @@ Nginx arxasında TRUST_PROXY=loopback mövcud olmalıdır; Nginx real client IP-
 3. CPANEL FRONTEND
 Frontend-i GitHub-a push edin. cPanel → Git Version Control → Manage → Pull or Deploy:
 Update from Remote, sonra Deploy HEAD Commit.
-.cpanel.yml maintenance-gateway.php faylını da buykon.com qovluğuna köçürür.
+.cpanel.yml maintenance-gateway.php faylını da digione.az qovluğuna köçürür.
 
 4. ŞƏXSİ HOSTİNQ KONFİQURASİYASI — BİR DƏFƏ
 cPanel File Manager-də /home/yqwthrxbik/.digione-edge.php yaradın.
-Bu fayl buykon.com qovluğunun İÇİNDƏ OLMAMALIDIR. İcazə 0600 seçin.
+Bu fayl digione.az qovluğunun İÇİNDƏ OLMAMALIDIR. İcazə 0600 seçin.
 Məzmun:
   <?php
   return [
-    'apiOrigin' => 'https://api.buykon.com',
+    'apiOrigin' => 'https://api.digione.az',
     'secret' => 'AZURE_FRONTEND_EDGE_SECRET_ILE_EYNI_ACAR',
   ];
 Nümunə mətni həqiqi yaradılmış açarla əvəz edin. Açarlarda boşluq və əlavə sətir olmasın.

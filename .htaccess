@@ -9,6 +9,8 @@ RewriteRule \.(?:zip|dump|sql|pem|key|log|map)$ - [R=404,END,NC]
 # Prevent direct access to HTML snapshots/templates before applying the public gate.
 RewriteCond %{THE_REQUEST} \s/+((?:admin/)?pages|prerender|backend|\.git)(?:[/\s?]) [NC]
 RewriteRule ^ - [R=404,END]
+RewriteCond %{HTTP_HOST} ^(?:www\.digione\.az|(?:www\.)?buykon\.com)$ [NC]
+RewriteRule ^ https://digione.az%{REQUEST_URI} [R=301,END,NE]
 # Catalog URLs require server-side resolution for canonical redirects and nested paths.
 RewriteRule ^(?:sitemap\.xml|robots\.txt)$ maintenance-gateway.php [END]
 RewriteRule ^(?:category|product)/[a-zA-Z0-9%/-]+/?$ maintenance-gateway.php [END]
@@ -35,9 +37,6 @@ RewriteRule ^streamer-assets/(.*)$ streamer/assets/$1 [END]
 RewriteRule ^streamer-connect/?$ streamer/connect.html [END]
 RewriteRule ^streamer/widget/[a-f0-9]{64}$ streamer/widget.html [END]
 RewriteRule ^streamer(?:/.*)?$ streamer/index.html [END]
-RewriteCond %{HTTP_HOST} ^www\.buykon\.com$ [NC]
-RewriteRule ^ https://buykon.com%{REQUEST_URI} [R=301,L]
-
 RewriteRule ^(profile|profil|balance|bonuses|checkout|support|cart|favorites|forgot-password|reset-password|login|register|endirimler|populyar|kateqoriya|xeberler|melumat)/$ /$1 [R=301,L]
 RewriteCond %{QUERY_STRING} (^|&)checkout(?:=|&|$) [NC]
 RewriteRule ^hesab(?:\.html)?/?$ /checkout [R=301,L,QSD]
@@ -68,7 +67,7 @@ Header always set Cache-Control "no-cache, max-age=0, must-revalidate"
 </FilesMatch>
 Header always set X-Content-Type-Options "nosniff"
 Header always set Referrer-Policy "strict-origin-when-cross-origin"
-Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://api.buykon.com; connect-src 'self' https://api.buykon.com wss://api.buykon.com; img-src 'self' data: https:; media-src 'self' https:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://api.digione.az; connect-src 'self' https://api.digione.az wss://api.digione.az; img-src 'self' data: https:; media-src 'self' https:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
 </IfModule>
 
 <IfModule mod_deflate.c>

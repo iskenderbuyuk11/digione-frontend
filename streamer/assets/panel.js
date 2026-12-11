@@ -63,10 +63,8 @@ const authRoutes = [
 ];
 const route = () =>
   location.pathname.slice(base.length).split("/").filter(Boolean);
-let storeOrigin =
-  window.DigioneRuntime.apiOrigin === location.origin
-    ? location.origin
-    : "https://buykon.com";
+let storeOrigin = window.DigioneRuntime.storeOrigin;
+const storeHost = () => esc(new URL(storeOrigin).hostname);
 try {
   document.documentElement.dataset.theme =
     (window.DigioneLegal?.allows("functional")
@@ -82,7 +80,7 @@ const wave = () =>
   Array.from({ length: 13 }, () => "<i></i>").join("") +
   "</div>";
 const glass = () =>
-  `<div class="orbit"></div><div class="glass-tile"><div class="brand">${brand()}</div>${wave()}<small>buykon.com</small></div>`;
+  `<div class="orbit"></div><div class="glass-tile"><div class="brand">${brand()}</div>${wave()}<small>${storeHost()}</small></div>`;
 const avatar = () =>
   `<span class="avatar">${user.avatar ? `<img src="${esc(window.DigioneRuntime.asset(user.avatar))}" alt="" referrerpolicy="no-referrer">` : esc(user.first_name[0] + user.last_name[0])}</span>`;
 function field(label, name, type = "text", value = "", extra = "") {
@@ -267,7 +265,7 @@ function shell(page) {
     )
     .join(
       "",
-    )}</nav><div class="sidebar-bottom"><div class="sidebar-tip">${icon("signal")}<strong>Yayımına Digione toxunuşu</strong><p>Widgetini yarat, bağlantını OBS-ə əlavə et və yayıma başla.</p><a href="${url("/guide")}" data-route>Təlimata bax ${icon("arrow")}</a></div><button type="button" data-action="logout">${icon("logout")}<span>Hesabdan çıxış</span></button></div></aside><header class="topbar"><div class="topbar-left"><button class="icon-button" data-action="sidebar" aria-label="Menyunu aç və ya bağla">${icon("menu")}</button><span>Yayım mərkəzi <b>/ ${labels[page] || "Widget Studio"}</b></span></div><div class="topbar-right"><a class="topbar-store" href="${esc(storeOrigin)}" target="_blank" rel="noopener">buykon.com ${icon("external")}</a>${themeButton()}<a class="icon-button" href="${url("/notifications")}" data-route aria-label="Bildirişlər">${icon("bell")}</a><a class="topbar-user" href="${url("/profile")}" data-route>${avatar()}<div><strong>${esc(user.first_name + " " + user.last_name)}</strong><small>@${esc(user.username)}</small></div></a></div></header><main class="content" id="content"></main></div>`;
+    )}</nav><div class="sidebar-bottom"><div class="sidebar-tip">${icon("signal")}<strong>Yayımına Digione toxunuşu</strong><p>Widgetini yarat, bağlantını OBS-ə əlavə et və yayıma başla.</p><a href="${url("/guide")}" data-route>Təlimata bax ${icon("arrow")}</a></div><button type="button" data-action="logout">${icon("logout")}<span>Hesabdan çıxış</span></button></div></aside><header class="topbar"><div class="topbar-left"><button class="icon-button" data-action="sidebar" aria-label="Menyunu aç və ya bağla">${icon("menu")}</button><span>Yayım mərkəzi <b>/ ${labels[page] || "Widget Studio"}</b></span></div><div class="topbar-right"><a class="topbar-store" href="${esc(storeOrigin)}" target="_blank" rel="noopener">${storeHost()} ${icon("external")}</a>${themeButton()}<a class="icon-button" href="${url("/notifications")}" data-route aria-label="Bildirişlər">${icon("bell")}</a><a class="topbar-user" href="${url("/profile")}" data-route>${avatar()}<div><strong>${esc(user.first_name + " " + user.last_name)}</strong><small>@${esc(user.username)}</small></div></a></div></header><main class="content" id="content"></main></div>`;
 }
 const heading = (eyebrow, title, description, action = "") =>
   `<div class="page-heading"><div><span class="eyebrow">${eyebrow}</span><h1>${title}</h1><p>${description}</p></div>${action}</div>`;
@@ -390,7 +388,7 @@ function studioPage(main, parts) {
               .join("") || "<p>Uyğun aktiv məhsul yoxdur.</p>"
           }</div>`
         : ""
-    }<div class="form-message" data-message role="status"></div></form><section class="panel studio-preview"><div class="preview-tools"><span>${icon("signal")} CANLI ÖNİZLƏMƏ</span><button data-action="stage-theme" class="icon-button" aria-label="Önizləmə fonunu dəyiş">${icon("theme")}</button></div><div class="preview-host studio-stage" id="studio-preview"></div><div class="preview-footer"><p data-dimensions>${c.width} × ${c.height} px</p><button data-action="replay">${icon("play")} Yenidən göstər</button></div><div class="studio-notes"><div><strong>Birbaşa OBS-ə</strong><p>Yadda saxladıqdan sonra dəyişikliklər avtomatik ötürülür.</p></div><div><strong>Həmişə Digione</strong><p>Brend və buykon.com ünvanı widgetin ayrılmaz hissəsidir.</p></div></div>${w ? `<div class="widget-token"><input readonly aria-label="OBS bağlantısı" value="${esc(widgetLink(w.token))}"><button data-action="copy-widget" data-id="${w.id}" class="icon-button" aria-label="Bağlantını kopyala">${icon("copy")}</button></div>` : ""}<div class="form-message">${icon("guide")} OBS-də Browser Source ölçülərini burada seçilən ölçülərlə eyni təyin et. ${t.id === "qr" ? "QR kodu ən azı 300 × 300 ölçüdə istifadə et." : ""}</div></section></div>`;
+    }<div class="form-message" data-message role="status"></div></form><section class="panel studio-preview"><div class="preview-tools"><span>${icon("signal")} CANLI ÖNİZLƏMƏ</span><button data-action="stage-theme" class="icon-button" aria-label="Önizləmə fonunu dəyiş">${icon("theme")}</button></div><div class="preview-host studio-stage" id="studio-preview"></div><div class="preview-footer"><p data-dimensions>${c.width} × ${c.height} px</p><button data-action="replay">${icon("play")} Yenidən göstər</button></div><div class="studio-notes"><div><strong>Birbaşa OBS-ə</strong><p>Yadda saxladıqdan sonra dəyişikliklər avtomatik ötürülür.</p></div><div><strong>Həmişə Digione</strong><p>Brend və ${storeHost()} ünvanı widgetin ayrılmaz hissəsidir.</p></div></div>${w ? `<div class="widget-token"><input readonly aria-label="OBS bağlantısı" value="${esc(widgetLink(w.token))}"><button data-action="copy-widget" data-id="${w.id}" class="icon-button" aria-label="Bağlantını kopyala">${icon("copy")}</button></div>` : ""}<div class="form-message">${icon("guide")} OBS-də Browser Source ölçülərini burada seçilən ölçülərlə eyni təyin et. ${t.id === "qr" ? "QR kodu ən azı 300 × 300 ölçüdə istifadə et." : ""}</div></section></div>`;
   const form = main.querySelector("form"),
     host = main.querySelector("#studio-preview");
   let dispose;
@@ -478,7 +476,7 @@ function profilePage(main) {
       "Yayımçı profilim",
       "Yayımçı hesabını və platformanı idarə et.",
     ) +
-    `<div class="settings-layout"><section class="panel panel-body"><div class="profile-card">${avatar()}<div><h2>${esc(user.first_name + " " + user.last_name)}</h2><p>${esc(user.email)}</p></div><span class="profile-platform">${platformLogo(user.platform)} @${esc(user.username)}</span></div><form data-profile><div class="form-grid">${field("Ad", "firstName", "text", user.first_name, 'required maxlength="60"')}${field("Soyad", "lastName", "text", user.last_name, 'required maxlength="60"')}${field("Telefon nömrəsi", "phone", "tel", user.phone, 'required maxlength="25"')}${field("İstifadəçi adı", "username", "text", user.username, 'required pattern="[a-z0-9_]{3,30}"')}<div class="full"><label>Yayım platforması</label>${platforms(user.platform)}</div></div><div class="form-message" data-message role="status"></div><div class="actions"><button class="primary">Dəyişiklikləri saxla</button></div></form></section><section class="panel panel-body"><h3>Əlaqəli müştəri hesabı</h3><p>Profil şəkli buykon.com müştəri hesabından götürülür. Yayımçı şifrəsi ayrıca idarə olunur.</p><a class="button" href="${esc(storeOrigin)}/profil" target="_blank" rel="noopener">Müştəri profilinə keç ${icon("external")}</a></section></div>`;
+    `<div class="settings-layout"><section class="panel panel-body"><div class="profile-card">${avatar()}<div><h2>${esc(user.first_name + " " + user.last_name)}</h2><p>${esc(user.email)}</p></div><span class="profile-platform">${platformLogo(user.platform)} @${esc(user.username)}</span></div><form data-profile><div class="form-grid">${field("Ad", "firstName", "text", user.first_name, 'required maxlength="60"')}${field("Soyad", "lastName", "text", user.last_name, 'required maxlength="60"')}${field("Telefon nömrəsi", "phone", "tel", user.phone, 'required maxlength="25"')}${field("İstifadəçi adı", "username", "text", user.username, 'required pattern="[a-z0-9_]{3,30}"')}<div class="full"><label>Yayım platforması</label>${platforms(user.platform)}</div></div><div class="form-message" data-message role="status"></div><div class="actions"><button class="primary">Dəyişiklikləri saxla</button></div></form></section><section class="panel panel-body"><h3>Əlaqəli müştəri hesabı</h3><p>Profil şəkli ${storeHost()} müştəri hesabından götürülür. Yayımçı şifrəsi ayrıca idarə olunur.</p><a class="button" href="${esc(storeOrigin)}/profil" target="_blank" rel="noopener">Müştəri profilinə keç ${icon("external")}</a></section></div>`;
   const f = main.querySelector("form");
   f.onsubmit = async (e) => {
     e.preventDefault();

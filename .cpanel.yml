@@ -1,7 +1,7 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH=${HOME}/buykon.com
+    - export DEPLOYPATH=${HOME}/digione.az
     - /bin/mkdir -p "$DEPLOYPATH"
     - /bin/cp -R assets pages admin support streamer "$DEPLOYPATH/"
     - /bin/cp index.html .htaccess maintenance-gateway.php "$DEPLOYPATH/"

@@ -5,7 +5,8 @@ header('Cache-Control: no-store, private');
 header('X-Content-Type-Options: nosniff');
 $configPath = getenv('DIGIONE_EDGE_CONFIG') ?: dirname(__DIR__) . '/.digione-edge.php';
 $settings = is_file($configPath) ? require $configPath : [];
-$apiOrigin = rtrim((string)($settings['apiOrigin'] ?? 'https://api.buykon.com'), '/');
+$defaultApiOrigin = 'https://api.digione.az';
+$apiOrigin = rtrim((string)($settings['apiOrigin'] ?? $defaultApiOrigin), '/');
 $secret = (string)($settings['secret'] ?? '');
 $host = parse_url($apiOrigin, PHP_URL_HOST);
 $scheme = parse_url($apiOrigin, PHP_URL_SCHEME);
@@ -36,7 +37,7 @@ function digione_api_json(string $url): ?array {
 }
 // SEO routing also works before the optional private maintenance key is installed.
 // Never grant a maintenance bypass without the signed IP policy.
-if (!is_file($configPath) && $apiOrigin === 'https://api.buykon.com') {
+if (!is_file($configPath) && $apiOrigin === $defaultApiOrigin) {
     $status=digione_api_json($apiOrigin.'/api/maintenance/status');
     if (is_array($status) && ($status['enabled'] ?? null) === false)
         $policy=['enabled'=>false,'allowed'=>true,'message'=>$status['message'] ?? ''];
