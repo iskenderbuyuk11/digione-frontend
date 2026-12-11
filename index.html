@@ -71,8 +71,8 @@
     <script src="/assets/js/notifications.js?v=87bd26c6944e" defer></script>
     <script src="assets/vendor/dompurify.min.js?v=f69a46022ab1" defer></script>
 
-    <script src="assets/js/hero.js?v=2fbf124b44a6" defer></script>
-    <script src="assets/js/products.js?v=0548c55a9846" defer></script>
+    <script src="assets/js/hero.js?v=bdc2be8ec834" defer></script>
+    <script src="assets/js/products.js?v=f37b586d81de" defer></script>
     <link rel="stylesheet" href="/assets/css/quick-buy.css?v=6ff53b47553b" />
     <script src="/assets/js/quick-buy.js?v=a3f8a57544ba" defer></script>
     <link rel="stylesheet" href="/assets/css/search.css?v=87a4884c4d8b" />
@@ -121,6 +121,7 @@
       rel="stylesheet"
       href="/assets/css/system-optimization.css?v=6420ea92c800"
     />
+    <link rel="stylesheet" href="/assets/css/product-cards.css?v=9ccecaf61f30" />
   <link rel="stylesheet" href="/assets/css/rewards.css?v=e8d6ec6c3708"><link rel="stylesheet" href="/assets/css/rewards-ui.css?v=790966315d99"><script src="/assets/js/rewards-ui.js?v=2a233e9dc60d" defer></script><script src="/assets/js/rewards.js?v=b2741946e211" defer></script><link rel="stylesheet" href="/assets/css/category-cards.css?v=233aafc68275"><link rel="stylesheet" href="/assets/css/storefront-experience.css?v=4a2df3905a25"><link rel="stylesheet" href="/assets/css/background-snow.css?v=3c13825c1f31"><script src="/assets/js/background-snow.js?v=c0a6418bd746" defer></script></head>
   <body>
     <a class="dg-skip-link" href="#main-content">Əsas məzmuna keç</a>
@@ -647,41 +648,17 @@
             <section
               class="dg-bestseller"
               aria-labelledby="dg-bestseller-title"
+              data-featured-product
+              hidden
             >
               <div class="dg-bestseller__heading">
                 <h2 id="dg-bestseller-title">
                   <svg class="dg-icon" aria-hidden="true">
                     <use href="assets/icons/lucide.svg#trending-up"></use></svg
-                  >Ən çox satılan məhsul
+                  ><span data-featured-title>Seçilmiş məhsul</span>
                 </h2>
-                <span class="dg-bestseller__sample">Nümunə məhsul</span>
               </div>
-              <div class="dg-bestseller__body">
-                <a
-                  class="dg-bestseller__art"
-                  href="./?q=PUBG+Mobile+60+UC"
-                  aria-label="PUBG Mobile 60 UC məhsuluna bax"
-                  ><img
-                    src="assets/images/hero/battle-640.webp"
-                    width="88"
-                    height="100"
-                    alt="Futuristik oyun personajı"
-                    loading="lazy"
-                    decoding="async"
-                  /><span>60 UC</span></a
-                >
-                <div class="dg-bestseller__details">
-                  <span class="dg-bestseller__category">OYUN VALYUTASI</span>
-                  <h3>PUBG Mobile <span>60 UC</span></h3>
-                  <p>Növbəti macəran üçün kiçik bir addım.</p>
-                  <a class="dg-bestseller__button" href="./?q=PUBG+Mobile+60+UC"
-                    >Məhsula bax<svg class="dg-icon" aria-hidden="true">
-                      <use
-                        href="assets/icons/lucide.svg#chevron-right"
-                      ></use></svg
-                  ></a>
-                </div>
-              </div>
+              <div data-featured-card></div>
             </section>
             <section class="dg-rewards" aria-labelledby="dg-rewards-title">
               <div class="dg-rewards__copy">

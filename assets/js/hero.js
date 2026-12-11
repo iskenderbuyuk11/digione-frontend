@@ -346,40 +346,6 @@
   primeNext();
   syncTimer();
 
-  const featured = hero.querySelector(".dg-bestseller");
-  const candidates = (window.DigioneProducts || [])
-    .slice()
-    .sort((a, b) => (b.salesCount || 0) - (a.salesCount || 0));
-  const best = candidates[0];
-  if (featured) {
-    if (!best) featured.hidden = true;
-    else {
-      featured.querySelector("h2").lastChild.textContent =
-        best.salesCount > 0 ? "Ən çox satılan məhsul" : "Seçilmiş məhsul";
-      featured.querySelector("h3").textContent = best.name;
-      featured.querySelector(".dg-bestseller__category").textContent =
-        (window.DigioneCategories || []).find((c) => c.id === best.categoryId)
-          ?.name || "Rəqəmsal məhsul";
-      featured.querySelector(".dg-bestseller__details p").textContent =
-        best.salesCount > 0
-          ? best.salesCount + " təsdiqlənmiş satış"
-          : "Məhsul məlumatları və alış şərtləri ilə tanış ol.";
-      featured.querySelectorAll("a").forEach((a) => {
-        a.href =
-          best.url || "/product/" + encodeURIComponent(best.slug || best.id);
-        a.setAttribute("aria-label", best.name + " məhsuluna bax");
-      });
-      const img = featured.querySelector("img");
-      img.src = /^[a-z0-9-]+$/.test(best.image || "")
-        ? "/assets/images/products/" + best.image + "-400.webp"
-        : best.image;
-      img.alt = best.name;
-      const sample = featured.querySelector(".dg-bestseller__sample");
-      if (sample) sample.hidden = !best.isSample;
-      const packageLabel = featured.querySelector(".dg-bestseller__art span");
-      if (packageLabel) packageLabel.hidden = true;
-    }
-  }
   const sampleNotice = slider.querySelector(".dg-slider__sample");
   if (sampleNotice) sampleNotice.hidden = !data.some((b) => b.isSample);
   const dialog = hero.querySelector("[data-hero-dialog]");
