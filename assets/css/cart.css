@@ -582,6 +582,36 @@ dialog .ct-summary {
   width: 18px;
   height: 18px;
 }
+.ct-payment-pending {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 12px;
+  align-items: center;
+  padding: 12px 14px;
+  margin-top: 10px;
+  border: 1px dashed var(--ct-line);
+  border-radius: 12px;
+  color: var(--ct-muted);
+  background: var(--ct-soft);
+}
+.ct-payment-pending__name {
+  color: var(--ct-ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+.ct-payment-pending__status {
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: #746017;
+  background: rgb(246 207 50 / 0.18);
+  font-size: 10px;
+  font-weight: 800;
+}
+.ct-payment-pending small {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  line-height: 1.6;
+}
 .ct-surface .ct-payment-note {
   margin: 12px 0 0;
   color: var(--ct-muted);

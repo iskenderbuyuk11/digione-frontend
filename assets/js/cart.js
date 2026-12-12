@@ -264,22 +264,34 @@
           if (mobileTotal) mobileTotal.textContent = money(result.totalCents);
           host.querySelector("[data-quote-status]").textContent =
             "Endirim və bonus daxil olmaqla yekun: " + money(result.totalCents);
+          const activeMethods = result.paymentMethods.length
+            ? result.paymentMethods
+                .map(
+                  (m, i) =>
+                    '<label><input type="radio" name="paymentMethod" value="' +
+                    esc(m.id) +
+                    '" ' +
+                    (i === 0 ? "checked" : "") +
+                    "> " +
+                    esc(m.name) +
+                    "</label>",
+                )
+                .join("")
+            : "<p>Hazırda aktiv ödəniş üsulu yoxdur. Sifariş qəbul edilmir.</p>";
+          const pendingMethods = (result.pendingPaymentMethods || [])
+            .map(
+              (m) =>
+                '<div class="ct-payment-pending" aria-label="' +
+                esc(m.name) +
+                ' — inteqrasiya gözləyir"><span class="ct-payment-pending__name">' +
+                esc(m.name) +
+                '</span><span class="ct-payment-pending__status">Hazırlanır</span><small>' +
+                esc(m.message) +
+                "</small></div>",
+            )
+            .join("");
           host.querySelector("[data-quote-methods]").innerHTML =
-            "<legend>Ödəniş üsulu</legend>" +
-            (result.paymentMethods.length
-              ? result.paymentMethods
-                  .map(
-                    (m, i) =>
-                      '<label><input type="radio" name="paymentMethod" value="' +
-                      esc(m.id) +
-                      '" ' +
-                      (i === 0 ? "checked" : "") +
-                      "> " +
-                      esc(m.name) +
-                      "</label>",
-                  )
-                  .join("")
-              : "<p>Hazırda aktiv ödəniş üsulu yoxdur. Sifariş qəbul edilmir.</p>");
+            "<legend>Ödəniş üsulu</legend>" + activeMethods + pendingMethods;
           submit.disabled = !result.paymentMethods.length;
         } catch (e) {
           if (generation !== quoteGeneration || signal.aborted) return;
