@@ -253,7 +253,7 @@
               )
               .join("")}</div>`
           : ""
-      }<button class="dc-footer-language" type="button" data-community-action="language" aria-label="Dil seçimi: Azərbaycan dili">${icon("languages")}Azərbaycan dili${icon("chevron-down")}</button><button class="dc-back-top" type="button" aria-label="Səhifənin yuxarısına qayıt" data-community-action="top">${icon("arrow-up")}</button></div></div>`;
+      }<a class="dc-payment-brand" href="https://giftcard.az/az" target="_blank" rel="noopener noreferrer" aria-label="Giftcard.az hədiyyə kartları platformasını aç">Giftcard<span>.az</span></a><button class="dc-footer-language" type="button" data-community-action="language" aria-label="Dil seçimi: Azərbaycan dili">${icon("languages")}Azərbaycan dili${icon("chevron-down")}</button><button class="dc-back-top" type="button" aria-label="Səhifənin yuxarısına qayıt" data-community-action="top">${icon("arrow-up")}</button></div></div>`;
     // The shared footer also renders on nested category URLs.
     footer.querySelectorAll('a[href]').forEach((link) => {
       const href = link.getAttribute('href');

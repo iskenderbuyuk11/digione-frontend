@@ -178,6 +178,9 @@
 .dc-back-top:hover { background: #4a4a4a; transform: translateY(-3px); }
 .dc-payment-logos { display: flex; gap: 10px; align-items: center; }
 .dc-payment-logos img { width: auto; height: 22px; max-width: 58px; }
+.dc-payment-brand { display: inline-flex; align-items: center; padding: 5px 9px; border: 1px solid #454545; border-radius: 7px; color: #f5f2e9; background: #252525; font-size: 12px; font-weight: 800; letter-spacing: -.25px; line-height: 1; text-decoration: none; transition: border-color var(--dc-duration), background var(--dc-duration), transform var(--dc-duration); }
+.dc-payment-brand span { color: #e7bf31; }
+.dc-payment-brand:hover { border-color: #d3ad2b; background: #302d22; transform: translateY(-1px); }
 /* Accessible shared dialogs and form states. */
 .dc-dialog { padding: 32px; width: min(520px,calc(100% - 32px)); max-height: min(90dvh,850px); overflow-y: auto; border: 1px solid var(--dg-line); border-radius: 20px; color: var(--dg-text); background: var(--dg-surface); box-shadow: 0 25px 90px rgb(0 0 0 / 25%); font-family: "Manrope",sans-serif; }
 .dc-dialog[open] { animation: dc-dialog-in 250ms ease both; }
