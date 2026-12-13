@@ -145,17 +145,7 @@
     const guestTrigger = trigger.innerHTML,
       guestPopover = pop.innerHTML;
     let headerVersion = 0;
-    async function updateHeader() {
-      const version = ++headerVersion;
-      try {
-        const user = await api.session();
-        let overview = null;
-        if (user)
-          try {
-            overview = await api.request("customer/overview");
-          } catch {}
-        if (version !== headerVersion) return;
-        customer = user;
+    function renderHeader(user, overview = null) {
         setOpen(false);
         trigger.classList.toggle("dg-auth-profile", !!user);
         trigger.closest(".dg-header").classList.toggle("has-customer", !!user);
@@ -175,6 +165,7 @@
         if (!user) {
           trigger.innerHTML = guestTrigger;
           pop.innerHTML = guestPopover;
+          trigger.dataset.authReady = "true";
           return;
         }
         const amount = overview
@@ -202,7 +193,27 @@
           .join(
             "",
           )}<a class="dg-streamer-link" href="${esc(window.DigioneRuntime?.api("streamer/launch") || "/api/streamer/launch")}"><svg class="dg-icon" aria-hidden="true"><use href="/streamer-assets/icons.svg#signal"></use></svg><span><strong>Yayımçı paneli</strong><small>Yayımlarında Digione ilə fərqlən</small></span><b>STREAMER</b></a><button type="button" class="dg-user-logout" data-user-logout>${icon("log-out")}<span>Çıxış</span></button></nav>`;
-      } catch {}
+        trigger.dataset.authReady = "true";
+    }
+    async function updateHeader() {
+      const version = ++headerVersion;
+      try {
+        const user = await api.session();
+        if (version !== headerVersion) return;
+        customer = user;
+        renderHeader(user);
+        if (!user) return;
+        let overview = null;
+        try {
+          overview = await api.request("customer/overview");
+        } catch {}
+        if (version !== headerVersion) return;
+        renderHeader(user, overview);
+      } catch {
+        if (version !== headerVersion) return;
+        customer = null;
+        renderHeader(null);
+      }
     }
     pop.addEventListener("click", async (e) => {
       const button = e.target.closest("[data-user-logout]");

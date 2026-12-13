@@ -623,6 +623,10 @@
   }
 }
 /* Signed-in customer identity and account menu. */
+:root .dg-header .dg-register[data-auth-ready="false"] {
+  visibility: hidden;
+  pointer-events: none;
+}
 :root .dg-header .dg-register.dg-auth-profile {
   display: flex;
   align-items: center;
