@@ -23,6 +23,27 @@
   --dg-focus: #ffd600;
   --dg-glass: rgb(20 20 20 / 86%);
 }
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #b8a119 transparent;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: #b8a119;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ffd600;
+  background-clip: padding-box;
+}
 body {
   font-family: Manrope, system-ui, sans-serif;
 }
