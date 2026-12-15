@@ -291,7 +291,19 @@
             )
             .join("");
           host.querySelector("[data-quote-methods]").innerHTML =
-            "<legend>Ödəniş üsulu</legend>" + activeMethods + pendingMethods;
+            "<legend>Ödəniş üsulu</legend>" +
+            activeMethods +
+            (result.paymentMethods.some((m) => m.id === "sandbox")
+              ? '<p class="ct-sandbox-note"><strong>TEST REJİMİ</strong> · Simulyasiya edilir; kart məlumatı daxil edilmir və göndərilmir. Pul tutulmur, məhsul çatdırılmır.</p>'
+              : "") +
+            pendingMethods;
+          const paymentNote = host.querySelector(".ct-payment-note");
+          if (paymentNote)
+            paymentNote.textContent = result.paymentMethods.some(
+              (m) => m.id === "sandbox",
+            )
+              ? "Bu sınaqdır: real ödəniş, sifariş və məhsul çatdırılması aparılmır."
+              : "Bu addımda kartından pul çəkilmir. Ödəniş məlumatları sifariş yaradıldıqdan sonra göstərilir.";
           submit.disabled = !result.paymentMethods.length;
         } catch (e) {
           if (generation !== quoteGeneration || signal.aborted) return;
@@ -478,6 +490,8 @@
             items: t.items.map(({ id, quantity }) => ({ id, quantity })),
             coupon: coupon.trim(),
             bonus: t.spent,
+            paymentMethod:
+              host.querySelector('[name="paymentMethod"]:checked')?.value || "",
             ...(gameAccount ? { gameAccount } : {}),
           });
         } catch (e) {

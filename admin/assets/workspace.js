@@ -99,7 +99,7 @@ const groups = [
     "Mağaza",
     ["products", "categories", "subcategories", "orders", "demo-orders"],
   ],
-  ["finance", "Maliyyə", ["payments"]],
+  ["finance", "Maliyyə", ["payments", "sandbox-payments"]],
   [
     "marketing",
     "Marketinq",

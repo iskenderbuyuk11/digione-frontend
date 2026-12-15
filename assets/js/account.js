@@ -110,7 +110,9 @@
       const content = root.querySelector("[data-account-content]");
       if (path === "/checkout") {
         const order = new URLSearchParams(location.search).get("order");
+        const testPayment = new URLSearchParams(location.search).get("test");
         if (order) await openOrder(order);
+        else if (testPayment) await openSandboxPayment(testPayment);
         else checkoutForm(content);
       } else supportView(content);
     } catch (e) {
@@ -188,6 +190,30 @@
             key = crypto.randomUUID();
           }
         }
+        if (payload.paymentMethod === "sandbox") {
+          const simulated = await api.request("customer/sandbox-payments", {
+            method: "POST",
+            body: { ...payload, idempotencyKey: key },
+          });
+          try {
+            sessionStorage.removeItem("digione-pending-order");
+          } catch {}
+          controller.destroy();
+          const remaining = window.DigioneShop.getCart();
+          for (const item of payload.items) {
+            const quantity = (remaining[item.id] || 0) - item.quantity;
+            if (quantity > 0) remaining[item.id] = quantity;
+            else delete remaining[item.id];
+          }
+          window.DigioneShop.setCart(remaining);
+          history.replaceState(
+            null,
+            "",
+            "/checkout?test=" + encodeURIComponent(simulated.testPayment.id),
+          );
+          await openSandboxPayment(simulated.testPayment.id);
+          return;
+        }
         const result = await api.request("customer/orders", {
           method: "POST",
           body: { ...payload, idempotencyKey: key },
@@ -218,6 +244,18 @@
       const content = root.querySelector("[data-account-content]");
       content.innerHTML = `<section class="dg-account-panel" data-order-result="${esc(o.payment_status)}"><h2>DGN-${o.number}</h2><p>${labels[o.status]} · ${labels[o.payment_status]} · ${date(o.created_at)}</p>${o.items.map((i) => `<div class="dg-account-line"><span>${esc(i.name)} · ${i.quantity} ədəd${i.game_account?.playerId ? `<small class="pg-order-account">PUBG Mobile ID: ${esc(i.game_account.playerId)} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><strong>${money(i.unit_cents * i.quantity)}</strong></div>`).join("")}<div class="dg-account-total">${money(o.total_cents)}</div>${o.payment_status === "unpaid" ? `<h3>Ödəniş məlumatları</h3><p>${esc(summary.paymentInstructions || "Ödəniş üsulunun təlimatları hələ əlavə edilməyib. Dəstək bölməsinə müraciət et.")}</p><small>Ödəniş serverdə yoxlandıqdan sonra status yenilənəcək.</small>` : ""}${o.codes?.length ? "<h3>Məhsul kodların</h3>" + o.codes.map((c) => `<div class="dg-account-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><br><code>${esc(c.code)}</code></div>`).join("") : ""}<h3 style="margin-top:26px">Sifariş tarixçəsi</h3>${o.history.map((h) => `<div class="dg-account-line"><span>${esc(labels[h.status] || h.status)}<br><small>${esc(h.note)}</small></span><small>${date(h.created_at)}</small></div>`).join("")}<div style="margin-top:25px"><a class="dg-account-button dg-account-button--secondary" href="/profile?tab=orders">Sifarişlərimə qayıt</a></div></section>`;
       window.DigioneOrderTools?.decorate(content, o, () => openOrder(id));
+    } catch (e) {
+      error(e.message);
+    }
+  }
+
+  async function openSandboxPayment(id) {
+    try {
+      const { testPayment: payment } = await api.request(
+        "customer/sandbox-payments/" + encodeURIComponent(id),
+      );
+      const content = root.querySelector("[data-account-content]");
+      content.innerHTML = `<section class="dg-account-panel dg-sandbox-result" data-order-result="test_succeeded"><span class="dg-sandbox-banner">TEST ÖDƏNİŞİ · YALNIZ SİMULYASİYA</span><h2>${esc(payment.number)}</h2><h3>Sınaq uğurla tamamlandı</h3><p>Bu real ödəniş deyil. Kart məlumatı daxil edilməyib və göndərilməyib; heç bir məbləğ tutulmayıb. Bu sınaq məhsul çatdırmır və real sifarişlərin ödəniş statusuna təsir etmir.</p>${payment.items.map((item) => `<div class="dg-account-line"><span>${esc(item.name)}${item.variantName ? ` · ${esc(item.variantName)}` : ""} · ${item.quantity} ədəd</span><strong>${money(item.unitCents * item.quantity)}</strong></div>`).join("")}<div class="dg-account-total">Test məbləği: ${money(payment.totalCents)}</div><p><small>Admin panelində “Test ödənişləri” bölməsindən TST nömrəsi ilə baxa bilərsiniz.</small></p><div style="margin-top:25px"><a class="dg-account-button dg-account-button--secondary" href="/profile?tab=orders">Profilə qayıt</a></div></section>`;
     } catch (e) {
       error(e.message);
     }

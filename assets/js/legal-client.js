@@ -329,7 +329,7 @@
       (path === "auth/google/start" && body.mode === "register")
     )
       context = "registration";
-    else if (["customer/orders", "demo/orders"].includes(path))
+    else if (["customer/orders", "customer/sandbox-payments", "demo/orders"].includes(path))
       context = "checkout";
     else if (path === "legal/topups") context = "topup";
     else if (path === "wheel/spin") context = "wheel";

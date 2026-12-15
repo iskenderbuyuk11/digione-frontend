@@ -23,7 +23,7 @@ import {
   navigation,
   commandPalette,
   enhanceRowActions,
-} from "./workspace.js?v=cbb0035da40f";
+} from "./workspace.js?v=cec8dccd0312";
 import { settingsPage, canLeave } from "./settings.js?v=630f47257fae";
 const visibleMeta = (meta) => ({
   ...meta,
@@ -371,6 +371,8 @@ function tableColumns(module) {
       "Status",
       "Tarix",
     ];
+  if (module.id === "sandbox-payments")
+    return ["Test əməliyyatı", "Müştəri", "Səbət", "Məbləğ", "Nəticə", "Tarix"];
   if (module.id === "products")
     return ["Məhsul", "Qiymət", "Satış", "Ehtiyat", "Status"];
   if (module.id === "categories") return ["Kateqoriya", "Ana səhifə", "Status"];
@@ -419,6 +421,15 @@ function rowCells(module, row) {
         `<span>${esc(d.product_name)} · ${d.quantity} ədəd${d.game_account?.playerId ? `<small>PUBG Mobile ID: ${esc(d.game_account.playerId)}</small>` : ""}</span>`,
         money(d.total_cents),
         badge("accepted"),
+        date(d.created_at),
+      ];
+    case "sandbox-payments":
+      return [
+        `<b>TST-${esc(d.number)}</b><small>Test · real ödəniş deyil</small>`,
+        `<span>${esc(d.customer_name)}<small>${esc(d.customer_email)}</small></span>`,
+        `<span>${(d.items || []).map((item) => `${esc(item.name)} · ${item.quantity}`).join("<br>")}</span>`,
+        money(d.total_cents),
+        '<small class="a-sandbox-label">SINAQ UĞURLU · ÖDƏNİŞ DEYİL</small>',
         date(d.created_at),
       ];
     case "products":
@@ -511,6 +522,8 @@ function rowActions(module, row) {
   if (module.id === "notifications")
     return ico("circle-check", "read", "Oxunmuş kimi işarələ");
   if (module.id === "audit") return ico("eye", "detail", "Detallara bax");
+  if (module.id === "sandbox-payments")
+    return ico("eye", "detail", "Test ödənişinə bax");
   if (module.id === "payments")
     return ico("eye", "payment-order", "Sifarişə bax");
   if (module.id === "orders") return ico("eye", "detail", "Sifarişə bax");
@@ -1381,6 +1394,15 @@ async function rowAction(action, id) {
         modal(
           `DMO-${order.number}`,
           `<p class="a-note">Demo sifariş qəbul edilib. Real ödəniş və məhsul çatdırılması aparılmayıb.</p><div class="a-panel-body"><h3>${esc(order.product_name)}</h3><p>${order.quantity} ədəd · ${money(order.total_cents)}</p><p>Müştəri: ${esc(order.customer_name || "Qonaq")}</p>${order.game_account?.playerId ? `<p>PUBG Mobile ID: <strong>${esc(order.game_account.playerId)}</strong></p>` : ""}<p>Şərtlər qəbul edilib: ${date(order.terms_accepted_at)}</p><p>Şərtlərin versiyası: ${esc(order.terms_version)}</p><p>Tarix: ${date(order.created_at)}</p></div>`,
+          [{ label: "Bağla" }],
+        );
+      } else if (module.id === "sandbox-payments") {
+        const payment = await api(
+          "admin/sandbox-payments/" + encodeURIComponent(id),
+        );
+        modal(
+          `TST-${payment.number} · TEST ÖDƏNİŞİ`,
+          `<p class="a-note">Sınaq simulyasiyası uğurludur. Real ödəniş aparılmayıb, kart məlumatı saxlanmayıb, məhsul çatdırılması olmayıb.</p><div class="a-panel-body"><p>Müştəri: ${esc(payment.customer_name)} · ${esc(payment.customer_email)}</p><h3>Məhsullar</h3>${(payment.items || []).map((item) => `<p>${esc(item.name)}${item.variantName ? ` · ${esc(item.variantName)}` : ""} · ${item.quantity} ədəd — ${money(item.unitCents * item.quantity)}</p>`).join("")}<p>Məhsullar: ${money(payment.subtotal_cents)}</p><p>Endirim: ${money(payment.discount_cents)} · Bonus: ${money(payment.bonus_spent)}</p><h3>Test məbləği: ${money(payment.total_cents)}</h3><p>Vəziyyət: TEST UĞURLU · real ödəniş deyil</p><p>Tarix: ${date(payment.created_at)}</p></div>`,
           [{ label: "Bağla" }],
         );
       } else if (module.id === "customers") {

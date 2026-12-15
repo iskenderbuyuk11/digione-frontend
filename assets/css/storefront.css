@@ -236,6 +236,27 @@
   background: var(--dg-surface);
   min-width: 0;
 }
+.dg-sandbox-result {
+  max-width: 760px;
+  margin-inline: auto;
+}
+.dg-sandbox-banner {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 8px 11px;
+  border: 1px solid rgb(255 214 0 / 42%);
+  border-radius: 8px;
+  background: rgb(255 214 0 / 10%);
+  color: var(--dg-accent);
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 0.07em;
+}
+.dg-sandbox-result > p {
+  color: var(--dg-text-muted);
+  line-height: 1.75;
+}
 .dg-account-table-wrap {
   overflow: auto;
 }

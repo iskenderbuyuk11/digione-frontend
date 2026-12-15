@@ -301,6 +301,20 @@ textarea {
 .ct-methods label {
   font-size: 13px;
 }
+.ct-sandbox-note {
+  margin: 12px 0 0;
+  padding: 11px 12px;
+  border: 1px solid rgb(255 214 0 / 35%);
+  border-radius: 9px;
+  background: rgb(255 214 0 / 8%);
+  color: var(--dg-text);
+  font-size: 11px;
+  line-height: 1.65;
+}
+.ct-sandbox-note strong {
+  color: var(--dg-accent);
+  letter-spacing: 0.06em;
+}
 .ct-mobile-checkout {
   display: none;
 }
