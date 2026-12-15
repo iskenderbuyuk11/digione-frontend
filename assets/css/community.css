@@ -158,6 +158,11 @@
 .dc-socials { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 22px; }
 .dc-socials :is(a,button) { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; border: 1px solid #393939; color: #bababa; background: #212121; transition: color var(--dc-duration), transform var(--dc-duration), background var(--dc-duration),border-color var(--dc-duration); }
 .dc-socials .dg-icon { width: 15px; height: 15px; }
+.dc-socials .dc-social-icon { display: block; width: 16px; height: 16px; overflow: visible; fill: currentColor; }
+.dc-socials .dc-social-icon--instagram { color: #ff0069; }
+.dc-socials .dc-social-icon--whatsapp { color: #25d366; }
+.dc-socials .dc-social-icon--discord { color: #5865f2; }
+.dc-socials .dc-social-icon--telegram { color: #26a5e4; }
 .dc-socials :is(a,button):hover { transform: translateY(-3px) scale(1.05); color: #c8c8c8; border-color: #585858; background: #343434; }
 .dc-footer-links { padding: 0; list-style: none; display: grid; gap: 13px; }
 .dc-footer-links a, .dc-footer-links button { color: #b7b7b7; font-size: 16px; line-height: 1.6; border: 0; padding: 0; background: none; text-align: left; transition: color var(--dc-duration); }
