@@ -132,7 +132,7 @@ const groups = [
       "streamer-widgets",
     ],
   ],
-  ["system", "Sistem", ["administrators", "audit", "developer-access"]],
+  ["system", "Sistem", ["administrators", "audit", "security-history", "developer-access"]],
 ];
 const navTitle = (m) => (m.id === "notifications" ? "Mesajlar" : m.title);
 export function navigation(modules, current, unread = 0) {

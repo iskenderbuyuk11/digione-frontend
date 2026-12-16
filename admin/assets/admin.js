@@ -168,6 +168,13 @@ async function render() {
         heading(module, "", "Texniki rejim və developer giriş icazələri."),
         () => version === loadVersion,
       );
+    } else if (module.id === "security-history") {
+      const { securityHistoryPage } = await import("./security-history.js?v=1");
+      await securityHistoryPage(
+        main,
+        (extra = "", subtitle = "") => heading(module, extra, subtitle || "Admin girişlərini və təhlükəsizlik hadisələrini izləyin."),
+        () => version === loadVersion,
+      );
     } else if (module.id === "rewards") {
       const { rewardPage } = await import("./reward-management.js?v=71f6ca8e3c0b");
       await rewardPage(main, heading(module, "", "Dəvətləri, gündəlik tapşırıqları, nailiyyətləri və bonus limitlərini idarə edin."), {
