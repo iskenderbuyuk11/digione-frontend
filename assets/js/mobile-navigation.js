@@ -202,17 +202,26 @@
     // Keep the existing wheel's namespaced effects without cloning its handlers.
     drawer.className = "dg-mobile-drawer dg-header";
     drawer.setAttribute("aria-labelledby", "dg-mobile-menu-title");
-    drawer.innerHTML = `<div class="dg-mobile-drawer__heading"><div><span>DİGİONE.AZ</span><h2 id="dg-mobile-menu-title">Sənə özəl məkan</h2></div><button class="dg-mobile-icon" type="button" data-mobile-close aria-label="Menyunu bağla" autofocus>${icon("x")}</button></div><div class="dg-mobile-drawer__body"><div data-mobile-user></div><nav class="dg-mobile-links" aria-label="Mobil menyu"><details class="dg-mobile-categories"><summary><span class="dg-mobile-link-icon">${icon("layout-grid")}</span><span>Kateqoriyalar</span>${icon("chevron-down")}</summary><div></div></details>${[
-      ["/favorites", "Favorilərim", "heart"],
-      ["/endirimler", "Endirimlər", "badge-percent"],
-      ["/populyar", "Populyar məhsullar", "trending-up"],
-      ["/#all-products", "Bütün məhsullar", "shopping-bag"],
-      ["/xeberler", "Xəbərlər", "newspaper"],
-      ["/support", "Müştəri dəstəyi", "headphones"],
-    ]
+    const streamerHref =
+      window.DigioneRuntime?.api("streamer/launch") || "/api/streamer/launch";
+    const streamerIcon =
+      '<svg class="dg-icon" aria-hidden="true"><use href="/streamer-assets/icons.svg#signal"></use></svg>';
+    const drawerItems = [
+      ["/rewards", "Mükafatlar", icon("gift"), false],
+      ["/profile?tab=orders", "Sifarişlərim", icon("package-check"), true],
+      ["/profile?tab=notifications", "Bildirişlər", icon("mail"), true],
+      [streamerHref, "Yayımçı paneli", streamerIcon, false],
+      ["/favorites", "Favorilərim", icon("heart"), false],
+      ["/endirimler", "Endirimlər", icon("badge-percent"), false],
+      ["/populyar", "Populyar məhsullar", icon("trending-up"), false],
+      ["/#all-products", "Bütün məhsullar", icon("shopping-bag"), false],
+      ["/xeberler", "Xəbərlər", icon("newspaper"), false],
+      ["/support", "Müştəri dəstəyi", icon("headphones"), true],
+    ];
+    drawer.innerHTML = `<div class="dg-mobile-drawer__heading"><div><span>DİGİONE.AZ</span><h2 id="dg-mobile-menu-title">Sənə özəl məkan</h2></div><button class="dg-mobile-icon" type="button" data-mobile-close aria-label="Menyunu bağla" autofocus>${icon("x")}</button></div><div class="dg-mobile-drawer__body"><div data-mobile-user></div><nav class="dg-mobile-links" aria-label="Mobil menyu"><details class="dg-mobile-categories"><summary><span class="dg-mobile-link-icon">${icon("layout-grid")}</span><span>Kateqoriyalar</span>${icon("chevron-down")}</summary><div></div></details>${drawerItems
       .map(
-        ([href, label, glyph]) =>
-          `<a href="${href}" ${href === "/support" ? 'data-mobile-private="/support"' : ""}><span class="dg-mobile-link-icon">${icon(glyph)}</span><span>${label}</span>${icon("chevron-right")}</a>`,
+        ([href, label, glyphMarkup, isPrivate]) =>
+          `<a href="${esc(href)}"${isPrivate ? ` data-mobile-private="${esc(href)}"` : ""}><span class="dg-mobile-link-icon">${glyphMarkup}</span><span>${label}</span>${icon("chevron-right")}</a>`,
       )
       .join(
         "",
