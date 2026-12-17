@@ -12,8 +12,17 @@
           "'": "&#39;",
         })[c],
     );
+  const iconMap = {
+    users: "user-round-plus",
+    "calendar-check": "zap",
+    trophy: "star",
+    coins: "wallet-cards",
+    "list-checks": "circle-check",
+    "disc-3": "target",
+    "share-2": "send",
+  };
   const icon = (n) =>
-    `<svg aria-hidden="true" class="dg-icon"><use href="/assets/icons/lucide.svg?v=ux-20261209#${esc(n)}"></use></svg>`;
+    `<svg aria-hidden="true" class="dg-icon"><use href="/assets/icons/lucide.svg?v=ux-20261209#${esc(iconMap[n] || n || "gift")}"></use></svg>`;
   const money = (n) =>
     (Number(n || 0) / 100).toFixed(2).replace(".", ",") + " ₼";
   const date = (v) =>
@@ -122,7 +131,12 @@
     try {
       if (!wheel && window.DigioneRewardProgram) {
         const overview = await load();
-        window.DigioneRewardProgram.mount(root, overview.systems.find((s) => s.id === "wheel"), history);
+        window.DigioneRewardProgram.mount(
+          root,
+          overview.systems.find((s) => s.id === "wheel"),
+          history,
+          overview.systems,
+        );
         return;
       }
       const [d, catalog] = await Promise.all([
@@ -137,9 +151,9 @@
         await history(root.querySelector("[data-rw-history]"));
       else
         root.querySelector("[data-rw-history]").innerHTML =
-          `<div class="rw-empty">${icon("lock-keyhole")}<h3>Mükafatların hesabına özəldir</h3><p>Bonus balansını və əvvəlki iştiraklarını görmək üçün daxil ol.</p><a class="rw-link" href="/login?next=${encodeURIComponent(location.pathname)}">Hesabına daxil ol ${icon("arrow-right")}</a></div>`;
+          `<div class="rw-empty">${icon("lock-keyhole")}<h3>Mükafatların hesabına özəldir</h3><p>Bonus balansını və əvvəlki iştiraklarını görmək üçün daxil ol.</p><a class="rw-link rw-link--cta" href="/login?next=${encodeURIComponent(location.pathname)}">Hesabına daxil ol ${icon("arrow-right")}</a></div>`;
     } catch (e) {
-      root.innerHTML = `<div class="rw-empty"><h1>Məlumat yüklənmədi</h1><p role="alert">${esc(e.message)}</p><button class="rw-link">Yenidən yoxla</button></div>`;
+      root.innerHTML = `<div class="rw-empty"><h1>Məlumat yüklənmədi</h1><p role="alert">${esc(e.message)}</p><button class="rw-link rw-link--cta">Yenidən yoxla</button></div>`;
       root.querySelector("button").onclick = () => {
         cached = null;
         render();
@@ -150,7 +164,7 @@
     const s = c.settings,
       w = d.wheel,
       r = w?.eligibility;
-    return `<div class="rw-wheel-layout"><section class="rw-wheel-panel"><div class="rw-stage"><div class="rw-pointer" aria-hidden="true"></div>${wheelSvg(c.prizes, s)}</div><button class="rw-spin" disabled>${icon("lock-keyhole")}${esc(s.buttonText)}</button><p class="rw-status" role="status">${esc(s.statusMessage)}</p><span class="rw-caption">Real iştirak və mükafatlandırma hazırda deaktivdir.</span></section><aside class="rw-eligibility"><span class="rw-eyebrow">İŞTİRAK BƏLƏDÇİSİ</span><h2>Növbəti imkanına hazır ol.</h2><div class="rw-allowance"><span>Mövcud fırlatma sayı</span><strong>0</strong><span class="rw-tag">Tezliklə</span></div>${[
+    return `<div class="rw-wheel-layout"><section class="rw-wheel-panel"><div class="rw-stage"><div class="rw-stage-glow" aria-hidden="true"></div><div class="rw-pointer" aria-hidden="true"></div>${wheelSvg(c.prizes, s)}</div><button class="rw-spin" disabled>${icon("lock-keyhole")}${esc(s.buttonText)}</button><p class="rw-status" role="status">${esc(s.statusMessage)}</p><span class="rw-caption">Real iştirak və mükafatlandırma hazırda deaktivdir.</span></section><aside class="rw-eligibility"><span class="rw-eyebrow">İŞTİRAK BƏLƏDÇİSİ</span><h2>Növbəti imkanına hazır ol.</h2><div class="rw-allowance"><div><span>Mövcud fırlatma sayı</span><strong>0</strong></div><span class="rw-tag">Tezliklə</span></div>${[
       [
         "Gündəlik alış-veriş",
         r?.dailyCents,
@@ -162,16 +176,18 @@
         r?.weeklyTargetCents ?? s.weeklyMinimum * 100,
       ],
     ]
-      .map(
-        ([label, value, target]) =>
-          `<div class="rw-progress"><div><strong>${label}</strong><span>${value == null ? "—" : money(value)} / ${money(target)}</span></div><progress max="${Math.max(1, target)}" value="${Math.min(value || 0, target)}" aria-label="${label}"></progress></div>`,
-      )
+      .map(([label, value, target]) => {
+        const safeTarget = Math.max(1, target || 1);
+        const safeValue = Math.min(value || 0, safeTarget);
+        const pct = Math.round((safeValue / safeTarget) * 100);
+        return `<div class="rw-progress"><div><strong>${label}</strong><span>${value == null ? "—" : money(value)} / ${money(target)}</span></div><div class="rw-bar" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${safeTarget}" aria-valuenow="${safeValue}"><span style="width:${pct}%"></span></div></div>`;
+      })
       .join(
         "",
-      )}<dl><div><dt>Növbəti iştirak vaxtı</dt><dd>${date(w?.nextAvailableAt || s.startsAt)}</dd></div><div><dt>Son mükafat</dt><dd>${esc(w?.lastReward?.prize.name || "Hələ yoxdur")}</dd></div><div><dt>Gündəlik / həftəlik limit</dt><dd>${s.dailyLimit} / ${s.weeklyLimit}</dd></div></dl><p>Yalnız tamamlanmış və ödənilmiş alışlar hesablanır. ${s.eligibilityRule === "both" ? "Hər iki şərt" : "Gündəlik və ya həftəlik şərtdən biri"} tələb olunur.</p><a class="rw-link" href="${esc(s.legalDocument)}">Mükafatlandırma qaydaları ${icon("arrow-up-right")}</a></aside></div><section class="rw-section"><h2>Mükafatları kəşf et</h2><p>Hazırkı konfiqurasiya göstərilir. Sistem açılana qədər heç bir real mükafat verilmir.</p><div class="rw-prize-list">${c.rules.map((p) => `<article>${icon("gift")}<strong>${esc(p.name)}</strong><span>${p.probability}%</span></article>`).join("")}</div></section>`;
+      )}<dl><div><dt>Növbəti iştirak vaxtı</dt><dd>${date(w?.nextAvailableAt || s.startsAt)}</dd></div><div><dt>Son mükafat</dt><dd>${esc(w?.lastReward?.prize.name || "Hələ yoxdur")}</dd></div><div><dt>Gündəlik / həftəlik limit</dt><dd>${s.dailyLimit} / ${s.weeklyLimit}</dd></div></dl><p>Yalnız tamamlanmış və ödənilmiş alışlar hesablanır. ${s.eligibilityRule === "both" ? "Hər iki şərt" : "Gündəlik və ya həftəlik şərtdən biri"} tələb olunur.</p><a class="rw-link rw-link--cta" href="${esc(s.legalDocument)}">Mükafatlandırma qaydaları ${icon("arrow-up-right")}</a></aside></div><section class="rw-section"><div class="rw-section-head"><div><span class="rw-eyebrow">MÜKAFAT FONDU</span><h2>Mükafatları kəşf et</h2><p>Hazırkı konfiqurasiya göstərilir. Sistem açılana qədər heç bir real mükafat verilmir.</p></div></div><div class="rw-prize-list">${c.rules.map((p) => `<article><div class="rw-prize-top"><span class="rw-prize-icon">${icon("gift")}</span><b>${p.probability}%</b></div><strong>${esc(p.name)}</strong><div class="rw-bar"><span style="width:${Math.min(100, Math.max(4, Number(p.probability || 0)))}%"></span></div></article>`).join("")}</div></section>`;
   }
   function faq() {
-    return `<section class="rw-section rw-faq"><span class="rw-eyebrow">BİLMƏK İSTƏDİKLƏRİN</span><h2>Qaydalar və suallar</h2>${[
+    return `<section class="rw-section rw-faq"><div class="rw-section-head"><div><span class="rw-eyebrow">BİLMƏK İSTƏDİKLƏRİN</span><h2>Qaydalar və suallar</h2></div></div><div class="rw-faq-list">${[
       [
         "Nə vaxt fırlada biləcəyəm?",
         "Sistem hazırda hazırlanır. Real iştirak ayrıca aktivləşdirmə və hüquqi təsdiqdən sonra açılacaq.",
@@ -189,8 +205,11 @@
         "Yalnız aktiv, sıfırdan böyük ehtimallı mükafatlar göstərilir. Aktiv ehtimalların cəmi 100% olmalıdır.",
       ],
     ]
-      .map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`)
-      .join("")}</section>`;
+      .map(
+        ([q, a]) =>
+          `<details><summary><span>${q}</span>${icon("chevron-down")}</summary><p>${a}</p></details>`,
+      )
+      .join("")}</div></section>`;
   }
   render();
 })();
