@@ -85,7 +85,7 @@ if ($blocked) {
         $params=['path'=>$path,'seo'=>'1'];
         foreach($_GET as $key=>$value) if($key!=='path' && is_string($value)) $params[$key]=$value;
         $resolved=digione_api_json($apiOrigin.'/api/catalog/resolve?'.http_build_query($params));
-        if (!isset($resolved['type'],$resolved['url']) || !in_array($resolved['type'],['category','product'],true) || !preg_match('#^/category/[a-z0-9/-]+(?:\?[^\r\n]*)?$#D',$resolved['url'])) { http_response_code(404); header('Content-Type: text/html; charset=utf-8'); header('X-Robots-Tag: noindex, nofollow'); $nf=__DIR__.'/pages/404.html'; if (is_file($nf)) readfile($nf); else echo 'Səhifə tapılmadı.'; exit; }
+        if (!isset($resolved['type'],$resolved['url']) || !in_array($resolved['type'],['category','product'],true) || !preg_match('#^/category/[a-z0-9/-]+(?:\?[^\r\n]*)?$#D',$resolved['url'])) { http_response_code(404); header('Content-Type: text/html; charset=utf-8'); header('X-Robots-Tag: noindex, nofollow'); $nf=__DIR__.'/404.html'; if (is_file($nf)) readfile($nf); else echo 'Səhifə tapılmadı.'; exit; }
         parse_str((string)parse_url($resolved['url'],PHP_URL_QUERY),$targetQuery);
         if (parse_url($resolved['url'],PHP_URL_PATH) !== $path || (string)($_GET['variant'] ?? '') !== (string)($targetQuery['variant'] ?? '')) { header('Location: '.$resolved['url'],true,301); exit; }
         $file=__DIR__.'/pages/'.($resolved['type']==='product'?'product':'kateqoriya').'.html';
@@ -107,7 +107,7 @@ if ($blocked) {
     if (preg_match('~^/product/[a-zA-Z0-9-]+$~D', $path)) $relative = 'pages/product.html';
     if (preg_match('~^/category/[a-zA-Z0-9-]+$~D', $path)) $relative = 'pages/kateqoriya.html';
     if (preg_match('~^/legal(?:/[a-z0-9-]+)?$~D', $path)) $relative = 'pages/legal.html';
-    if (!$relative) { http_response_code(404); header('Content-Type: text/html; charset=utf-8'); header('X-Robots-Tag: noindex, nofollow'); $nf=__DIR__.'/pages/404.html'; if (is_file($nf)) readfile($nf); exit; }
+    if (!$relative) { http_response_code(404); header('Content-Type: text/html; charset=utf-8'); header('X-Robots-Tag: noindex, nofollow'); $nf=__DIR__.'/404.html'; if (is_file($nf)) readfile($nf); exit; }
     $file=__DIR__.'/'.$relative;
     $snapshot=$path==='/'?'index':ltrim(preg_replace('~\.html$~','',$path),'/');
     if (preg_match('~^(?:index|product/[a-zA-Z0-9-]+|category/[a-zA-Z0-9-]+|endirimler|populyar|kateqoriya|xeberler|melumat|legal)$~D',$snapshot) && is_file(__DIR__.'/prerender/'.$snapshot.'.html')) $file=__DIR__.'/prerender/'.$snapshot.'.html';

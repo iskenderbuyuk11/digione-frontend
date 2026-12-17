@@ -1,9 +1,10 @@
 DirectoryIndex index.html
 Options -Indexes
-ErrorDocument 404 /404
+ErrorDocument 404 /404.html
 
 <IfModule mod_rewrite.c>
 RewriteEngine On
+RewriteRule ^404\.html$ - [END]
 # Reject hidden source/configuration files at every depth, including old Git copies.
 RewriteRule (^|/)\.(?!well-known(?:/|$)) - [R=404,END]
 RewriteRule \.(?:zip|dump|sql|pem|key|log|map)$ - [R=404,END,NC]
@@ -55,7 +56,7 @@ RewriteRule ^qeydiyyat/?$ /register [R=301,L]
 RewriteRule ^sebet(?:\.html)?/?$ /cart [R=301,L]
 RewriteRule ^(endirimler|populyar|kateqoriya|xeberler|melumat)(?:\.html)?/?$ pages/$1.html [END]
 RewriteRule ^maintenance/?$ pages/maintenance.html [END]
-RewriteRule ^404/?$ pages/404.html [END]
+RewriteRule ^404/?$ 404.html [END]
 </IfModule>
 
 <IfModule mod_headers.c>
