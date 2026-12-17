@@ -385,6 +385,32 @@
     </header>`;
 
     const wheelSection = wheelSpotlight(wheel);
+    let initialHashHandled = false;
+
+    function scrollToSection(id, updateHash = true) {
+      if (!id) return;
+      const target =
+        host.querySelector("#" + CSS.escape(id)) || document.getElementById(id);
+      if (!target) return;
+      const header = document.querySelector(".dg-header");
+      const offset = (header ? header.getBoundingClientRect().height : 96) + 18;
+      const top = Math.max(
+        0,
+        target.getBoundingClientRect().top + window.scrollY - offset,
+      );
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top, behavior: reduced ? "instant" : "smooth" });
+      host.querySelectorAll(".rp-nav__item").forEach((item) => {
+        item.classList.toggle("is-active", item.dataset.rpJump === id);
+      });
+      if (updateHash && location.hash !== "#" + id) {
+        history.replaceState(
+          null,
+          "",
+          location.pathname + location.search + "#" + id,
+        );
+      }
+    }
 
     function applyAchievementFilter() {
       const grid = host.querySelector("[data-rp-ach-grid]");
@@ -468,24 +494,44 @@
         </div>
       </header>`;
 
+      const activeGroups = program.settings.sectionOrder.filter(
+        (group) => program.settings[group],
+      );
+      const readyTarget =
+        readyDaily > 0 && program.settings.daily
+          ? "rp-daily"
+          : readyAch > 0 && program.settings.achievements
+            ? "rp-achievements"
+            : activeGroups[0]
+              ? "rp-" + activeGroups[0]
+              : "rp-wheel";
+
       const stats = `<div class="rp-stats">${[
-        ["Ümumi qazanılan xal", number(program.totals.earned), "Bütün mükafatlar üzrə", "coins"],
-        ["Tamamlanmış tapşırıqlar", number(program.totals.tasks), "Gündəlik fəaliyyətlər", "list-checks"],
+        ["Ümumi qazanılan xal", number(program.totals.earned), "Bütün mükafatlar üzrə", "coins", ""],
+        [
+          "Tamamlanmış tapşırıqlar",
+          number(program.totals.tasks),
+          "Gündəlik fəaliyyətlər",
+          "list-checks",
+          program.settings.daily ? "rp-daily" : "",
+        ],
         [
           "Qazanılan nailiyyətlər",
           achTotal ? `${number(program.totals.achievements)} / ${number(achTotal)}` : number(program.totals.achievements),
           achTotal ? `${achPct}% tamamlanıb` : "Ümumi nailiyyətlər",
           "trophy",
+          program.settings.achievements ? "rp-achievements" : "",
         ],
         [
           "Götürməyə hazır",
           number(totalReady),
           totalReady > 0 ? "İndi götürə bilərsən" : "Yeni hədəfləri tamamla",
           "gift",
+          readyTarget,
         ],
       ]
         .map(
-          ([label, value, sub, glyph], idx) => `<article class="${idx === 3 && totalReady > 0 ? "is-highlight" : ""}">
+          ([label, value, sub, glyph, jump], idx) => `<article class="${idx === 3 && totalReady > 0 ? "is-highlight" : ""}"${jump ? ` data-rp-jump="${jump}"` : ""}>
             <span class="rp-icon">${icon(glyph)}</span>
             <div>
               <span>${label}</span>
@@ -495,10 +541,6 @@
           </article>`,
         )
         .join("")}</div>`;
-
-      const activeGroups = program.settings.sectionOrder.filter(
-        (group) => program.settings[group],
-      );
 
       const quickNav = `<nav class="rp-nav" aria-label="Mükafat bölmələri">
         ${activeGroups
@@ -510,10 +552,10 @@
                 : group === "achievements" && readyAch
                   ? `<span class="rp-nav-badge">${readyAch}</span>`
                   : "";
-            return `<a class="rp-nav__item" href="#rp-${group}">${icon(meta.icon)}<span>${meta.nav}</span>${badge}</a>`;
+            return `<a class="rp-nav__item" href="#rp-${group}" data-rp-jump="rp-${group}">${icon(meta.icon)}<span>${meta.nav}</span>${badge}</a>`;
           })
           .join("")}
-        <a class="rp-nav__item" href="#rp-wheel">${icon("disc-3")}<span>Şans çarxı</span></a>
+        <a class="rp-nav__item" href="#rp-wheel" data-rp-jump="rp-wheel">${icon("disc-3")}<span>Şans çarxı</span></a>
       </nav>`;
 
       const panels = {
@@ -578,6 +620,16 @@
         wheelSection;
 
       applyAchievementFilter();
+
+      if (!initialHashHandled) {
+        initialHashHandled = true;
+        const hashId = location.hash.slice(1);
+        if (hashId && host.querySelector("#" + CSS.escape(hashId))) {
+          requestAnimationFrame(() => scrollToSection(hashId, false));
+        } else {
+          host.querySelector(".rp-nav__item")?.classList.add("is-active");
+        }
+      }
 
       for (const item of newlyCompleted) {
         host
@@ -697,6 +749,13 @@
     }
 
     host.addEventListener("click", async (event) => {
+      const jump = event.target.closest("[data-rp-jump]");
+      if (jump) {
+        event.preventDefault();
+        scrollToSection(jump.dataset.rpJump);
+        return;
+      }
+
       const button = event.target.closest("button");
       if (!button || button.disabled) return;
       const status = host.querySelector("[data-rp-message]");

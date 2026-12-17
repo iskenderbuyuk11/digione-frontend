@@ -60,14 +60,16 @@
 
 /* Shared Icon, Buttons & Badges */
 .rp-icon {
-  display: inline-grid;
+  display: inline-flex;
   flex: 0 0 auto;
-  place-items: center;
+  align-items: center;
+  justify-content: center;
   width: 44px;
   height: 44px;
   border-radius: 13px;
   background: #ffd600;
-  color: #141200;
+  color: #111;
+  line-height: 0;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%);
 }
 
@@ -79,8 +81,15 @@
 
 .rp-icon .dg-icon,
 .rp-button .dg-icon {
-  width: 18px;
-  height: 18px;
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+
+.rp-icon .dg-icon {
+  color: inherit;
+  stroke: currentColor;
 }
 
 .rp-icon--lg .dg-icon {
@@ -505,7 +514,7 @@
   min-width: 0;
 }
 
-.rp-stats article span {
+.rp-stats article > div > span {
   display: block;
   font-size: 12px;
   font-weight: 600;
@@ -526,6 +535,10 @@
   display: block;
   font-size: 11px;
   color: var(--dg-text-muted, #6e6e6e);
+}
+
+.rp-stats article[data-rp-jump] {
+  cursor: pointer;
 }
 
 /* Quick Section Navigation */
@@ -559,6 +572,7 @@
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
   transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
 }
 
@@ -567,10 +581,20 @@
   box-shadow: 0 2px 10px rgb(0 0 0 / 6%);
 }
 
+.rp-nav__item.is-active {
+  background: #ffd600;
+  color: #111;
+  box-shadow: 0 4px 14px rgb(255 214 0 / 28%);
+}
+
 .rp-nav__item .dg-icon {
   width: 16px;
   height: 16px;
   color: var(--dg-accent, #806900);
+}
+
+.rp-nav__item.is-active .dg-icon {
+  color: #111;
 }
 
 .rp-nav-badge {
