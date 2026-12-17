@@ -23,8 +23,9 @@ import {
   navigation,
   commandPalette,
   enhanceRowActions,
-} from "./workspace.js?v=cec8dccd0312";
+} from "./workspace.js?v=admin-pro-20261217";
 import { settingsPage, canLeave } from "./settings.js?v=630f47257fae";
+import { renderDashboardPro } from "./dashboard-pro.js?v=admin-pro-20261217";
 const visibleMeta = (meta) => ({
   ...meta,
   modules: meta.modules.filter((m) => m.id !== "inventory"),
@@ -234,139 +235,32 @@ const simpleList = (rows, renderRow) =>
     ? `<ul class="a-simple-list">${rows.map((r) => `<li>${renderRow(r)}</li>`).join("")}</ul>`
     : empty();
 async function dashboard(module, version) {
-  const params = new URLSearchParams({ period: state.period });
-  if (state.from) params.set("from", state.from);
-  if (state.to) params.set("to", state.to);
-  const d = await api("admin/" + module.id + "?" + params);
+  await renderDashboardPro({
+    main,
+    module,
+    state,
+    allowed,
+    moduleBy,
+    route,
+    link,
+    heading,
+    isCurrent: () => version === loadVersion,
+    onPeriodChange: (period) => {
+      state.period = period;
+      render();
+    },
+  });
   if (version !== loadVersion) return;
-  const stats = [
-    ["revenue", "Ümumi gəlir", "wallet-cards", true],
-    ["today", "Bugünkü gəlir", "trending-up", true],
-    ["orders", "Ümumi sifariş sayı", "shopping-bag"],
-    ["pending", "Gözləyən sifarişlər", "clock"],
-    ["completed", "Tamamlanmış sifarişlər", "circle-check"],
-    ["cancelled", "Ləğv edilmiş sifarişlər", "x"],
-    ["customers", "Qeydiyyatlı müştərilər", "user-round-plus"],
-    ["products", "Ümumi məhsul sayı", "layers-2"],
-  ];
-  main.innerHTML =
-    heading(
-      module,
-      "",
-      "Mağazanın vəziyyətini real əməliyyatlar əsasında izləyin.",
-    ) +
-    `<form class="a-range" data-range><select name="period" aria-label="Tarix aralığı">${[
-      ["today", "Bu gün"],
-      ["7", "Son 7 gün"],
-      ["30", "Son 30 gün"],
-      ["month", "Bu ay"],
-      ["custom", "Xüsusi tarix"],
-    ]
-      .map(
-        ([v, l]) =>
-          `<option value="${v}" ${state.period === v ? "selected" : ""}>${l}</option>`,
-      )
-      .join(
-        "",
-      )}</select><label>Başlanğıc<input type="date" name="from" value="${esc(state.from || "")}" ${state.period !== "custom" ? "disabled" : ""}></label><label>Son<input type="date" name="to" value="${esc(state.to || "")}" ${state.period !== "custom" ? "disabled" : ""}></label><button class="a-button" type="submit">Tətbiq et</button></form><p class="a-note">Gəlir və sifarişlər seçilən dövrə aiddir. Bugünkü gəlir dünənlə müqayisə edilir. Məhsul sayı baza üzrə mövcud məhsullardır. Test kataloqu saxta gəlir və sifariş statistikası yaratmır.</p><div class="a-stat-grid">${stats.map(([key, label, ico, currency]) => `<article class="a-stat"><div class="a-stat-top"><span>${label}</span><span class="a-stat-icon">${icon(ico)}</span></div><strong>${currency ? money(d.current[key]) : d.current[key]}</strong><small class="${d.comparison[key] > 0 ? "a-trend-up" : d.comparison[key] < 0 ? "a-trend-down" : ""}">${d.comparison[key] === null ? "Əvvəlki dövrdə müqayisə bazası yoxdur" : `${d.comparison[key] > 0 ? "+" : ""}${d.comparison[key]}% · əvvəlki dövrlə müqayisə`}</small></article>`).join("")}</div><div class="a-dashboard-grid">${panel("Satış qrafiki", chart(d.sales, "count"), "Sifariş sayı")}${panel("Gəlir qrafiki", chart(d.revenue, "amount", true), "Təsdiqlənmiş ödənişlər")}${panel(
-      "Kateqoriyalara görə satışlar",
-      simpleList(
-        d.categories,
-        (r) =>
-          `<div>${esc(r.name)}<div class="a-bar"><span style="width:${Math.max(2, (r.count / Math.max(...d.categories.map((c) => c.count))) * 100)}%"></span></div></div><strong>${r.count} satış</strong>`,
-      ),
-    )}${panel(
-      "Ən çox satılan məhsullar",
-      simpleList(
-        d.best,
-        (r) => `<span>${esc(r.name)}</span><strong>${r.count} satış</strong>`,
-      ),
-    )}${panel(
-      "Son sifarişlər",
-      simpleList(
-        d.recent,
-        (r) =>
-          `<div>${link("DGN-" + r.number, route("orders", r.id))}<small>${esc(r.name)} · ${date(r.created_at)}</small></div><div>${money(r.total_cents)}<small>${labels[r.status] || r.status}</small></div>`,
-      ),
-    )}${panel(
-      "Son qeydiyyatdan keçən istifadəçilər",
-      simpleList(
-        d.customers,
-        (r) =>
-          `<span>${esc(r.name)}<small>${esc(r.email)}</small></span><small>${date(r.created_at)}</small>`,
-      ),
-    )}${panel(
-      "Ehtiyatı azalan məhsullar",
-      simpleList(
-        d.lowStock,
-        (r) =>
-          `<span>${esc(r.name)}<small>${labels[r.delivery] || "Manual"} çatdırılma</small></span><strong>${r.stock} ədəd</strong>`,
-      ),
-    )}${panel(
-      "Son administrator fəaliyyətləri",
-      simpleList(
-        d.activity,
-        (r) =>
-          `<span>${esc(r.actor_name)}<small>${esc(labels[r.action] || r.action)} · ${esc(moduleBy(r.resource)?.title || r.resource)}</small></span><small>${date(r.created_at)}</small>`,
-      ),
-    )}</div>`;
-  if (d.finance) {
-    const f = d.finance;
-    main.querySelector(".a-stat-grid").insertAdjacentHTML(
-      "afterend",
-      '<section class="a-panel a-finance"><h2>Maliyyə məlumatlarının tamlığı</h2><div class="a-stat-grid">' +
-        [
-          ["Təsdiqlənmiş ödənişlər", money(f.capturedCents)],
-          ["Geri ödənişlər", money(f.refundCents)],
-          [
-            "Qeyd edilmiş maya dəyəri",
-            money(f.costCents) +
-              (f.missingCostItems
-                ? " · " + f.missingCostItems + " mövqedə məlumat yoxdur"
-                : ""),
-          ],
-          [
-            "Qeyd edilmiş komissiyalar",
-            money(f.feeCents) +
-              (f.missingPaymentFees
-                ? " · " + f.missingPaymentFees + " ödənişdə məlumat yoxdur"
-                : ""),
-          ],
-          ["İstifadə edilmiş bonus", money(f.bonusRedeemedCents)],
-          ["Aktiv müştərilər", f.activeCustomers],
-          [
-            "Xalis mənfəət",
-            f.netProfitCents === null
-              ? "Hesablamaq üçün məlumat çatışmır"
-              : money(f.netProfitCents),
-          ],
-        ]
-          .map(
-            ([label, value]) =>
-              '<article class="a-stat"><span>' +
-              esc(label) +
-              "</span><strong>" +
-              esc(value) +
-              "</strong></article>",
-          )
-          .join("") +
-        '</div><p class="a-note">' +
-        esc(f.note) +
-        "</p></section>",
-    );
-  }
   const form = main.querySelector("[data-range]");
-  form.elements.period.onchange = () => {
-    form.elements.from.disabled = form.elements.to.disabled =
-      form.elements.period.value !== "custom";
-  };
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    state.period = form.elements.period.value;
-    state.from = form.elements.from.value;
-    state.to = form.elements.to.value;
-    render();
-  };
+  if (form) {
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      state.period = "custom";
+      state.from = form.elements.from.value;
+      state.to = form.elements.to.value;
+      render();
+    };
+  }
 }
 function tableColumns(module) {
   if (module.id === "demo-orders")

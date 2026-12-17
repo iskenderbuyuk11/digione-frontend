@@ -93,28 +93,28 @@ export const settingSections = [
   ],
 ];
 const groups = [
-  ["overview", "Ümumi idarəetmə", ["dashboard", "analytics"]],
+  ["overview", "Ümumi", ["dashboard", "analytics"]],
   [
     "store",
-    "Mağaza",
-    ["products", "categories", "subcategories", "orders", "demo-orders"],
+    "Satış və Kataloq",
+    ["orders", "products", "categories", "subcategories", "demo-orders"],
   ],
-  ["finance", "Maliyyə", ["payments", "sandbox-payments"]],
+  ["finance", "Maliyyə və Ödənişlər", ["payments", "sandbox-payments"]],
   [
     "marketing",
-    "Marketinq",
-    ["banners", "discounts", "coupons", "bonus", "rewards", "wheel", "marquee"],
+    "Mükafatlar və Marketinq",
+    ["bonus", "rewards", "wheel", "discounts", "coupons", "banners", "marquee"],
   ],
   [
     "customers",
-    "Müştərilər",
+    "İstifadəçilər və Dəstək",
     [
       "customers",
       "reviews",
       "support",
-      "notifications",
       "live-support",
       "support-operators",
+      "notifications",
       "streamers",
     ],
   ],
@@ -122,8 +122,8 @@ const groups = [
     "content",
     "Məzmun",
     [
-      "home",
       "news",
+      "home",
       "benefits",
       "faq",
       "mood",
@@ -132,7 +132,11 @@ const groups = [
       "streamer-widgets",
     ],
   ],
-  ["system", "Sistem", ["administrators", "audit", "security-history", "developer-access"]],
+  [
+    "system",
+    "Təhlükəsizlik və Sistem",
+    ["security-history", "audit", "administrators", "developer-access"],
+  ],
 ];
 const navTitle = (m) => (m.id === "notifications" ? "Mesajlar" : m.title);
 export function navigation(modules, current, unread = 0) {
