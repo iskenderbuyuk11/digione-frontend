@@ -1,5 +1,6 @@
 DirectoryIndex index.html
 Options -Indexes
+ErrorDocument 404 /404
 
 <IfModule mod_rewrite.c>
 RewriteEngine On
@@ -54,10 +55,11 @@ RewriteRule ^qeydiyyat/?$ /register [R=301,L]
 RewriteRule ^sebet(?:\.html)?/?$ /cart [R=301,L]
 RewriteRule ^(endirimler|populyar|kateqoriya|xeberler|melumat)(?:\.html)?/?$ pages/$1.html [END]
 RewriteRule ^maintenance/?$ pages/maintenance.html [END]
+RewriteRule ^404/?$ pages/404.html [END]
 </IfModule>
 
 <IfModule mod_headers.c>
-<FilesMatch "^(?:customer|login|register|widget|connect)\.html$">
+<FilesMatch "^(?:customer|login|register|widget|connect|404)\.html$">
 Header always set X-Robots-Tag "noindex, nofollow"
 </FilesMatch>
 <FilesMatch "\.html$">
