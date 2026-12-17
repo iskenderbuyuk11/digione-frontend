@@ -3,7 +3,7 @@
   const pathEl = document.querySelector("[data-e4-path]");
   if (pathEl) {
     const p = location.pathname + location.search;
-    if (p && p !== "/404" && p !== "/404/") {
+    if (p && p !== "/404" && p !== "/404/" && p !== "/404.html") {
       pathEl.textContent = p;
       pathEl.hidden = false;
     }
@@ -17,27 +17,6 @@
       } else {
         location.assign("/");
       }
-    });
-  }
-
-  const themeBtn = document.querySelector("[data-e4-theme]");
-  const themeLabel = document.querySelector("[data-e4-theme-label]");
-  const root = document.documentElement;
-  const syncThemeLabel = () => {
-    const dark = root.dataset.theme === "dark";
-    if (themeLabel) themeLabel.textContent = dark ? "Gecə rejimi" : "Gündüz rejimi";
-    if (themeBtn) themeBtn.setAttribute("aria-pressed", String(dark));
-  };
-  syncThemeLabel();
-
-  if (themeBtn) {
-    themeBtn.addEventListener("click", () => {
-      const next = root.dataset.theme === "dark" ? "light" : "dark";
-      root.dataset.theme = next;
-      try {
-        localStorage.setItem("digione-theme", next);
-      } catch {}
-      syncThemeLabel();
     });
   }
 })();
