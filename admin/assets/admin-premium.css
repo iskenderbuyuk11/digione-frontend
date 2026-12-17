@@ -1133,11 +1133,259 @@ body {
   flex-shrink: 0;
 }
 
+/* ---------- Extended Visual Analytics Styles ---------- */
+.ap-period-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ap-period-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 15px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--a-line);
+  background: var(--a-surface);
+  box-shadow: var(--a-shadow);
+}
+
+.ap-period-card > span {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--a-muted);
+}
+
+.ap-period-card > strong {
+  font-size: clamp(18px, 1.8vw, 24px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ap-kpi-grid--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ap-section-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 26px 0 12px;
+}
+
+.ap-section-label span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 8px;
+  background: #ffd600;
+  color: #111216;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.ap-section-label h3 {
+  font-size: 15px;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+}
+
+.ap-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--a-muted);
+}
+
+.ap-chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ap-chart-legend i {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  border-radius: 3px;
+}
+
+.ap-chart-legend i.is-dashed {
+  background: transparent;
+  border-top: 2px dashed var(--a-muted);
+  height: 0;
+}
+
+.ap-chart-line--prev {
+  stroke: var(--a-muted);
+  stroke-width: 1.8;
+  stroke-dasharray: 5 5;
+  opacity: 0.65;
+}
+
+.ap-chart-bar--green {
+  fill: rgb(34 197 94 / 38%);
+}
+
+/* Progress Indicators & Stock Health */
+.ap-prog-stack {
+  display: grid;
+  gap: 14px;
+}
+
+.ap-divider-prog {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--a-line);
+}
+
+.ap-prog__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.ap-prog__head span {
+  color: var(--a-muted);
+  font-weight: 600;
+}
+
+.ap-prog__head strong {
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.ap-prog__track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--a-soft);
+  overflow: hidden;
+}
+
+.ap-prog__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 360ms ease;
+}
+
+.ap-prog__fill--gold {
+  background: linear-gradient(90deg, #dfb800 0%, #ffd600 100%);
+}
+
+.ap-prog__fill--green {
+  background: linear-gradient(90deg, #16a34a 0%, #22c55e 100%);
+}
+
+.ap-prog__fill--danger {
+  background: linear-gradient(90deg, #dc2626 0%, #ef4444 100%);
+}
+
+.ap-stock-bar {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--a-soft);
+  margin-bottom: 18px;
+  gap: 2px;
+}
+
+.ap-stock-bar span {
+  display: block;
+  height: 100%;
+}
+
+.ap-finance-list {
+  display: grid;
+  gap: 2px;
+}
+
+.ap-finance-list > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--a-line);
+  font-size: 13px;
+}
+
+.ap-finance-list > div:last-child {
+  border-bottom: 0;
+}
+
+.ap-finance-list span {
+  color: var(--a-muted);
+}
+
+.ap-finance-list strong {
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.ap-finance-list small {
+  color: var(--a-muted);
+  font-weight: 500;
+}
+
+.ap-def-note {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--a-soft);
+  color: var(--a-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.ap-cust-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.ap-cust-metrics > div {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--a-line);
+  background: var(--a-soft);
+}
+
+.ap-cust-metrics span {
+  display: block;
+  font-size: 11px;
+  color: var(--a-muted);
+}
+
+.ap-cust-metrics strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
 @media (max-width: 1320px) {
-  .ap-kpi-grid {
+  .ap-kpi-grid,
+  .ap-kpi-grid--4 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .ap-finance-grid {
@@ -1150,6 +1398,9 @@ body {
   .ap-charts-secondary,
   .ap-ops-grid {
     grid-template-columns: 1fr;
+  }
+  .ap-period-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -1165,7 +1416,8 @@ body {
     align-items: flex-start;
     gap: 12px;
   }
-  .ap-kpi-grid {
+  .ap-kpi-grid,
+  .ap-kpi-grid--4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
@@ -1182,7 +1434,9 @@ body {
 }
 
 @media (max-width: 480px) {
-  .ap-kpi-grid {
+  .ap-kpi-grid,
+  .ap-kpi-grid--4,
+  .ap-period-strip {
     grid-template-columns: 1fr;
   }
 }

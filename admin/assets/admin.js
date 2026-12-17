@@ -25,7 +25,7 @@ import {
   enhanceRowActions,
 } from "./workspace.js?v=admin-pro-20261217";
 import { settingsPage, canLeave } from "./settings.js?v=630f47257fae";
-import { renderDashboardPro } from "./dashboard-pro.js?v=admin-pro-20261217";
+import { renderDashboardPro } from "./dashboard-pro.js?v=admin-pro-20261217-2";
 const visibleMeta = (meta) => ({
   ...meta,
   modules: meta.modules.filter((m) => m.id !== "inventory"),
@@ -44,7 +44,7 @@ const state = {
   rating: "",
   rows: [],
   selected: new Set(),
-  period: "7",
+  period: "30d",
 };
 let loadVersion = 0,
   searchTimer,
