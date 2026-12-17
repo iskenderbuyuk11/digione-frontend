@@ -155,11 +155,11 @@ html.dg-theme-changing :is(.dg-hero-dialog,.dg-bestseller) { transition: backgro
 @media (max-width:768px) {
   .dg-hero__grid { grid-template-columns: minmax(0,1fr); height: auto; gap: 0; }
   .dg-hero .dg-side-stack { display: none; }
-  .dg-hero .dg-slider { width: 100%; min-height: 0; height: clamp(250px,70vw,340px); border-radius: 17px; }
-  .dg-slide__copy { top: 26px; left: 22px; width: calc(100% - 44px); max-width: 330px; transform: none; padding-bottom: 0; }
-  .dg-slide h1 { font-size: clamp(29px,8vw,39px); margin: 11px 0; line-height: 1.1; }
-  .dg-slide__copy p { font-size: 12px; line-height: 1.6; max-width: 265px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  .dg-slide__copy .dg-hero-button { margin-top: 13px; min-height: 36px; padding: 8px 12px; font-size: 11px !important; }
-  .dg-slider__toolbar { left: 18px; right: 14px; bottom: 15px; }
+  .dg-hero .dg-slider { width: 100%; min-height: 0; height: clamp(210px,56vw,285px); border-radius: 17px; }
+  .dg-slide__copy { top: 18px; left: 20px; width: calc(100% - 40px); max-width: 330px; transform: none; padding-bottom: 0; }
+  .dg-slide h1 { font-size: clamp(24px,6.8vw,34px); margin: 7px 0 8px; line-height: 1.1; }
+  .dg-slide__copy p { font-size: 12px; line-height: 1.5; max-width: 265px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .dg-slide__copy .dg-hero-button { margin-top: 10px; min-height: 34px; padding: 6px 12px; font-size: 11px !important; }
+  .dg-slider__toolbar { left: 18px; right: 14px; bottom: 12px; }
   .dg-slider__sample { display: none; }
 }
