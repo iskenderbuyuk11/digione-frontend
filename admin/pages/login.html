@@ -5,18 +5,19 @@
     <script src="/assets/js/page-loader.js?v=1bb62fe33369"></script>
     <script src="/assets/js/runtime-config.js?v=d04f087c8497"></script>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="robots" content="noindex,nofollow" />
     <title>Administrator girişi — Digione.az</title>
     <link rel="icon" href="/assets/icons/favicon.svg?v=digione-20261206" />
     <link rel="stylesheet" href="/admin/assets/admin.css?v=d92cc299f8c6" />
-    <script src="/admin/assets/login.js?v=2c565d0e9707" type="module"></script>
+    <script src="/admin/assets/login.js?v=40c080b8f6ea" type="module"></script>
     <link rel="stylesheet" href="/assets/css/brand-logos.css?v=88daaa4af005" />
     <script src="/assets/js/branding.js?v=d2ce043e28da" defer></script>
+    <link rel="stylesheet" href="/admin/assets/admin-interface.css?v=8c34937308ec" />
   </head>
-  <body class="a-auth">
+  <body class="a-auth a-interface">
     <main class="a-auth-shell">
-      <section class="a-auth-intro" data-logo-theme="light">
+      <section class="a-auth-intro">
         <a class="a-brand" href="/" aria-label="Digione — İdarəetmə mərkəzi"
           ><img
             class="dg-logo dg-logo--full"
@@ -34,26 +35,17 @@
             alt=""
           /><small class="dg-brand-caption">İDARƏETMƏ MƏRKƏZİ</small></a
         >
-        <div>
-          <span class="a-eyebrow">BÜTÜN İDARƏETMƏ BİR YERDƏ</span>
-          <h1>Rəqəmsal mağazan.<br />Aydın nəzarət.</h1>
-          <p>
-            Məhsulları, sifarişləri və sayt məzmununu vahid idarəetmə
-            mərkəzindən idarə et.
-          </p>
-          <div class="a-auth-highlights">
-            <span>Serverdə səlahiyyət yoxlaması</span
-            ><span>Vahid mağaza idarəetməsi</span
-            ><span>Administrator fəaliyyət tarixçəsi</span>
-          </div>
+        <div class="a-auth-summary">
+          <h1>İdarəetmə paneli</h1>
+          <p>Məhsulları, sifarişləri və saytın məzmununu idarə et.</p>
         </div>
-        <a href="/">Müştəri saytına qayıt</a>
+        <a class="a-auth-back" href="/"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#arrow-left"></use></svg>Müştəri saytına qayıt</a>
       </section>
       <section class="a-auth-form">
         <span class="a-auth-icon"
           ><svg><use href="/admin/assets/icons.svg#shield-check"></use></svg
         ></span>
-        <h2 data-login-title>Yenidən xoş gəldin</h2>
+        <h2 data-login-title>Hesabına daxil ol</h2>
         <p data-login-description>
           İdarəetmə panelinə daxil olmaq üçün hesabını təsdiqlə.
         </p>
@@ -77,14 +69,14 @@
           </div>
           <div data-credentials>
             <label
-              >E-poçt ünvanı<input
+              ><span class="a-auth-label"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#mail"></use></svg>E-poçt ünvanı</span><input
                 name="email"
                 type="email"
                 autocomplete="username"
                 required
                 placeholder="E-poçt ünvanın" /></label
             ><label
-              >Şifrə<span class="a-password-input"
+              ><span class="a-auth-label"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#lock-keyhole"></use></svg>Şifrə</span><span class="a-password-input"
                 ><input
                   name="password"
                   type="password"
@@ -116,7 +108,7 @@
             type="submit"
             data-submit
           >
-            Daxil ol
+            <svg aria-hidden="true"><use href="/admin/assets/icons.svg#log-out"></use></svg><span data-submit-label>Daxil ol</span>
           </button>
         </form>
         <p class="a-auth-note">

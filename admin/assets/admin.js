@@ -23,8 +23,8 @@ import {
   navigation,
   commandPalette,
   enhanceRowActions,
-} from "./workspace.js?v=31cc488ce9a1";
-import { settingsPage, canLeave } from "./settings.js?v=630f47257fae";
+} from "./workspace.js?v=39d0d7497ce8";
+import { settingsPage, canLeave } from "./settings.js?v=3122bad49a8f";
 import { renderDashboardPro } from "./dashboard-pro.js?v=admin-pro-20261217-2";
 const visibleMeta = (meta) => ({
   ...meta,
@@ -32,6 +32,38 @@ const visibleMeta = (meta) => ({
 });
 const main = document.querySelector("[data-main]");
 const layout = document.querySelector("[data-layout]");
+const mobileLayout = matchMedia("(max-width: 900px)");
+const sidebar = document.querySelector("#a-sidebar");
+const sidebarToggle = document.querySelector(".a-topbar [data-command=sidebar]");
+const sidebarClose = sidebar.querySelector(".a-sidebar-close");
+const workspace = document.querySelector(".a-workspace");
+const profileToggle = document.querySelector("[data-command=profile]");
+const profileMenu = document.querySelector("[data-profile-menu]");
+
+function setSidebar(open, restoreFocus = false) {
+  const mobileOpen = mobileLayout.matches && open;
+  layout.classList.toggle("is-mobile-open", mobileOpen);
+  document.documentElement.classList.toggle("a-drawer-open", mobileOpen);
+  sidebar.inert = mobileLayout.matches && !mobileOpen;
+  workspace.inert = mobileOpen;
+  sidebarToggle.setAttribute("aria-expanded", String(mobileLayout.matches
+    ? mobileOpen
+    : !layout.classList.contains("is-collapsed")));
+  if (mobileOpen) sidebarClose.focus();
+  else if (restoreFocus) sidebarToggle.focus();
+}
+
+function setProfileMenu(open, restoreFocus = false) {
+  profileMenu.hidden = !open;
+  profileToggle.setAttribute("aria-expanded", String(open));
+  if (restoreFocus) profileToggle.focus();
+}
+
+mobileLayout.addEventListener("change", () => {
+  const focusWasInSidebar = sidebar.contains(document.activeElement);
+  setSidebar(false, focusWasInSidebar && (mobileLayout.matches || document.activeElement === sidebarClose));
+});
+setSidebar(false);
 const state = {
   meta: null,
   user: null,
@@ -68,7 +100,8 @@ async function navigate(url) {
   state.categoryId = "";
   state.rating = "";
   state.selected.clear();
-  layout.classList.remove("is-mobile-open");
+  setSidebar(false);
+  setProfileMenu(false);
   window.scrollTo({ top: 0, behavior: "instant" });
   await render();
   main.focus({ preventScroll: true });
@@ -80,10 +113,11 @@ function heading(
   extra = "",
   subtitle = "Məlumatları izləyin, yeniləyin və idarə edin.",
 ) {
-  return `<div class="a-breadcrumb">${link("İdarəetmə", route())}<span>/</span><span>${esc(module.title)}</span></div><div class="a-page-heading"><div><span class="a-eyebrow">İDARƏETMƏ MƏRKƏZİ</span><h1>${esc(module.title)}</h1><p>${esc(subtitle)}</p></div><div class="a-heading-actions">${extra}</div></div>`;
+  return `<div class="a-breadcrumb">${link("İdarəetmə", route())}<span>/</span><span>${esc(module.title)}</span></div><div class="a-page-heading"><div class="a-heading-copy"><span class="a-heading-icon">${icon(module.icon || "layers-2")}</span><div><h1>${esc(module.title)}</h1><p>${esc(subtitle)}</p></div></div><div class="a-heading-actions">${extra}</div></div>`;
 }
+const actionIcons = { roles: "shield-check", payment: "wallet-cards", "new-admin": "user-round-plus", new: "plus" };
 const actionButton = (label, command, primary = false) =>
-  `<button type="button" class="a-button ${primary ? "a-button--primary" : ""}" data-command="${command}">${icon(primary ? "plus" : "layers-2")}${label}</button>`;
+  `<button type="button" class="a-button ${primary ? "a-button--primary" : ""}" data-command="${command}">${icon(actionIcons[command] || "layers-2")}${esc(label)}</button>`;
 function nav() {
   navigation(state.meta.modules, state.module, state.unread || 0);
 }
@@ -116,7 +150,7 @@ async function render() {
     history.replaceState({}, "", route(state.module));
   }
   nav();
-  document.title = moduleBy(state.module).title + " · DIGIONE Workspace";
+  document.title = moduleBy(state.module).title + " · Digione.az";
   busy();
   try {
     const module = moduleBy(state.module);
@@ -147,7 +181,7 @@ async function render() {
       await legalPage(main, heading(module), module.id);
     } else if (["streamers", "streamer-widgets"].includes(module.id)) {
       const { streamerPage } =
-        await import("./streamer-management.js?v=852adb658470");
+        await import("./streamer-management.js?v=f9997f9c87dc");
       await streamerPage(
         main,
         heading(
@@ -209,7 +243,7 @@ async function render() {
       location.assign("/admin/login");
       return;
     }
-    main.innerHTML = `<div class="a-error">${esc(e.message)}<br><button class="a-button" type="button" data-command="retry">Yenidən cəhd et</button></div>`;
+    main.innerHTML = `<div class="a-error">${esc(e.message)}<br><button class="a-button" type="button" data-command="retry">${icon("arrow-right")}Yenidən cəhd et</button></div>`;
   }
 }
 function chart(points, key, currency = false) {
@@ -483,6 +517,7 @@ async function listing(module, version) {
   }
   if (module.id === "payments" && allowed("payments", "update"))
     actions += actionButton("Ödənişi qeyd et", "payment");
+  const columns = tableColumns(module);
   const statuses =
     module.id === "reviews"
       ? ["pending", "published", "hidden"]
@@ -515,7 +550,7 @@ async function listing(module, version) {
             ? "Məhsulları idarə edin. Sıra dəyişiklikləri avtomatik saxlanılır."
             : undefined,
     ) +
-    `${module.id === "payments" ? '<p class="a-note">Bu bölmə real ödəniş reyestridir. Manual təsdiq yalnız real bank köçürməsi yoxlandıqdan sonra edilməlidir. Bu panel bankdan pul çəkmir və geriödəmə köçürməsi etmir.</p>' : ""}<div class="a-toolbar"><input type="search" value="${esc(state.q)}" placeholder="Bu bölmədə axtar…" aria-label="Cədvəldə axtar" data-filter-q>${statuses.length ? `<select data-filter-status aria-label="Status"><option value="">Bütün statuslar</option>${statuses.map((v) => `<option value="${v}" ${state.status === v ? "selected" : ""}>${labels[v]}</option>`).join("")}</select>` : ""}${
+    `${module.id === "payments" ? '<p class="a-note">Bu bölmə real ödəniş reyestridir. Manual təsdiq yalnız real bank köçürməsi yoxlandıqdan sonra edilməlidir. Bu panel bankdan pul çəkmir və geriödəmə köçürməsi etmir.</p>' : ""}<div class="a-toolbar"><label class="a-filter-search">${icon("search")}<input type="search" value="${esc(state.q)}" placeholder="Bu bölmədə axtar…" aria-label="Cədvəldə axtar" data-filter-q></label>${statuses.length ? `<select data-filter-status aria-label="Status"><option value="">Bütün statuslar</option>${statuses.map((v) => `<option value="${v}" ${state.status === v ? "selected" : ""}>${labels[v]}</option>`).join("")}</select>` : ""}${
       ["products", "subcategories"].includes(module.id)
         ? `<select data-filter-category aria-label="Kateqoriya"><option value="">Hamısı</option>${state.meta.categories
             .filter((o) => module.id !== "subcategories" || !o.parentId)
@@ -525,23 +560,21 @@ async function listing(module, version) {
             )
             .join("")}</select>`
         : ""
-    }${module.id === "reviews" ? `<select data-filter-rating aria-label="Ulduz filtri"><option value="">Bütün ulduzlar</option>${[1, 2, 3, 4, 5].map((i) => `<option value="${i}" ${state.rating === String(i) ? "selected" : ""}>${i} ulduz</option>`).join("")}</select>` : ""}${canBulk ? `<select data-bulk-action aria-label="Toplu əməliyyat"><option value="">Toplu əməliyyat</option>${allowed(module.id, "update") ? '<option value="publish">Aktiv et</option><option value="hide">Gizlət</option>' : ""}${allowed(module.id, "delete") ? '<option value="delete">Sil</option>' : ""}</select><button class="a-button" type="button" data-command="bulk" disabled>Tətbiq et <span data-selected-count></span></button>` : ""}<span class="a-count">${data.total || 0} qeyd${module.sortable && allowed(module.id, "update") ? " · sürüklə və ya yuxarı/aşağı düymələri ilə sırala" : ""}</span></div><section class="a-panel">${
+    }${module.id === "reviews" ? `<select data-filter-rating aria-label="Ulduz filtri"><option value="">Bütün ulduzlar</option>${[1, 2, 3, 4, 5].map((i) => `<option value="${i}" ${state.rating === String(i) ? "selected" : ""}>${i} ulduz</option>`).join("")}</select>` : ""}${canBulk ? `<select data-bulk-action aria-label="Toplu əməliyyat"><option value="">Toplu əməliyyat</option>${allowed(module.id, "update") ? '<option value="publish">Aktiv et</option><option value="hide">Gizlət</option>' : ""}${allowed(module.id, "delete") ? '<option value="delete">Sil</option>' : ""}</select><button class="a-button" type="button" data-command="bulk" disabled>${icon("check")}Tətbiq et <span data-selected-count></span></button>` : ""}${canBulk && state.rows.length ? '<label class="a-select-all"><input type="checkbox" data-select-all>Hamısını seç</label>' : ""}<span class="a-count">${data.total || 0} qeyd${module.sortable && allowed(module.id, "update") ? " · sürüklə və ya yuxarı/aşağı düymələri ilə sırala" : ""}</span></div><section class="a-panel">${
       state.rows.length
-        ? `<div class="a-table-wrap"><table class="a-table"><thead><tr>${canBulk ? '<th><input type="checkbox" aria-label="Bütün sətirləri seç" data-select-all></th>' : ""}${module.sortable ? "<th>Sıra</th>" : ""}${tableColumns(
-            module,
-          )
-            .map((c) => `<th>${esc(c)}</th>`)
-            .join("")}<th>Əməliyyatlar</th></tr></thead><tbody>${state.rows
+        ? `<div class="a-table-wrap"><table class="a-table a-card-table" role="table" aria-label="${esc(module.title)}"><thead role="rowgroup"><tr role="row">${canBulk ? '<th scope="col">Seçim</th>' : ""}${module.sortable ? '<th scope="col">Sıra</th>' : ""}${columns
+            .map((c) => `<th scope="col">${esc(c)}</th>`)
+            .join("")}<th scope="col">Əməliyyatlar</th></tr></thead><tbody role="rowgroup">${state.rows
             .map(
               (row) =>
-                `<tr data-record-id="${esc(row.id)}" ${module.sortable && allowed(module.id, "update") ? 'draggable="true"' : ""}>${canBulk ? `<td><input type="checkbox" data-select="${esc(row.id)}" aria-label="Sətri seç"></td>` : ""}${module.sortable ? `<td><div class="a-sort-controls"><span class="a-sort-number">${(state.page - 1) * data.limit + state.rows.indexOf(row) + 1}</span>${allowed(module.id, "update") ? `<button type="button" class="a-icon-button" data-sort-step="-1" aria-label="${esc(row.data.name || row.data.title || "Qeyd")} yuxarı daşı" ${row === state.rows[0] ? "disabled" : ""}>${icon("chevron-down")}</button><button type="button" class="a-icon-button" data-sort-step="1" aria-label="${esc(row.data.name || row.data.title || "Qeyd")} aşağı daşı" ${row === state.rows.at(-1) ? "disabled" : ""}>${icon("chevron-down")}</button>` : ""}</div></td>` : ""}${rowCells(
+                `<tr role="row" data-record-id="${esc(row.id)}" ${module.sortable && allowed(module.id, "update") ? 'draggable="true"' : ""}>${canBulk ? `<td role="cell" class="a-card-select"><label class="a-select-record"><input type="checkbox" data-select="${esc(row.id)}" aria-label="Sətri seç"><span aria-hidden="true">Seç</span></label></td>` : ""}${module.sortable ? `<td role="cell" class="a-card-sort"><span class="a-mobile-cell-label" aria-hidden="true">Sıra</span><div class="a-sort-controls"><span class="a-sort-number">${(state.page - 1) * data.limit + state.rows.indexOf(row) + 1}</span>${allowed(module.id, "update") ? `<button type="button" class="a-icon-button" data-sort-step="-1" aria-label="${esc(row.data.name || row.data.title || "Qeyd")} yuxarı daşı" ${row === state.rows[0] ? "disabled" : ""}>${icon("chevron-down")}</button><button type="button" class="a-icon-button" data-sort-step="1" aria-label="${esc(row.data.name || row.data.title || "Qeyd")} aşağı daşı" ${row === state.rows.at(-1) ? "disabled" : ""}>${icon("chevron-down")}</button>` : ""}</div></td>` : ""}${rowCells(
                   module,
                   row,
                 )
-                  .map((c) => `<td>${c}</td>`)
+                  .map((content, index) => `<td role="cell"${index === 0 ? ' class="a-card-title"' : ""}><span class="a-mobile-cell-label" aria-hidden="true">${esc(columns[index] || "")}</span><div class="a-card-value">${content}</div></td>`)
                   .join(
                     "",
-                  )}<td><div class="a-row-actions">${rowActions(module, row)}</div></td></tr>`,
+                  )}<td role="cell" class="a-card-actions"><span class="a-mobile-cell-label" aria-hidden="true">Əməliyyatlar</span><div class="a-row-actions">${rowActions(module, row)}</div></td></tr>`,
             )
             .join("")}</tbody></table></div>`
         : empty()
@@ -571,7 +604,7 @@ async function listing(module, version) {
     const exportButton = document.createElement("button");
     exportButton.type = "button";
     exportButton.className = "a-button";
-    exportButton.textContent = "CSV ixracı";
+    exportButton.innerHTML = `${icon("download")}CSV ixracı`;
     exportButton.onclick = async () => {
       exportButton.disabled = true;
       try {
@@ -720,6 +753,11 @@ async function listing(module, version) {
   }
 }
 function syncSelection() {
+  const selectAll = main.querySelector("[data-select-all]");
+  if (selectAll) {
+    selectAll.checked = state.selected.size === state.rows.length;
+    selectAll.indeterminate = state.selected.size > 0 && !selectAll.checked;
+  }
   const b = main.querySelector('[data-command="bulk"]');
   if (b) b.disabled = !state.selected.size;
   const c = main.querySelector("[data-selected-count]");
@@ -734,12 +772,12 @@ async function editor(module, id, version) {
   main.innerHTML =
     heading(
       module,
-      `<a class="a-button" href="${route(module.id)}" data-route>Siyahıya qayıt</a>${module.id === "settings" && state.user.role_id === "super_admin" ? '<button type="button" class="a-button" data-command="integrations">İnteqrasiyalar</button>' : ""}`,
+      `<a class="a-button" href="${route(module.id)}" data-route>${icon("arrow-left")}Siyahıya qayıt</a>${module.id === "settings" && state.user.role_id === "super_admin" ? '<button type="button" class="a-button" data-command="integrations">İnteqrasiyalar</button>' : ""}`,
       id
         ? "Mövcud məlumatı yeniləyin. Dəyişikliklər müştəri saytına ötürülür."
         : "Yeni qeyd yaradın və görünüşünü yoxlayın.",
     ) +
-    `<form data-editor novalidate><div class="a-form-layout"><section class="a-panel a-editor"><div class="a-fields">${fieldsMarkup(module.id === "home" && !id ? { ...module, fields: module.fields.map((f) => (f.key === "kind" ? { ...f, options: ["shelf", "popular", "deals", "advantages"] } : f)) } : module, row.data, state.meta)}</div><p class="a-form-error" role="alert" data-editor-error hidden></p><div class="a-form-actions"><a class="a-button" href="${route(module.id)}" data-route>Ləğv et</a><button class="a-button a-button--primary" type="submit" ${write ? "" : "disabled"}>${id ? "Dəyişiklikləri saxla" : "Əlavə et"}</button></div></section><aside class="a-panel a-preview" data-preview></aside></div></form>${module.id === "bonus" ? '<div class="a-heading-actions" style="margin-top:20px"><button type="button" class="a-button" data-command="ledger">Bonus əməliyyatlarının tarixçəsi</button></div>' : ""}`;
+    `<form data-editor novalidate><div class="a-form-layout"><section class="a-panel a-editor"><div class="a-fields">${fieldsMarkup(module.id === "home" && !id ? { ...module, fields: module.fields.map((f) => (f.key === "kind" ? { ...f, options: ["shelf", "popular", "deals", "advantages"] } : f)) } : module, row.data, state.meta)}</div><p class="a-form-error" role="alert" data-editor-error hidden></p><div class="a-form-actions"><a class="a-button" href="${route(module.id)}" data-route>${icon("x")}Ləğv et</a><button class="a-button a-button--primary" type="submit" ${write ? "" : "disabled"}>${icon(id ? "check" : "plus")}${id ? "Dəyişiklikləri saxla" : "Əlavə et"}</button></div></section><aside class="a-panel a-preview" data-preview></aside></div></form>${module.id === "bonus" ? '<div class="a-heading-actions" style="margin-top:20px"><button type="button" class="a-button" data-command="ledger">Bonus əməliyyatlarının tarixçəsi</button></div>' : ""}`;
   const form = main.querySelector("[data-editor]");
   const update = () => {
     let d;
@@ -822,14 +860,14 @@ async function orderPage(id, version) {
       `<a class="a-button" href="${route("orders")}" data-route>Sifarişlərə qayıt</a>`,
       `${date(o.created_at)} · Ödəniş və sifariş statusları ayrıca saxlanılır.`,
     ) +
-    `<div class="a-detail-grid">${panel("Sifariş məlumatları", `<div class="a-detail-row"><span>Müştəri</span><strong>${esc(o.customer_name)}</strong></div><div class="a-detail-row"><span>E-poçt</span><strong>${esc(o.customer_email)}</strong></div><div class="a-detail-row"><span>Telefon</span><strong>${esc(o.customer_phone || "—")}</strong></div><div class="a-detail-row"><span>Sifariş statusu</span>${badge(o.status)}</div><div class="a-detail-row"><span>Ödəniş statusu</span>${badge(o.payment_status)}</div><div class="a-detail-row"><span>Ödəniş üsulu</span><strong>${esc(labels[o.payment_method] || o.payment_method)}</strong></div><div class="a-detail-row"><span>Yekun</span><strong>${money(o.total_cents)}</strong></div><div class="a-detail-row"><span>Bonus istifadəsi</span><strong>${o.bonus_spent} xal</strong></div><div class="a-heading-actions" style="margin-top:20px">${allowed("payments", "update") && ["unpaid", "failed"].includes(o.payment_status) ? `<button class="a-button" type="button" data-order-payment="${o.id}">Ödənişi qeyd et</button>` : ""}${allowed("payments", "update") && o.payment_status === "paid" ? `<button class="a-button" type="button" data-order-refund="${o.id}">Real geriödəməni qeyd et</button>` : ""}</div>`)}${panel(
+    `<div class="a-detail-grid">${panel("Sifariş məlumatları", `<div class="a-detail-row"><span>Müştəri</span><strong>${esc(o.customer_name)}</strong></div><div class="a-detail-row"><span>E-poçt</span><strong>${esc(o.customer_email)}</strong></div><div class="a-detail-row"><span>Telefon</span><strong>${esc(o.customer_phone || "—")}</strong></div><div class="a-detail-row"><span>Sifariş statusu</span>${badge(o.status)}</div><div class="a-detail-row"><span>Ödəniş statusu</span>${badge(o.payment_status)}</div><div class="a-detail-row"><span>Ödəniş üsulu</span><strong>${esc(labels[o.payment_method] || o.payment_method)}</strong></div><div class="a-detail-row"><span>Yekun</span><strong>${money(o.total_cents)}</strong></div><div class="a-detail-row"><span>Bonus istifadəsi</span><strong>${o.bonus_spent} xal</strong></div><div class="a-heading-actions" style="margin-top:20px">${allowed("payments", "update") && ["unpaid", "failed"].includes(o.payment_status) ? `<button class="a-button" type="button" data-order-payment="${o.id}">${icon("wallet-cards")}Ödənişi qeyd et</button>` : ""}${allowed("payments", "update") && o.payment_status === "paid" ? `<button class="a-button" type="button" data-order-refund="${o.id}">Real geriödəməni qeyd et</button>` : ""}</div>`)}${panel(
       "Məhsullar",
       simpleList(
         o.items,
         (i) =>
           `<div>${esc(i.name)}<small>${i.quantity} ədəd · ${esc(labels[i.delivery] || i.delivery)}</small>${i.game_account?.playerId ? `<small><strong>PUBG Mobile ID: ${esc(i.game_account.playerId)}</strong><br>Oyunçu: ${esc(i.game_account.nickname || "Təsdiqlənməyib")} · ${i.game_account.verified ? "ID yoxlanılıb" : "ID yoxlanılmayıb"}</small>` : ""}</div><strong>${money(i.unit_cents * i.quantity)}</strong>`,
       ),
-    )}${panel("Status və administrator qeydi", `<form data-order-form><div class="a-field"><label>Sifariş statusu</label><select name="status">${[...new Set([o.status, ...({ pending: ["cancelled", "failed"], payment_confirmed: ["preparing", "completed", "refund_pending"], preparing: ["payment_confirmed", "completed", "delivering", "refund_pending"], delivering: ["preparing", "completed", "refund_pending"], completed: ["refund_pending"] }[o.status] || [])])].map((s) => `<option value="${s}" ${o.status === s ? "selected" : ""}>${labels[s]}</option>`).join("")}</select></div><div class="a-field" style="margin-top:18px"><label>Administrator qeydi / manual çatdırılma təsviri</label><textarea name="note" maxlength="8000">${esc(o.note || "")}</textarea></div><p class="a-field-hint">Manual çatdırılmanı tamamlamadan əvvəl həqiqi çatdırılma təsvirini qeyd edin. Ödənilməmiş sifariş tamamlana bilməz.</p><div class="a-form-actions"><button class="a-button a-button--primary" type="submit" ${allowed("orders", "update") ? "" : "disabled"}>Statusu saxla</button><button class="a-button" type="button" data-order-notify="${o.id}" ${allowed("orders", "update") ? "" : "disabled"}>Müştəriyə bildiriş</button></div></form>`)}${panel("Sifariş tarixçəsi", `<ul class="a-timeline">${o.history.map((h) => `<li><strong>${esc(labels[h.status] || h.status)}</strong><p>${esc(h.note)}</p><small>${date(h.created_at)}</small></li>`).join("")}</ul>`)}</div>`;
+    )}${panel("Status və administrator qeydi", `<form data-order-form><div class="a-field"><label>Sifariş statusu</label><select name="status">${[...new Set([o.status, ...({ pending: ["cancelled", "failed"], payment_confirmed: ["preparing", "completed", "refund_pending"], preparing: ["payment_confirmed", "completed", "delivering", "refund_pending"], delivering: ["preparing", "completed", "refund_pending"], completed: ["refund_pending"] }[o.status] || [])])].map((s) => `<option value="${s}" ${o.status === s ? "selected" : ""}>${labels[s]}</option>`).join("")}</select></div><div class="a-field" style="margin-top:18px"><label>Administrator qeydi / manual çatdırılma təsviri</label><textarea name="note" maxlength="8000">${esc(o.note || "")}</textarea></div><p class="a-field-hint">Manual çatdırılmanı tamamlamadan əvvəl həqiqi çatdırılma təsvirini qeyd edin. Ödənilməmiş sifariş tamamlana bilməz.</p><div class="a-form-actions"><button class="a-button a-button--primary" type="submit" ${allowed("orders", "update") ? "" : "disabled"}>${icon("check")}Statusu saxla</button><button class="a-button" type="button" data-order-notify="${o.id}" ${allowed("orders", "update") ? "" : "disabled"}>${icon("send")}Müştəriyə bildiriş</button></div></form>`)}${panel("Sifariş tarixçəsi", `<ul class="a-timeline">${o.history.map((h) => `<li><strong>${esc(labels[h.status] || h.status)}</strong><p>${esc(h.note)}</p><small>${date(h.created_at)}</small></li>`).join("")}</ul>`)}</div>`;
   main.querySelector("[data-order-form]").onsubmit = async (e) => {
     e.preventDefault();
     try {
@@ -907,7 +945,7 @@ async function rolesDialog() {
   const data = await api("admin/roles");
   let role = data.items.find((r) => !r.protected) || data.items[0];
   function show() {
-    const body = `<label>Rol seç<select data-role-select>${data.items.map((r) => `<option value="${r.id}" ${r.id === role.id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label><button class="a-button" type="button" data-new-role>Yeni rol</button><label>Rol adı<input data-role-name value="${esc(role.name)}" ${role.protected ? "disabled" : ""}></label><div class="a-table-wrap"><table class="a-permissions"><thead><tr><th>Bölmə</th>${["read", "create", "update", "delete", "reveal"].map((a) => `<th>${labels[a]}</th>`).join("")}</tr></thead><tbody>${state.meta.modules.map((m) => `<tr><td>${esc(m.title)}</td>${["read", "create", "update", "delete", "reveal"].map((a) => `<td>${a === "reveal" ? "—" : `<input type="checkbox" data-permission-module="${m.id}" data-permission-action="${a}" ${role.permissions[m.id]?.includes(a) ? "checked" : ""} ${role.protected || state.user.role_id !== "super_admin" ? "disabled" : ""} aria-label="${esc(m.title + " " + labels[a])}">`}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    const body = `<label>Rol seç<select data-role-select>${data.items.map((r) => `<option value="${r.id}" ${r.id === role.id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label><button class="a-button" type="button" data-new-role>${icon("plus")}Yeni rol</button><label>Rol adı<input data-role-name value="${esc(role.name)}" ${role.protected ? "disabled" : ""}></label><div class="a-table-wrap"><table class="a-permissions"><thead><tr><th>Bölmə</th>${["read", "create", "update", "delete", "reveal"].map((a) => `<th>${labels[a]}</th>`).join("")}</tr></thead><tbody>${state.meta.modules.map((m) => `<tr><td>${esc(m.title)}</td>${["read", "create", "update", "delete", "reveal"].map((a) => `<td>${a === "reveal" ? "—" : `<input type="checkbox" data-permission-module="${m.id}" data-permission-action="${a}" ${role.permissions[m.id]?.includes(a) ? "checked" : ""} ${role.protected || state.user.role_id !== "super_admin" ? "disabled" : ""} aria-label="${esc(m.title + " " + labels[a])}">`}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     const actions = [{ label: "Bağla" }];
     if (!role.protected && state.user.role_id === "super_admin")
       actions.push({
@@ -1042,7 +1080,7 @@ async function profileDialog() {
   let avatar = state.user.avatar || "";
   const pending = modal(
     "Profilim",
-    `<label>Ad və soyad<input data-own-name value="${esc(state.user.name)}"></label><label>Profil şəkli<button type="button" class="a-button" data-own-avatar-select>Şəkil seç</button><input hidden type="file" accept="image/png,image/jpeg,image/webp,image/avif" data-own-avatar></label><p data-avatar-status>${avatar ? "Profil şəkli mövcuddur." : "Hələ profil şəkli əlavə edilməyib."}</p>`,
+    `<label>Ad və soyad<input data-own-name value="${esc(state.user.name)}"></label><label>Profil şəkli<button type="button" class="a-button" data-own-avatar-select>${icon("upload")}Şəkil seç</button><input hidden type="file" accept="image/png,image/jpeg,image/webp,image/avif" data-own-avatar></label><p data-avatar-status>${avatar ? "Profil şəkli mövcuddur." : "Hələ profil şəkli əlavə edilməyib."}</p>`,
     [
       { label: "Ləğv et" },
       {
@@ -1151,9 +1189,10 @@ async function command(name, node) {
       break;
     case "sidebar":
       if (matchMedia("(max-width:900px)").matches)
-        layout.classList.toggle("is-mobile-open");
+        setSidebar(!layout.classList.contains("is-mobile-open"), true);
       else {
         layout.classList.toggle("is-collapsed");
+        setSidebar(false);
         localStorage.setItem(
           "digione-admin-sidebar",
           String(layout.classList.contains("is-collapsed")),
@@ -1176,9 +1215,7 @@ async function command(name, node) {
       location.assign("/admin/login");
       break;
     case "profile": {
-      const menu = document.querySelector("[data-profile-menu]");
-      menu.hidden = !menu.hidden;
-      node.setAttribute("aria-expanded", String(!menu.hidden));
+      setProfileMenu(profileMenu.hidden);
       break;
     }
     case "retry":
@@ -1452,12 +1489,7 @@ document.addEventListener("click", async (e) => {
         ],
       );
     }
-    if (!e.target.closest(".a-top-actions")) {
-      document.querySelector("[data-profile-menu]").hidden = true;
-      document
-        .querySelector('[data-command="profile"]')
-        .setAttribute("aria-expanded", "false");
-    }
+    if (!e.target.closest(".a-top-actions")) setProfileMenu(false);
   } catch (e) {
     toast(e.message, true);
   }
@@ -1466,10 +1498,13 @@ const palette = commandPalette({
   getModules: () => state.meta?.modules || [],
   navigate,
 });
+document.querySelector("[data-command-close]").addEventListener("click", () => {
+  document.querySelector("[data-command-palette]").close();
+});
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    layout.classList.remove("is-mobile-open");
-    document.querySelector("[data-profile-menu]").hidden = true;
+    if (layout.classList.contains("is-mobile-open")) setSidebar(false, true);
+    if (!profileMenu.hidden) setProfileMenu(false, true);
   }
 });
 let lastPath = location.href;
@@ -1483,6 +1518,8 @@ window.addEventListener("popstate", async () => {
     return;
   }
   lastPath = next;
+  setSidebar(false);
+  setProfileMenu(false);
   render();
 });
 
@@ -1518,6 +1555,7 @@ try {
       if (localStorage.getItem("digione-admin-sidebar") === "true")
         layout.classList.add("is-collapsed");
     } catch {}
+    setSidebar(false);
     await render();
     updateNotifications();
     setInterval(() => {

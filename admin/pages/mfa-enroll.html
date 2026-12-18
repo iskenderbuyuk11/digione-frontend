@@ -17,17 +17,21 @@
       type="module"
       src="/admin/assets/mfa-enroll.js?v=edf3806676f7"
     ></script>
+    <link rel="stylesheet" href="/assets/css/brand-logos.css?v=88daaa4af005" />
+    <script src="/assets/js/branding.js?v=d2ce043e28da" defer></script>
+    <link rel="stylesheet" href="/admin/assets/admin-interface.css?v=8c34937308ec" />
   </head>
-  <body>
+  <body class="a-interface">
     <main class="mfa-shell">
       <a href="/" aria-label="Digione ana səhifə"
         ><img
-          src="/assets/brands/digione-logo.png"
+          data-digione-logo="wordmark"
+          src="/assets/brands/digione-wordmark-dark.png?v=holiday-20261209"
           alt="Digione"
           width="190"
           height="56" /></a
       ><button type="button" data-theme-toggle class="a-button">
-        Görünüşü dəyiş</button
+        <svg aria-hidden="true"><use href="/admin/assets/icons.svg#sun"></use></svg>Görünüşü dəyiş</button
       ><span class="mfa-kicker">HESAB TƏHLÜKƏSİZLİYİ</span>
       <h1>İki mərhələli təsdiqi aktivləşdir</h1>
       <p>
@@ -42,7 +46,7 @@
             autocomplete="current-password"
             required /></label
         ><button class="a-button a-button--primary" type="submit">
-          QR kodu hazırla
+          <svg aria-hidden="true"><use href="/admin/assets/icons.svg#grid-2x2"></use></svg>QR kodu hazırla
         </button>
       </form>
       <section data-enable-section hidden>
@@ -67,7 +71,7 @@
               maxlength="6"
               required /></label
           ><button class="a-button a-button--primary" type="submit">
-            Təsdiqi aktivləşdir
+            <svg aria-hidden="true"><use href="/admin/assets/icons.svg#shield-check"></use></svg>Təsdiqi aktivləşdir
           </button>
         </form>
       </section>

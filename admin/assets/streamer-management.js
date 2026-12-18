@@ -84,6 +84,6 @@ export async function streamerPage(
     return;
   }
   const { widgetManagement } =
-    await import("./widget-management.js?v=ef35836cf3de");
+    await import("./widget-management.js?v=5f687abc4a44");
   await widgetManagement(main, heading, canEdit, current);
 }

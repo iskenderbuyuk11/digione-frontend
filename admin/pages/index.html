@@ -7,7 +7,7 @@
     <script src="/assets/js/legal-client.js?v=016811387300" defer></script>
     <script src="/assets/js/runtime-config.js?v=d04f087c8497"></script>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="robots" content="noindex,nofollow" />
     <title>İdarəetmə — Digione.az</title>
     <link rel="icon" href="/assets/icons/favicon.svg?v=digione-20261206" />
@@ -16,7 +16,7 @@
       rel="stylesheet"
       href="/admin/assets/developer-access.css?v=174733032310"
     />
-    <script src="/admin/assets/admin.js?v=admin-pro-20261217-2" type="module"></script>
+    <script src="/admin/assets/admin.js?v=782ebf25a0f7" type="module"></script>
     <link rel="stylesheet" href="/assets/css/brand-logos.css?v=88daaa4af005" />
     <script src="/assets/js/branding.js?v=d2ce043e28da" defer></script>
     <link rel="stylesheet" href="/assets/css/rewards.css?v=rw-redesign-20261217" />
@@ -35,10 +35,12 @@
     />
     <link rel="stylesheet" href="/admin/assets/reward-management.css?v=e1ad1dd74e37" />
     <link rel="stylesheet" href="/admin/assets/admin-premium.css?v=admin-pro-20261217-2" />
+    <link rel="stylesheet" href="/admin/assets/admin-interface.css?v=8c34937308ec" />
   </head>
-  <body>
+  <body class="a-interface">
     <div class="a-layout" data-layout>
-      <aside class="a-sidebar" aria-label="İdarəetmə menyusu">
+      <aside class="a-sidebar" id="a-sidebar" aria-label="İdarəetmə menyusu">
+        <button class="a-icon-button a-sidebar-close" type="button" data-command="sidebar" aria-label="Menyunu bağla"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#x"></use></svg></button>
         <a
           class="a-brand"
           href="/admin"
@@ -61,8 +63,8 @@
         >
         <nav data-navigation></nav>
         <div class="a-sidebar-bottom">
-          <a href="/" target="_blank" rel="noopener">Müştəri saytını aç</a
-          ><button type="button" data-command="logout">Çıxış</button>
+          <a href="/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#arrow-up-right"></use></svg>Müştəri saytı</a
+          ><button type="button" data-command="logout"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#log-out"></use></svg>Çıxış</button>
         </div>
       </aside>
       <button
@@ -70,6 +72,7 @@
         type="button"
         data-command="sidebar"
         aria-label="Menyunu bağla"
+        tabindex="-1"
       ></button>
       <div class="a-workspace">
         <header class="a-topbar">
@@ -77,13 +80,15 @@
             class="a-icon-button"
             type="button"
             data-command="sidebar"
+            aria-controls="a-sidebar"
+            aria-expanded="true"
             aria-label="Menyunu aç və ya bağla"
             title="Menyu"
           >
-            <svg><use href="/admin/assets/icons.svg#grid-2x2"></use></svg>
+            <svg aria-hidden="true"><use href="/admin/assets/icons.svg#menu"></use></svg>
           </button>
           <div class="a-topbar-context">
-            <span>Workspace</span><b>/</b
+            <span>İdarəetmə</span><b>/</b
             ><strong data-current-page>İdarəetmə</strong>
           </div>
           <div class="a-top-actions">
@@ -97,7 +102,7 @@
               <svg><use href="/admin/assets/icons.svg#search"></use></svg>
             </button>
             <a class="a-site-link" href="/" target="_blank" rel="noopener"
-              >Sayta bax</a
+              >Sayta bax<svg aria-hidden="true"><use href="/admin/assets/icons.svg#arrow-up-right"></use></svg></a
             ><button
               class="a-icon-button"
               type="button"
@@ -110,6 +115,8 @@
               class="a-profile"
               type="button"
               data-command="profile"
+              aria-label="Profil menyusu"
+              aria-controls="a-profile-menu"
               aria-expanded="false"
             >
               <span class="a-avatar" data-avatar>A</span
@@ -118,13 +125,11 @@
                 <use href="/admin/assets/icons.svg#chevron-down"></use>
               </svg>
             </button>
-            <div class="a-profile-menu" data-profile-menu hidden>
-              <button type="button" data-command="own-profile">Profilim</button
-              ><button type="button" data-command="password">
-                Şifrəni dəyiş</button
-              ><button type="button" data-command="mfa">
-                İki mərhələli təsdiq</button
-              ><button type="button" data-command="logout">Çıxış</button>
+            <div class="a-profile-menu" id="a-profile-menu" data-profile-menu hidden>
+              <button type="button" data-command="own-profile"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#user-round"></use></svg>Profilim</button
+              ><button type="button" data-command="password"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#lock-keyhole"></use></svg>Şifrəni dəyiş</button
+              ><button type="button" data-command="mfa"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#shield-check"></use></svg>İki mərhələli təsdiq</button
+              ><button type="button" data-command="logout"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#log-out"></use></svg>Çıxış</button>
             </div>
           </div>
         </header>
@@ -133,7 +138,7 @@
           <div class="a-skeleton a-skeleton--large"></div>
         </main>
         <footer class="a-page-footer">
-          DIGIONE Workspace
+          Digione.az
           <span>İdarəetmə mərkəzi</span>
         </footer>
       </div>
@@ -157,7 +162,7 @@
           aria-controls="a-command-results"
           autocomplete="off"
           maxlength="160"
-        /><kbd>ESC</kbd>
+        /><button class="a-icon-button" type="button" data-command-close aria-label="Axtarışı bağla"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#x"></use></svg></button>
       </div>
       <div
         id="a-command-results"

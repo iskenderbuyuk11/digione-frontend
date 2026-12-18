@@ -4,6 +4,7 @@ let setup = false,
   challenge = "";
 const error = document.querySelector("[data-error]");
 const button = document.querySelector("[data-submit]");
+const buttonLabel = button.querySelector("[data-submit-label]");
 try {
   const session = await api("auth/admin/session");
   if (session.admin && !session.mfaLoginRequired)
@@ -17,7 +18,7 @@ try {
       "İlk administratoru yarat";
     document.querySelector("[data-login-description]").textContent =
       "Birdəfəlik açarla öz hesabını yarat. Şifrə ən azı 14 simvol olmalıdır.";
-    button.textContent = "Administrator hesabını yarat";
+    buttonLabel.textContent = "Administrator hesabını yarat";
     form.elements.password.autocomplete = "new-password";
   }
 } catch (e) {
@@ -30,6 +31,8 @@ document
   .addEventListener("click", (e) => {
     const input = form.elements.password;
     input.type = input.type === "password" ? "text" : "password";
+    e.currentTarget.querySelector("use").setAttribute("href",
+      "/admin/assets/icons.svg#" + (input.type === "password" ? "eye" : "eye-off"));
     e.currentTarget.setAttribute(
       "aria-label",
       input.type === "password" ? "Şifrəni göstər" : "Şifrəni gizlət",
@@ -55,7 +58,7 @@ form.addEventListener("submit", async (event) => {
       document.querySelector("[data-mfa-fields]").hidden = false;
       document.querySelector("[data-login-title]").textContent =
         "İki mərhələli təsdiq";
-      button.textContent = "Təsdiqlə";
+      buttonLabel.textContent = "Təsdiqlə";
       form.elements.code.focus();
     } else
       location.assign(

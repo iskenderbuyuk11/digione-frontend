@@ -7,7 +7,7 @@ import {
   readFields,
   modal,
 } from "./ui.js?v=316d52710bf4";
-import { registerPageGuard } from "./workspace.js?v=31cc488ce9a1";
+import { registerPageGuard } from "./workspace.js?v=39d0d7497ce8";
 import { mountWidget } from "/streamer-assets/widget-renderer.js?v=admin-preview-20261210";
 import { defaults } from "/streamer-assets/shared.js?v=part2-20261209-r1";
 

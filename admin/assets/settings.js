@@ -9,7 +9,7 @@ import {
 import {
   settingSections,
   checkPageGuards,
-} from "./workspace.js?v=31cc488ce9a1";
+} from "./workspace.js?v=39d0d7497ce8";
 let dirty = false;
 export async function canLeave() {
   if (!(await checkPageGuards())) return false;
@@ -68,7 +68,7 @@ export async function settingsPage(
     : sections;
   root.innerHTML =
     heading +
-    `<div class="a-settings-layout"><aside class="a-settings-nav" aria-label="Tənzimləmə kateqoriyaları">${options.map(([id, title, ico]) => `<button type="button" data-settings-tab="${id}">${icon(ico)}<span>${title}</span>${icon("chevron-right")}</button>`).join("")}</aside><div class="a-settings-content"><form data-settings-form novalidate>${options.map(([id, title, ico, description, fields]) => `<section class="a-settings-section a-panel" data-settings-section="${id}" hidden><div class="a-settings-heading"><span>${icon(ico)}</span><div><h2>${title}</h2><p>${description}</p></div></div><div class="a-fields">${fieldsMarkup({ ...module, fields: module.fields.filter((f) => fields.includes(f.key)) }, row.data, meta)}</div>${["email", "integrations"].includes(id) && user.role_id === "super_admin" ? `<div class="a-settings-callout">${icon(id === "email" ? "mail" : "lock-keyhole")}<div><strong>${id === "email" ? "SMTP bağlantısı" : "Server inteqrasiyaları"}</strong><p>${id === "email" ? (meta.integrations.smtp ? "SMTP konfiqurasiya edilib." : "Göndəriş üçün SMTP konfiqurasiyası tələb olunur.") : "PUBG ID provayderi və ödəniş webhook açarı. Məxfi açarlar brauzerə qaytarılmır."}</p><button type="button" class="a-button" data-settings-integrations="${id}">${icon("sliders-horizontal")}Konfiqurasiya et</button></div></div>` : ""}${id === "security" ? `<div class="a-settings-callout">${icon("shield-check")}<div><strong>Hesabın təhlükəsizliyi</strong><p>Şifrə və iki mərhələli təsdiq profil menyusundan idarə edilir.</p><button class="a-button" type="button" data-command="mfa">${icon("lock-keyhole")}İki mərhələli təsdiq</button></div></div>` : ""}</section>`).join("")}<p class="a-form-error" role="alert" data-settings-error hidden></p><div class="a-save-bar" data-save-bar hidden><span>${icon("circle-dot")}<strong>Yadda saxlanılmamış dəyişikliklər</strong></span><div><button type="button" class="a-button" data-settings-cancel>Ləğv et</button><button type="submit" class="a-button a-button--primary" ${write ? "" : "disabled"}>${icon("check")}Yadda saxla</button></div></div></form><div class="a-settings-footnote">${icon("shield-check")}Dəyişikliklər serverdə yoxlanılır və fəaliyyət tarixçəsinə yazılır.</div></div></div>`;
+    `<div class="a-settings-layout"><aside class="a-settings-nav" aria-label="Tənzimləmə kateqoriyaları">${options.map(([id, title, ico]) => `<button type="button" data-settings-tab="${id}">${icon(ico)}<span>${title}</span>${icon("chevron-right")}</button>`).join("")}</aside><div class="a-settings-content"><label class="a-settings-picker"><span>Bölmə seç</span><span class="a-settings-picker-control">${icon("settings")}<select data-settings-picker>${options.map(([id, title]) => `<option value="${id}">${title}</option>`).join("")}</select></span></label><form data-settings-form novalidate>${options.map(([id, title, ico, description, fields]) => `<section class="a-settings-section a-panel" data-settings-section="${id}" hidden><div class="a-settings-heading"><span>${icon(ico)}</span><div><h2>${title}</h2><p>${description}</p></div></div><div class="a-fields">${fieldsMarkup({ ...module, fields: module.fields.filter((f) => fields.includes(f.key)) }, row.data, meta)}</div>${["email", "integrations"].includes(id) && user.role_id === "super_admin" ? `<div class="a-settings-callout">${icon(id === "email" ? "mail" : "lock-keyhole")}<div><strong>${id === "email" ? "SMTP bağlantısı" : "Server inteqrasiyaları"}</strong><p>${id === "email" ? (meta.integrations.smtp ? "SMTP konfiqurasiya edilib." : "Göndəriş üçün SMTP konfiqurasiyası tələb olunur.") : "PUBG ID provayderi və ödəniş webhook açarı. Məxfi açarlar brauzerə qaytarılmır."}</p><button type="button" class="a-button" data-settings-integrations="${id}">${icon("sliders-horizontal")}Konfiqurasiya et</button></div></div>` : ""}${id === "security" ? `<div class="a-settings-callout">${icon("shield-check")}<div><strong>Hesabın təhlükəsizliyi</strong><p>Şifrə və iki mərhələli təsdiq profil menyusundan idarə edilir.</p><button class="a-button" type="button" data-command="mfa">${icon("lock-keyhole")}İki mərhələli təsdiq</button></div></div>` : ""}</section>`).join("")}<p class="a-form-error" role="alert" data-settings-error hidden></p><div class="a-save-bar" data-save-bar hidden><span>${icon("circle-dot")}<strong>Yadda saxlanılmamış dəyişikliklər</strong></span><div><button type="button" class="a-button" data-settings-cancel>${icon("x")}Ləğv et</button><button type="submit" class="a-button a-button--primary" ${write ? "" : "disabled"}>${icon("check")}Yadda saxla</button></div></div></form><div class="a-settings-footnote">${icon("shield-check")}Dəyişikliklər serverdə yoxlanılır və fəaliyyət tarixçəsinə yazılır.</div></div></div>`;
   const form = root.querySelector("form"),
     bar = root.querySelector("[data-save-bar]");
   const baseline = JSON.stringify(readFields(form, module));
@@ -81,8 +81,10 @@ export async function settingsPage(
     bar.hidden = !dirty;
   };
   wireFields(form, module, changed);
+  const picker = root.querySelector("[data-settings-picker]");
   const setTab = (id) => {
     if (!options.some((s) => s[0] === id)) id = "general";
+    picker.value = id;
     root
       .querySelectorAll("[data-settings-section]")
       .forEach((n) => (n.hidden = n.dataset.settingsSection !== id));
@@ -98,6 +100,7 @@ export async function settingsPage(
     history.replaceState(history.state, "", u);
     window.dispatchEvent(new Event("digione:admin-location"));
   };
+  picker.addEventListener("change", () => setTab(picker.value));
   setTab(new URL(location.href).searchParams.get("tab") || "general");
   root
     .querySelectorAll("[data-settings-tab]")

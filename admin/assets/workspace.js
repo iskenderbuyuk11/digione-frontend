@@ -400,13 +400,18 @@ export function enhanceRowActions(root) {
     toggle.setAttribute("aria-label", "Əməliyyatlar");
     toggle.setAttribute("popovertarget", menu.id);
     toggle.innerHTML = icon("ellipsis");
-    toggle.onclick = () => {
+    const position = () => {
       const r = toggle.getBoundingClientRect();
-      menu.style.top =
-        Math.min(r.bottom + 5, innerHeight - menu.scrollHeight - 12) + "px";
-      menu.style.left =
-        Math.max(8, Math.min(r.right - 190, innerWidth - 206)) + "px";
+      const { width, height } = menu.getBoundingClientRect();
+      const top = r.bottom + height + 16 <= innerHeight
+        ? r.bottom + 5
+        : Math.max(8, r.top - height - 5);
+      menu.style.top = top + "px";
+      menu.style.left = Math.max(8, Math.min(r.right - width, innerWidth - width - 8)) + "px";
     };
+    menu.addEventListener("toggle", (event) => {
+      if (event.newState === "open") position();
+    });
     menu.addEventListener("click", (e) => {
       if (e.target.closest("button")) menu.hidePopover();
     });
