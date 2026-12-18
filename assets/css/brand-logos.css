@@ -52,11 +52,18 @@ img[data-digione-logo="mark"] {
   height: 58px;
 }
 :root .dg-header[data-digione-header] .dg-brand {
-  margin-inline-start: -12px;
+  margin-inline-start: -16px;
 }
 :root .dg-header[data-digione-header] .dg-brand .dg-brand__logo {
   width: 290px;
   height: 64px;
+}
+/* Uploaded wordmarks can contain transparent margins around the artwork. */
+:root .dg-header[data-digione-header] .dg-brand:has(> [data-custom-logo]) {
+  overflow: clip;
+}
+:root .dg-header[data-digione-header] .dg-brand > .dg-brand__logo[data-custom-logo] {
+  transform: scale(1.22);
 }
 :root .a-brand {
   flex-direction: column;
@@ -184,7 +191,7 @@ img[data-digione-logo="mark"] {
 }
 @media (max-width: 768px) {
   :root .dg-header[data-digione-header] .dg-brand {
-    margin-inline-start: calc(-6px + min(6px, env(safe-area-inset-left, 0px)));
+    margin-inline-start: calc(-8px + min(8px, env(safe-area-inset-left, 0px)));
   }
 }
 @media (max-width: 600px) {
