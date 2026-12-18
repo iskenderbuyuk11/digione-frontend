@@ -1,0 +1,109 @@
+.dg-page-loader {
+  --loader-background: #0c0c0c;
+  --loader-text: #f5f5f5;
+  --loader-muted: #999;
+  --loader-accent: #f6cf32;
+  --loader-track: #29271e;
+  --loader-mark: url("/assets/brands/digione-mark-dark.png?v=20261206");
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at 50% 43%, rgb(246 207 50 / 5%), transparent 48%), var(--loader-background);
+  color: var(--loader-text);
+  font-family: Manrope, system-ui, sans-serif;
+  opacity: 1;
+  transition: opacity 220ms ease;
+}
+
+:root[data-theme="light"] .dg-page-loader {
+  --loader-background: #f5f5f5;
+  --loader-text: #191919;
+  --loader-muted: #626262;
+  --loader-track: #e5e0cd;
+  --loader-mark: url("/assets/brands/digione-mark-light.png?v=20261206");
+}
+
+html.dg-page-loading,
+html.dg-page-loading body {
+  overflow: hidden;
+}
+
+.dg-page-loader--leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dg-page-loader__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 260px);
+  text-align: center;
+}
+
+.dg-page-loader__mark {
+  display: block;
+  width: 88px;
+  height: 76px;
+  margin-bottom: 24px;
+  background: var(--loader-mark) center / contain no-repeat;
+  filter: drop-shadow(0 8px 30px rgb(246 207 50 / 10%));
+}
+
+.dg-page-loader__name {
+  color: var(--loader-text);
+  font-size: clamp(27px, 5vw, 32px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -1.2px;
+}
+
+.dg-page-loader__domain {
+  color: var(--loader-accent);
+}
+
+.dg-page-loader__track {
+  width: 152px;
+  height: 3px;
+  margin-top: 32px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--loader-track);
+}
+
+.dg-page-loader__track::after {
+  content: "";
+  display: block;
+  width: 45%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, var(--loader-accent) 50%, #ffe88c);
+  animation: dg-page-loader-sweep 1.3s ease-in-out infinite;
+}
+
+.dg-page-loader__status {
+  margin-top: 16px;
+  color: var(--loader-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.2px;
+}
+
+@keyframes dg-page-loader-sweep {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(330%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dg-page-loader { transition: none; }
+  .dg-page-loader__track::after {
+    width: 100%;
+    animation: none;
+    background: var(--loader-accent);
+  }
+}
