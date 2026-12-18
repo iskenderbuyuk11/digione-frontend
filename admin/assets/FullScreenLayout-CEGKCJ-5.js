@@ -1,1 +1,0 @@
-import{_ as o}from"./_plugin-vue_export-helper-DlAUqK2U.js";import{o as s,b as r,a as n,k as t}from"./index-BhXLJ_v9.js";const a={},c={class:"min-h-screen"};function l(e,_){return s(),r("div",c,[n("main",null,[t(e.$slots,"default")])])}const d=o(a,[["render",l]]);export{d as F};
