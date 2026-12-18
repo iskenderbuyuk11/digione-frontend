@@ -4,7 +4,7 @@
   --loader-muted: #999;
   --loader-accent: #f6cf32;
   --loader-track: #29271e;
-  --loader-mark: url("/assets/brands/digione-mark-dark.png?v=20261206");
+  --loader-mark: var(--dg-configured-logo, url("/assets/brands/digione-mark-dark.png?v=20261206"));
   position: fixed;
   inset: 0;
   z-index: 2147483646;
@@ -24,7 +24,7 @@
   --loader-text: #191919;
   --loader-muted: #626262;
   --loader-track: #e5e0cd;
-  --loader-mark: url("/assets/brands/digione-mark-light.png?v=20261206");
+  --loader-mark: var(--dg-configured-logo, url("/assets/brands/digione-mark-light.png?v=20261206"));
 }
 
 html.dg-page-loading,

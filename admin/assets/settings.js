@@ -9,7 +9,7 @@ import {
 import {
   settingSections,
   checkPageGuards,
-} from "./workspace.js?v=1cc2c976c861";
+} from "./workspace.js?v=31cc488ce9a1";
 let dirty = false;
 export async function canLeave() {
   if (!(await checkPageGuards())) return false;

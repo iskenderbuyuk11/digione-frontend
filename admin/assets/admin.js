@@ -23,7 +23,7 @@ import {
   navigation,
   commandPalette,
   enhanceRowActions,
-} from "./workspace.js?v=admin-pro-20261217";
+} from "./workspace.js?v=31cc488ce9a1";
 import { settingsPage, canLeave } from "./settings.js?v=630f47257fae";
 import { renderDashboardPro } from "./dashboard-pro.js?v=admin-pro-20261217-2";
 const visibleMeta = (meta) => ({

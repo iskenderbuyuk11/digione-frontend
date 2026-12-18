@@ -29,7 +29,7 @@ export const settingSections = [
     "Brend və loqolar",
     "sparkles",
     "Vizual kimlik və loqo faylları",
-    ["logo", "favicon", "brandColor", "brandBackground"],
+    ["logoLight", "logoDark", "logo", "favicon", "brandColor", "brandBackground"],
   ],
   [
     "seo",

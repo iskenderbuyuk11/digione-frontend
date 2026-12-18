@@ -19,6 +19,11 @@ img[data-digione-logo="wordmark"] {
 img[data-digione-logo="mark"] {
   content: var(--dg-emblem);
 }
+:root img[data-digione-logo][data-custom-logo] {
+  content: normal;
+  object-fit: contain;
+  object-position: center;
+}
 .dg-logo {
   display: block;
   flex: 0 0 auto;

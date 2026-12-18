@@ -7,7 +7,7 @@ import {
   readFields,
   modal,
 } from "./ui.js?v=316d52710bf4";
-import { registerPageGuard } from "./workspace.js?v=1cc2c976c861";
+import { registerPageGuard } from "./workspace.js?v=31cc488ce9a1";
 import { mountWidget } from "/streamer-assets/widget-renderer.js?v=admin-preview-20261210";
 import { defaults } from "/streamer-assets/shared.js?v=part2-20261209-r1";
 
@@ -139,7 +139,7 @@ export async function widgetManagement(
   const styles = [
     "/streamer-assets/widget.css?v=aa1f06fb33a6",
     "/streamer-assets/sponsor-widget.css?v=sponsor-1",
-    "/assets/css/brand-logos.css?v=4dae701c82fe",
+    "/assets/css/brand-logos.css?v=35abb9a8824c",
   ];
   const stylesReady = Promise.all(
     styles.map(
