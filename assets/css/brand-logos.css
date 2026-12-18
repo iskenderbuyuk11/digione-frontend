@@ -51,6 +51,13 @@ img[data-digione-logo="mark"] {
   width: 250px;
   height: 58px;
 }
+:root .dg-header[data-digione-header] .dg-brand {
+  margin-inline-start: -12px;
+}
+:root .dg-header[data-digione-header] .dg-brand .dg-brand__logo {
+  width: 290px;
+  height: 64px;
+}
 :root .a-brand {
   flex-direction: column;
   align-items: flex-start;
@@ -171,20 +178,25 @@ img[data-digione-logo="mark"] {
 }
 @media (max-width: 900px) {
   :root .dg-header[data-digione-header] .dg-brand .dg-brand__logo {
-    width: 206px;
-    height: 48px;
+    width: 230px;
+    height: 54px;
+  }
+}
+@media (max-width: 768px) {
+  :root .dg-header[data-digione-header] .dg-brand {
+    margin-inline-start: calc(-6px + min(6px, env(safe-area-inset-left, 0px)));
   }
 }
 @media (max-width: 600px) {
   :root .dg-header[data-digione-header] .dg-brand .dg-brand__logo {
-    width: 184px;
-    height: 42px;
+    width: 204px;
+    height: 48px;
   }
 }
 @media (max-width: 340px) {
   :root .dg-header[data-digione-header] .dg-brand .dg-brand__logo {
-    width: 156px;
-    height: 36px;
+    width: 174px;
+    height: 40px;
   }
 }
 @media (max-width: 900px) {
