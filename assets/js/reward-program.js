@@ -207,10 +207,12 @@
 
       <dl class="rp-ref-metrics">${[
         ["Dəvət", totals.invited, false],
-        ["Uğurlu qeydiyyat", totals.registered, false],
+        ["E-maili təsdiqlənib", totals.registered, false],
+        ["Tamamlanmış dəvət", totals.completed, false],
+        ["Gözləmədə olan dəvət", totals.pendingCount, false],
         ["Alış edən dost", totals.buyers, false],
         ["Qazanılan xal", totals.points, true],
-        ["Gözlənilən xal", totals.pending, false],
+        ["Potensial qalan xal (maks.)", totals.pending, false],
       ]
         .map(
           ([label, value, accent]) =>
@@ -248,14 +250,14 @@
                 const initial = (String(f.name || "D").trim()[0] || "D").toUpperCase();
                 const statusKey = f.blocked
                   ? "revoked"
-                  : f.verified
+                  : f.completed
                     ? "claimed"
                     : "progress";
                 const statusText = f.blocked
                   ? "Dəvət dayandırılıb"
-                  : f.verified
-                    ? "Qeydiyyat təsdiqlənib"
-                    : "Hesab təsdiqi gözlənilir";
+                  : !f.verified
+                    ? "E-mail təsdiqi gözlənilir"
+                    : f.completed ? "Tamamlanıb" : "Mükafat şərtləri gözlənilir";
                 return `<li>
                   <div class="rp-friend-user">
                     <span class="rp-friend-avatar" aria-hidden="true">${esc(initial)}</span>
@@ -271,11 +273,10 @@
                         : t.ready
                           ? "ready"
                           : "idle";
-                      const taskLabel = t.points
-                        ? "+" + number(t.points) + " xal"
-                        : t.ready
-                          ? "Təsdiq gözlənilir"
-                          : "Gözləmədə";
+                      const taskLabel = t.points ? "+" + number(t.points) + " xal" : ({
+                        revoked: "Geri alınıb", blocked: "Dayandırılıb", email: "E-mail təsdiqi gözlənilir",
+                        limit: "Dəvət limiti", queued: "Mükafat hesablanır", requirement: "Şərt tamamlanmayıb",
+                      }[t.status] || "Gözləmədə");
                       return `<li><span>${esc(rules[index]?.title || "")}</span><b class="rp-friend-pill rp-friend-pill--${taskKey}">${taskLabel}</b></li>`;
                     })
                     .join("")}</ul>
@@ -858,23 +859,7 @@
       }
     });
 
-    const token = new URLSearchParams(location.hash.slice(1)).get(
-      "verify-referral",
-    );
-    if (token) {
-      history.replaceState(null, "", location.pathname + location.search);
-      api
-        .request("rewards/referrals/verify", {
-          method: "POST",
-          body: { token },
-        })
-        .then(
-          () => load("Dəvət hesabı təsdiqləndi."),
-          (error) => load(error.message),
-        );
-    } else {
-      load();
-    }
+    load();
   }
 
   window.DigioneRewardProgram = Object.freeze({ showTerms, mount });

@@ -82,6 +82,7 @@
       const customer = await api.refreshSession();
       if (dedicatedAuth) {
         if (customer) {
+          window.DigioneAuth?.clearReferral?.();
           const params = new URLSearchParams(location.search);
           if (params.get("google") === "success")
             await window.DigioneNotify?.afterAuth({
@@ -122,8 +123,8 @@
   function authForm() {
     window.DigioneAuth.mount(root, {
       mode: path === "/register" ? "register" : "login",
-      onSuccess: () => {
-        location.assign(authDestination());
+      onSuccess: ({ registered } = {}) => {
+        location.assign(registered && !new URLSearchParams(location.search).has("next") ? "/profile" : authDestination());
       },
     });
   }

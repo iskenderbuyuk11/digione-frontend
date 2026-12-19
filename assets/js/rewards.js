@@ -211,5 +211,35 @@
       )
       .join("")}</div></section>`;
   }
-  render();
+  const verification = new URLSearchParams(location.hash.slice(1));
+  const emailToken = verification.get("verify-email");
+  const legacyToken = verification.get("verify-referral");
+  if (!wheel && (emailToken !== null || legacyToken !== null)) {
+    document.title = "E-mail təsdiqi — Digione";
+    root.innerHTML = `<section class="rw-section rp-terms"><h1>E-mail ünvanını təsdiqlə</h1>
+      <p data-verify-result role="status">${legacyToken !== null ? "Köhnə dəvət linki artıq etibarlı deyil. Profilim bölməsindən yeni məktub istəyin." : "E-mail təsdiqini tamamlamaq üçün aşağıdakı düyməyə klikləyin."}</p>
+      <div class="rp-actions">${legacyToken !== null ? "" : '<button type="button" class="rp-button rp-button--gold" data-confirm-email>E-maili təsdiqlə</button>'}
+      <a href="/profile" class="rp-button">Profilim</a><a href="/rewards" class="rp-button">Mükafatlar</a></div></section>`;
+    const confirm = root.querySelector("[data-confirm-email]");
+    if (legacyToken !== null) history.replaceState(null, "", location.pathname + location.search);
+    confirm?.addEventListener("click", async () => {
+      confirm.disabled = true;
+      const message = root.querySelector("[data-verify-result]");
+      message.textContent = "Təsdiq yoxlanılır…";
+      try {
+        await window.DigioneApi.request("auth/customer/email-verification/confirm", { method: "POST", body: { token: emailToken } });
+        history.replaceState(null, "", location.pathname + location.search);
+        message.textContent = "E-mail təsdiqləndi. Uyğun dəvət mükafatları avtomatik hesablanacaq.";
+        confirm.remove();
+        await window.DigioneApi.refreshSession().catch(() => {});
+        document.dispatchEvent(new Event("digione:auth-change"));
+      } catch (error) {
+        message.textContent = error.message;
+        if ([404, 422].includes(error.status)) {
+          history.replaceState(null, "", location.pathname + location.search);
+          confirm.remove();
+        } else confirm.disabled = false;
+      }
+    });
+  } else render();
 })();

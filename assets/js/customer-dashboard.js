@@ -301,9 +301,47 @@
   }
   function profile(content) {
     const c = summary.customer;
-    content.innerHTML = `<div class="cd-stats"><a href="/balance" class="cd-stat"><span>${icon("wallet-cards")}Cari balans</span><strong>${money(summary.walletBalanceCents)}</strong><small>Pulqabınıza keçin</small></a><a class="cd-stat" href="/bonuses"><span>${icon("gift")}Bonus balansı</span><strong>${summary.balance}<small> xal</small></strong><small>Bonus hesabınıza keçin</small></a><div class="cd-stat"><span>${icon("package-check")}Sifarişlər</span><strong>${summary.stats.orderCount}</strong><small>Ümumi sifariş sayı</small></div></div><div class="cd-profile-grid"><section class="cd-card"><div class="cd-card-heading"><h2>Şəxsi məlumatlar</h2>${icon("user-round-plus")}</div><div class="cd-photo">${window.DigioneAuth.avatarMarkup(c)}<div>${button(icon("camera") + "Şəkli dəyiş", "data-cd-photo", "cd-button--soft")}<input type="file" accept="image/png,image/jpeg,image/webp,image/avif" data-cd-photo-input hidden><small>PNG, JPG, WebP, AVIF · 8 MB-a qədər</small><p data-photo-status role="status"></p></div></div><form data-profile-form novalidate><div class="cd-form-grid">${field("name", "Ad və soyad", c.name, "text", 'required maxlength="120" autocomplete="name"')}${field("phone", "Telefon nömrəsi", c.phone, "tel", 'required maxlength="20" autocomplete="tel" placeholder="+994501234567"')}</div>${field("email", "E-poçt ünvanı", c.email, "email", 'required maxlength="254" autocomplete="email"')}<div data-email-password hidden>${field("currentPassword", "E-poçtu dəyişmək üçün cari şifrə", "", "password", 'autocomplete="current-password" maxlength="128"')}</div><div class="cd-registered">${icon("clock")}Qeydiyyat tarixi <span>${date(c.created_at)}</span></div><p class="cd-form-status" data-form-status hidden role="alert"></p><button type="submit" class="cd-button cd-button--primary">Dəyişiklikləri yadda saxla</button></form></section><section class="cd-card"><div class="cd-card-heading"><div><h2>Şifrəni dəyiş</h2><p>Hesabınızın təhlükəsizliyini qoruyun.</p></div>${icon("shield-check")}</div><form data-password-form novalidate>${field("currentPassword", "Cari şifrə", "", "password", 'required autocomplete="current-password" maxlength="128"')}${field("newPassword", "Yeni şifrə", "", "password", 'required minlength="14" maxlength="128" autocomplete="new-password"')}${field("confirmPassword", "Yeni şifrəni təkrarlayın", "", "password", 'required minlength="14" maxlength="128" autocomplete="new-password"')}<small class="cd-help">Ən azı 14 simvol. Dəyişiklikdən sonra digər giriş sessiyaları bağlanır.</small><p class="cd-form-status" data-form-status hidden role="alert"></p><button type="submit" class="cd-button cd-button--primary cd-full">Şifrəni yenilə</button></form></section></div>`;
+    content.innerHTML = `<div class="cd-stats"><a href="/balance" class="cd-stat"><span>${icon("wallet-cards")}Cari balans</span><strong>${money(summary.walletBalanceCents)}</strong><small>Pulqabınıza keçin</small></a><a class="cd-stat" href="/bonuses"><span>${icon("gift")}Bonus balansı</span><strong>${summary.balance}<small> xal</small></strong><small>Bonus hesabınıza keçin</small></a><div class="cd-stat"><span>${icon("package-check")}Sifarişlər</span><strong>${summary.stats.orderCount}</strong><small>Ümumi sifariş sayı</small></div></div><div class="cd-profile-grid"><section class="cd-card"><div class="cd-card-heading"><h2>Şəxsi məlumatlar</h2>${icon("user-round-plus")}</div><div class="cd-photo">${window.DigioneAuth.avatarMarkup(c)}<div>${button(icon("camera") + "Şəkli dəyiş", "data-cd-photo", "cd-button--soft")}<input type="file" accept="image/png,image/jpeg,image/webp,image/avif" data-cd-photo-input hidden><small>PNG, JPG, WebP, AVIF · 8 MB-a qədər</small><p data-photo-status role="status"></p></div></div><form data-profile-form novalidate><div class="cd-form-grid">${field("name", "Ad və soyad", c.name, "text", 'required maxlength="120" autocomplete="name"')}${field("phone", "Telefon nömrəsi", c.phone, "tel", 'required maxlength="20" autocomplete="tel" placeholder="+994501234567"')}</div>${field("email", "E-poçt ünvanı", c.email, "email", 'required maxlength="254" autocomplete="email"')}<div class="cd-email-verification" data-email-verification>
+      ${icon(c.email_verified_at ? "circle-check" : "shield-check")}
+      <span>Saxlanmış e-mail: <strong>${c.email_verified_at ? "Təsdiqlənib" : "Təsdiqlənməyib"}</strong></span>
+      ${c.email_verified_at ? "" : '<button type="button" class="cd-button cd-button--soft" data-verify-email>E-maili təsdiqlə</button>'}
+    </div><p class="cd-help" data-email-verification-message role="status" aria-live="polite"></p><div data-email-password hidden>${field("currentPassword", "E-poçtu dəyişmək üçün cari şifrə", "", "password", 'autocomplete="current-password" maxlength="128"')}</div><div class="cd-registered">${icon("clock")}Qeydiyyat tarixi <span>${date(c.created_at)}</span></div><p class="cd-form-status" data-form-status hidden role="alert"></p><button type="submit" class="cd-button cd-button--primary">Dəyişiklikləri yadda saxla</button></form></section><section class="cd-card"><div class="cd-card-heading"><div><h2>Şifrəni dəyiş</h2><p>Hesabınızın təhlükəsizliyini qoruyun.</p></div>${icon("shield-check")}</div><form data-password-form novalidate>${field("currentPassword", "Cari şifrə", "", "password", 'required autocomplete="current-password" maxlength="128"')}${field("newPassword", "Yeni şifrə", "", "password", 'required minlength="14" maxlength="128" autocomplete="new-password"')}${field("confirmPassword", "Yeni şifrəni təkrarlayın", "", "password", 'required minlength="14" maxlength="128" autocomplete="new-password"')}<small class="cd-help">Ən azı 14 simvol. Dəyişiklikdən sonra digər giriş sessiyaları bağlanır.</small><p class="cd-form-status" data-form-status hidden role="alert"></p><button type="submit" class="cd-button cd-button--primary cd-full">Şifrəni yenilə</button></form></section></div>`;
     const form = content.querySelector("[data-profile-form]");
+    const verifyButton = form.querySelector("[data-verify-email]");
+    const verifyMessage = form.querySelector("[data-email-verification-message]");
+    let cooldownUntil = 0, sending = false, countdownTimer;
+    function updateVerifyButton() {
+      clearTimeout(countdownTimer);
+      if (!verifyButton?.isConnected) return;
+      const remaining = Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000));
+      const changed = form.elements.email.value.trim().toLowerCase() !== c.email;
+      verifyButton.disabled = sending || changed || remaining > 0;
+      verifyButton.textContent = remaining ? `Yenidən göndər (${remaining} san.)` : cooldownUntil ? "Yenidən göndər" : "E-maili təsdiqlə";
+      if (remaining) countdownTimer = setTimeout(updateVerifyButton, 1000);
+    }
+    verifyButton?.addEventListener("click", async () => {
+      sending = true;
+      updateVerifyButton();
+      verifyMessage.textContent = "Məktub göndərilir…";
+      try {
+        const result = await api.request("auth/customer/email-verification/send", { method: "POST" });
+        verifyMessage.textContent = result.message;
+        if (result.verified) {
+          await reloadSummary();
+          await updateIdentity();
+          shell();
+          return;
+        }
+        cooldownUntil = Date.now() + (result.cooldownSeconds || 60) * 1000;
+      } catch (err) {
+        verifyMessage.textContent = err.message;
+      } finally {
+        sending = false;
+        updateVerifyButton();
+      }
+    });
     form.elements.email.oninput = () => {
+      if (verifyButton) updateVerifyButton();
       form.querySelector("[data-email-password]").hidden =
         form.elements.email.value.trim().toLowerCase() === c.email;
     };

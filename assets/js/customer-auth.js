@@ -16,6 +16,27 @@
     );
   const icon = (name) =>
     `<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg?v=customer-profile#${name}"></use></svg>`;
+  // A referral belongs to this browser's registration journey, not an existing account.
+  const referralKey = "digione:pending-referral";
+  const validReferral = (v) => /^[a-f0-9]{24}$/i.test(v || "");
+  function saveReferral(value) {
+    try {
+      if (value && validReferral(value)) sessionStorage.setItem(referralKey, JSON.stringify({ code: value.toLowerCase(), expires: Date.now() + 7 * 86400000 }));
+      else sessionStorage.removeItem(referralKey);
+    } catch {}
+  }
+  function pendingReferral() {
+    const explicit = new URLSearchParams(location.search).get("ref");
+    if (explicit !== null) return explicit.slice(0, 200);
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(referralKey) || "null");
+      if (saved?.expires > Date.now() && validReferral(saved.code)) return saved.code;
+      sessionStorage.removeItem(referralKey);
+    } catch {}
+    return "";
+  }
+  const incomingReferral = new URLSearchParams(location.search).get("ref");
+  if (incomingReferral !== null) saveReferral(incomingReferral);
   const routes = ["/login", "/register", "/daxil-ol", "/qeydiyyat"];
   const isRegister = () =>
     ["/register", "/qeydiyyat"].includes(location.pathname);
@@ -201,6 +222,7 @@
         const user = await api.session();
         if (version !== headerVersion) return;
         customer = user;
+        if (user) saveReferral("");
         renderHeader(user);
         if (!user) return;
         let overview = null;
@@ -284,8 +306,16 @@
     const form = root.querySelector("form"),
       notice = form.querySelector("[data-auth-notice]");
     if (register) {
-      const referral = new URLSearchParams(location.search).get("ref");
-      if (/^[a-f0-9]{24}$/i.test(referral || "")) form.elements.referral.value = referral;
+      form.elements.referral.value = pendingReferral();
+      form.elements.referral.addEventListener("input", () => {
+        const value = form.elements.referral.value.trim();
+        saveReferral(value);
+        const url = new URL(location.href);
+        if (url.searchParams.has("ref")) {
+          url.searchParams.delete("ref");
+          history.replaceState(null, "", url.pathname + url.search + url.hash);
+        }
+      });
     }
     const googleButton = root.querySelector("[data-auth-google]");
     const googleNote = root.querySelector("[data-google-note]");
@@ -318,6 +348,7 @@
       link_required:
         "Bu e-poçtla hesabın artıq var. Google hesabını bağlamaq üçün bir dəfə həmin e-poçt və sayt şifrənlə daxil ol. Sonrakı girişlərdə Google düyməsindən istifadə edə biləcəksən.",
       registration_disabled: "Hazırda yeni hesabların qeydiyyatı bağlıdır.",
+      referral_invalid: "Dəvət kodu artıq aktiv deyil. Kodu yoxlayıb yenidən qeydiyyatdan keçin.",
       terms_required: "Google ilə qeydiyyat üçün istifadə şərtlərini qəbul et.",
     }[new URLSearchParams(location.search).get("google")];
     if (googleMessage) {
@@ -349,7 +380,7 @@
             next: new URLSearchParams(location.search).get("next") || "/",
             mode: register ? "register" : "login",
             terms: !register || form.elements.terms.checked,
-            referral: register ? form.elements.referral.value.trim().toLowerCase() : null,
+            referral: register ? form.elements.referral.value.trim().toLowerCase() : (pendingReferral() || null),
           },
         });
         const url = new URL(response.url);
@@ -497,6 +528,7 @@
               : { remember: form.elements.remember.checked }),
           },
         });
+        saveReferral("");
         const signedIn = await api.refreshSession();
         if (signedIn?.legalOnly)
           await window.DigioneLegal.ensure("login", { save: true });
@@ -506,7 +538,7 @@
           name: signedIn?.name || "",
           redirect: routes.includes(location.pathname),
         });
-        if (options.onSuccess) await options.onSuccess();
+        if (options.onSuccess) await options.onSuccess({ registered: register });
         else location.assign("/");
       } catch (error) {
         if (Object.keys(error.fields || {}).length) {
@@ -532,5 +564,5 @@
         mode: isRegister() ? "register" : "login",
       });
   });
-  window.DigioneAuth = Object.freeze({ mount, avatarMarkup });
+  window.DigioneAuth = Object.freeze({ mount, avatarMarkup, clearReferral: () => saveReferral("") });
 })();
