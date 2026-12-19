@@ -1,4 +1,5 @@
 import { api, esc, icon, labels, uploadImage } from "./api.js?v=10a78a3e7a99";
+import { productPickerMarkup, wireProductPicker } from "./product-picker.js?v=225db02dca1f";
 let toastTimer;
 export function toast(message, error = false) {
   const node = document.querySelector("[data-toast]");
@@ -174,6 +175,8 @@ function imagePreview(field, list) {
     })
     .join("");
 }
+export const usesProductPicker = (module) => ["discounts", "coupons"].includes(module.id);
+
 export function fieldsMarkup(module, values, meta) {
   return module.fields
     .map((field) => {
@@ -201,9 +204,10 @@ export function fieldsMarkup(module, values, meta) {
                 .map((c) => [c.id, categoryLabel(c, meta.categories)])
             : field.options.map((o) => [o, labels[o] || o]);
         control = `<select data-value ${field.required ? "required" : ""}><option value="">Seçin</option>${options.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(value) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+      } else if (field.type === "products" && usesProductPicker(module)) {
+        control = productPickerMarkup(value);
       } else if (["products", "categoryList"].includes(field.type)) {
-        const options =
-          field.type === "products" ? meta.products : meta.categories;
+        const options = field.type === "products" ? meta.products : meta.categories;
         control = `<div class="a-choice-list">${options.map((o) => `<label><input type="checkbox" value="${esc(o.id)}" data-choice ${(Array.isArray(value) ? value : []).includes(o.id) ? "checked" : ""}>${esc(o.name)}</label>`).join("")}</div>`;
       } else if (
         ["variants", "links", "columns", "payments"].includes(field.type)
@@ -286,6 +290,8 @@ export function readFields(form, module) {
     const input = node.querySelector("[data-value]");
     let value;
     if (field.type === "boolean") value = input.checked;
+    else if (field.type === "products" && usesProductPicker(module))
+      value = JSON.parse(input.value);
     else if (["products", "categoryList"].includes(field.type))
       value = [...node.querySelectorAll("[data-choice]:checked")].map(
         (n) => n.value,
@@ -305,6 +311,9 @@ export function readFields(form, module) {
 }
 export function wireFields(form, module, onChange = () => {}) {
   const fieldMap = new Map(module.fields.map((f) => [f.key, f]));
+  form.querySelectorAll("[data-product-picker]").forEach((node) =>
+    wireProductPicker(node, onChange),
+  );
   const audioPreview = (node) => {
     const player = node.querySelector("[data-audio-preview]"),
       url = node.querySelector("[data-value]").value.trim();

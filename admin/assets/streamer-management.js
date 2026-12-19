@@ -1,5 +1,5 @@
 import { api, esc, date, badge } from "./api.js?v=10a78a3e7a99";
-import { toast, modal } from "./ui.js?v=316d52710bf4";
+import { toast, modal } from "./ui.js?v=c7d6574ec37d";
 const names = {
   sponsor: "Digione Animated Sponsor",
   logo: "Digione Animated Logo",
@@ -84,6 +84,6 @@ export async function streamerPage(
     return;
   }
   const { widgetManagement } =
-    await import("./widget-management.js?v=5f687abc4a44");
+    await import("./widget-management.js?v=adb8e08f6b25");
   await widgetManagement(main, heading, canEdit, current);
 }

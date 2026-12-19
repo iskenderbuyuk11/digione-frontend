@@ -1,7 +1,10 @@
 import { api, esc, icon, money, date } from "./api.js?v=10a78a3e7a99";
-import { toast, asset } from "./ui.js?v=316d52710bf4";
-export async function wheelPage(main, heading, canEdit) {
+import { toast } from "./ui.js?v=c7d6574ec37d";
+import { isActivePrize, prizeProbability, wheelPrizeList } from "./wheel-prizes.js?v=289ff60e286a";
+
+export async function wheelPage(main, heading, canEdit, current = () => true) {
   const data = await api("admin/wheel");
+  if (!current()) return;
   let settings = data.settings,
     prizes = settings.prizes.map((p) => ({ ...p })),
     busy = false,
@@ -44,7 +47,7 @@ export async function wheelPage(main, heading, canEdit) {
         )
         .join("") ||
       '<div class="rw-empty"><p>Hələ iştirak yoxdur. Real tarixçə yarandıqda burada görünəcək.</p></div>'
-    }</section></div></section><section role="tabpanel" id="aw-pane-prizes" aria-labelledby="aw-tab-prizes" data-aw-pane="prizes" hidden><div class="aw-section-heading"><div><h3>Mükafat kolleksiyası</h3><p>Aktiv ehtimalların cəmi 100% olmalıdır. 0% sektorlar müştəriyə göstərilmir.</p></div><button class="a-button" type="button" data-aw-add>${icon("plus")}Mükafat əlavə et</button></div><div data-aw-prizes></div></section><section role="tabpanel" id="aw-pane-conditions" aria-labelledby="aw-tab-conditions" data-aw-pane="conditions" hidden><div class="a-panel a-panel-body"><h3>İştirak şərtləri</h3><p>Yalnız tamamlanmış və ödənilmiş sifarişlər. Hesablama Bakı vaxtı ilə aparılır.</p><div class="a-form-grid">${field("dailyMinimum", "Gündəlik minimum (₼)", "number", 'min="0" max="10000" step=".01" required')}${field("weeklyMinimum", "Həftəlik minimum (₼)", "number", 'min="0" max="10000" step=".01" required')}${field("dailyLimit", "Gündəlik fırlatma limiti", "number", 'min="1" max="20" required')}${field("weeklyLimit", "Həftəlik fırlatma limiti", "number", 'min="1" max="140" required')}<label class="a-field">Hesablama qaydası<select name="eligibilityRule"><option value="any" ${settings.eligibilityRule === "any" ? "selected" : ""}>Gündəlik VƏ YA həftəlik şərt</option><option value="both" ${settings.eligibilityRule === "both" ? "selected" : ""}>Gündəlik VƏ həftəlik şərt</option></select></label><label class="a-field">Başlanğıc (Bakı vaxtı)<input type="datetime-local" name="startsAt" value="${dt(settings.startsAt)}"></label><label class="a-field">Bitmə (Bakı vaxtı)<input type="datetime-local" name="endsAt" value="${dt(settings.endsAt)}"></label>${field("legalDocument", "Hüquqi sənədin keçidi", "text", 'pattern="/legal(/[a-z0-9-]+)?" required')}</div><a href="/admin/legal-company" class="rw-link">Kampaniyanın hüquqi təsdiqini idarə et ${icon("arrow-up-right")}</a></div></section><section role="tabpanel" id="aw-pane-design" aria-labelledby="aw-tab-design" data-aw-pane="design" hidden><div class="aw-design-grid"><div class="a-panel a-panel-body"><h3>Çarxın görünüşü</h3><div class="a-form-grid">${field("title", "Başlıq", "text", 'maxlength="100" required')}${field("description", "Açıqlama", "text", 'maxlength="500"')}${field("buttonText", "Fırlatma düyməsinin mətni", "text", 'maxlength="40" required')}${field("resultText", "Nəticə modalının mətni", "text", 'maxlength="120" required')}${field("animationSeconds", "Animasiya müddəti (saniyə)", "number", 'min="2" max="15" step=".5" required')}${field("logo", "Mərkəz loqosunun yolu", "text", "required")}<label class="a-field">Loqo yüklə<input data-aw-logo type="file" accept="image/png,image/jpeg,image/webp,image/avif"></label></div>${check("soundEnabled", "Test zamanı səs effekti")}</div><div class="a-panel a-panel-body aw-preview-panel"><span class="rw-eyebrow">CANLI ÖNİZLƏMƏ · TEST</span><div class="rw-stage"><div class="rw-pointer"></div><div data-aw-preview></div></div><button class="a-button a-button--primary" type="button" data-aw-test>Test fırlatması</button><p data-aw-test-result role="status">Test heç bir real mükafat, kupon və bonus yaratmır.</p></div></div></section><section role="tabpanel" id="aw-pane-settings" aria-labelledby="aw-tab-settings" data-aw-pane="settings" hidden><div class="a-panel a-panel-body"><h3>Ümumi tənzimləmələr</h3><p>Bu ayarların saxlanması real iştirakı açmır. Ayrıca server aktivləşdirməsi və hüquqi təsdiq tələb olunur.</p>${check("enabled", "Kampaniya konfiqurasiyası aktivdir")}<div class="a-form-grid"><label class="a-field">Kampaniya statusu<select name="status">${[
+    }</section></div></section><section role="tabpanel" id="aw-pane-prizes" aria-labelledby="aw-tab-prizes" data-aw-pane="prizes" hidden><div class="aw-section-heading"><div><h3>Mükafatlar</h3><p>Mükafatları və çarxdakı sektorların sırasını idarə edin.</p></div><button class="a-button a-button--primary" type="button" data-aw-add>${icon("plus")}Yeni mükafat</button></div><div data-aw-prizes></div></section><section role="tabpanel" id="aw-pane-conditions" aria-labelledby="aw-tab-conditions" data-aw-pane="conditions" hidden><div class="a-panel a-panel-body"><h3>İştirak şərtləri</h3><p>Yalnız tamamlanmış və ödənilmiş sifarişlər. Hesablama Bakı vaxtı ilə aparılır.</p><div class="a-form-grid">${field("dailyMinimum", "Gündəlik minimum (₼)", "number", 'min="0" max="10000" step=".01" required')}${field("weeklyMinimum", "Həftəlik minimum (₼)", "number", 'min="0" max="10000" step=".01" required')}${field("dailyLimit", "Gündəlik fırlatma limiti", "number", 'min="1" max="20" required')}${field("weeklyLimit", "Həftəlik fırlatma limiti", "number", 'min="1" max="140" required')}<label class="a-field">Hesablama qaydası<select name="eligibilityRule"><option value="any" ${settings.eligibilityRule === "any" ? "selected" : ""}>Gündəlik VƏ YA həftəlik şərt</option><option value="both" ${settings.eligibilityRule === "both" ? "selected" : ""}>Gündəlik VƏ həftəlik şərt</option></select></label><label class="a-field">Başlanğıc (Bakı vaxtı)<input type="datetime-local" name="startsAt" value="${dt(settings.startsAt)}"></label><label class="a-field">Bitmə (Bakı vaxtı)<input type="datetime-local" name="endsAt" value="${dt(settings.endsAt)}"></label>${field("legalDocument", "Hüquqi sənədin keçidi", "text", 'pattern="/legal(/[a-z0-9-]+)?" required')}</div><a href="/admin/legal-company" class="rw-link">Kampaniyanın hüquqi təsdiqini idarə et ${icon("arrow-up-right")}</a></div></section><section role="tabpanel" id="aw-pane-design" aria-labelledby="aw-tab-design" data-aw-pane="design" hidden><div class="aw-design-grid"><div class="a-panel a-panel-body"><h3>Çarxın görünüşü</h3><div class="a-form-grid">${field("title", "Başlıq", "text", 'maxlength="100" required')}${field("description", "Açıqlama", "text", 'maxlength="500"')}${field("buttonText", "Fırlatma düyməsinin mətni", "text", 'maxlength="40" required')}${field("resultText", "Nəticə modalının mətni", "text", 'maxlength="120" required')}${field("animationSeconds", "Animasiya müddəti (saniyə)", "number", 'min="2" max="15" step=".5" required')}${field("logo", "Mərkəz loqosunun yolu", "text", "required")}<label class="a-field">Loqo yüklə<input data-aw-logo type="file" accept="image/png,image/jpeg,image/webp,image/avif"></label></div>${check("soundEnabled", "Test zamanı səs effekti")}</div><div class="a-panel a-panel-body aw-preview-panel"><span class="rw-eyebrow">CANLI ÖNİZLƏMƏ · TEST</span><div class="rw-stage"><div class="rw-pointer"></div><div data-aw-preview></div></div><button class="a-button a-button--primary" type="button" data-aw-test>Test fırlatması</button><p data-aw-test-result role="status">Test heç bir real mükafat, kupon və bonus yaratmır.</p></div></div></section><section role="tabpanel" id="aw-pane-settings" aria-labelledby="aw-tab-settings" data-aw-pane="settings" hidden><div class="a-panel a-panel-body"><h3>Ümumi tənzimləmələr</h3><p>Bu ayarların saxlanması real iştirakı açmır. Ayrıca server aktivləşdirməsi və hüquqi təsdiq tələb olunur.</p>${check("enabled", "Kampaniya konfiqurasiyası aktivdir")}<div class="a-form-grid"><label class="a-field">Kampaniya statusu<select name="status">${[
       ["coming_soon", "Tezliklə"],
       ["inactive", "Deaktiv"],
       ["maintenance", "Texniki xidmət"],
@@ -92,126 +95,35 @@ export async function wheelPage(main, heading, canEdit) {
     return s;
   }
   function refreshPreview() {
-    const total = prizes
-        .filter((p) => p.active && p.weight > 0)
-        .reduce((a, p) => a + Number(p.weight || 0), 0),
-      valid = Math.round(total * 100) === 10000;
-    shell.querySelector("[data-aw-sum]").textContent =
-      `Aktiv ehtimallar: ${total.toFixed(2)}% ${valid ? "· Uyğundur" : "· Cəm 100% olmalıdır"}`;
-    shell.querySelector("[data-aw-sum]").classList.toggle("aw-invalid", !valid);
-    form.querySelector("[type=submit]").disabled = !canEdit || !valid || busy;
-    shell.querySelector("[data-aw-test]").disabled = !canEdit || !valid || busy;
+    const { label, warning } = prizeProbability(prizes);
+    const status = shell.querySelector("[data-aw-sum]");
+    status.textContent = warning || `Aktiv ehtimallar · ${label}`;
+    status.classList.toggle("aw-invalid", Boolean(warning));
+    form.querySelector("[type=submit]").disabled = !canEdit || Boolean(warning) || busy;
+    shell.querySelector("[data-aw-test]").disabled = !canEdit || Boolean(warning) || busy;
     try {
       preview.innerHTML = window.DigioneRewards.wheelSvg(prizes, draft());
     } catch {}
   }
-  function renderPrizes() {
-    container.innerHTML = prizes
-      .map(
-        (p, i) =>
-          `<fieldset class="aw-prize" data-aw-prize="${i}"><legend>${i + 1}. ${esc(p.name)}</legend><div class="aw-prize-top"><span class="rw-tag">${p.active && p.weight > 0 ? "Aktiv" : "Deaktiv · Qazanılmır"}</span><div><button type="button" class="a-button" data-aw-move="${i}" data-direction="-1" ${i === 0 ? "disabled" : ""} aria-label="Mükafatı yuxarı keçir">↑</button><button type="button" class="a-button" data-aw-move="${i}" data-direction="1" ${i === prizes.length - 1 ? "disabled" : ""} aria-label="Mükafatı aşağı keçir">↓</button><button type="button" class="a-button a-button--danger" data-aw-delete="${i}">Sil</button></div></div><div class="a-form-grid">${[
-            ["name", "Ad", "text"],
-            ["short", "Qısa ad", "text"],
-            ["amount", "Məbləğ / faiz", "number"],
-            ["valueCents", "Pul dəyəri (qəpik, istəyə bağlı)", "number"],
-            ["weight", "Ehtimal (%)", "number"],
-            ["quantity", "Mövcud say (boş = limitsiz)", "number"],
-            ["color", "Sektor rəngi", "color"],
-          ]
-            .map(
-              ([k, label, type]) =>
-                `<label class="a-field">${label}<input type="${type}" data-key="${k}" value="${esc(p[k] ?? "")}" ${type === "number" ? 'min="0" step="' + (["quantity", "valueCents"].includes(k) ? "1" : ".01") + '"' : ""} ${["name", "short", "weight"].includes(k) ? "required" : ""}></label>`,
-            )
-            .join("")}<label class="a-field">Növ<select data-key="kind">${[
-            ["bonus", "Bonus (AZN)"],
-            ["coupon", "Kupon (%)"],
-            ["uc", "PUBG UC"],
-            ["empty", "Boş"],
-            ["inactive", "Deaktiv vitrin"],
-          ]
-            .map(
-              ([v, t]) =>
-                `<option value="${v}" ${p.kind === v ? "selected" : ""}>${t}</option>`,
-            )
-            .join(
-              "",
-            )}</select></label><label class="a-field">İkon<select data-key="art">${["coins", "ticket", "uc", "orbit", "spin", "phone", "watch"].map((v) => `<option ${p.art === v ? "selected" : ""}>${v}</option>`).join("")}</select></label><label class="aw-check"><input type="checkbox" data-key="active" ${p.active ? "checked" : ""}>Aktiv mükafat</label><label class="a-field">Mükafat şəkli<input type="file" data-aw-image accept="image/png,image/jpeg,image/webp,image/avif">${p.image ? `<img src="${esc(asset(p.image))}" alt="${esc(p.name)}" width="60" height="60">` : ""}</label></div></fieldset>`,
-      )
-      .join("");
-    if (!canEdit)
-      container
-        .querySelectorAll("input,select,button")
-        .forEach((n) => (n.disabled = true));
-    refreshPreview();
-  }
-  container.oninput = (e) => {
-    const row = e.target.closest("[data-aw-prize]"),
-      key = e.target.dataset.key;
-    if (!row || !key) return;
-    prizes[+row.dataset.awPrize][key] =
-      e.target.type === "checkbox"
-        ? e.target.checked
-        : e.target.type === "number"
-          ? e.target.value === ""
-            ? key === "quantity"
-              ? null
-              : undefined
-            : Number(e.target.value)
-          : e.target.value;
-    refreshPreview();
-  };
-  container.onclick = (e) => {
-    const del = e.target.closest("[data-aw-delete]"),
-      move = e.target.closest("[data-aw-move]");
-    if (del) {
-      if (
-        !confirm(
-          "Bu mükafatı konfiqurasiyadan silmək istəyirsiniz? Mövcud iştirak tarixçəsi saxlanır.",
-        )
-      )
-        return;
-      prizes.splice(+del.dataset.awDelete, 1);
+  const renderPrizes = wheelPrizeList(container, shell.querySelector("[data-aw-add]"), {
+    canEdit,
+    busy: () => busy,
+    prizes: () => prizes,
+    change: (next, index, action = "edit") => {
+      prizes = next;
       renderPrizes();
-    }
-    if (move) {
-      const i = +move.dataset.awMove,
-        j = i + Number(move.dataset.direction);
-      if (j >= 0 && j < prizes.length)
-        [prizes[i], prizes[j]] = [prizes[j], prizes[i]];
-      renderPrizes();
-    }
-  };
-  shell.querySelector("[data-aw-add]").onclick = () => {
-    prizes.push({
-      key: crypto.randomUUID().slice(0, 8),
-      name: "Yeni mükafat",
-      short: "Mükafat",
-      kind: "empty",
-      amount: 0,
-      weight: 0,
-      active: false,
-      color: "#181818",
-      art: "gift",
-      quantity: null,
-    });
-    prizes.at(-1).art = "coins";
-    renderPrizes();
-  };
+      refreshPreview();
+      const card = container.querySelector(`[data-aw-prize="${index}"]`);
+      const control = card?.querySelector(`[data-aw-prize-action="${action}"]:not(:disabled)`) ||
+        card?.querySelector('[data-aw-prize-action="edit"]');
+      requestAnimationFrame(() => control?.focus({ preventScroll: true }));
+    },
+  });
   async function upload(file) {
     const body = new FormData();
     body.append("image", file);
     return (await api("admin/uploads", { method: "POST", body })).url;
   }
-  container.onchange = async (e) => {
-    if (!e.target.matches("[data-aw-image]") || !e.target.files[0]) return;
-    try {
-      prizes[+e.target.closest("[data-aw-prize]").dataset.awPrize].image =
-        await upload(e.target.files[0]);
-      renderPrizes();
-    } catch (e) {
-      toast(e.message, true);
-    }
-  };
   shell.querySelector("[data-aw-logo]").onchange = async (e) => {
     if (!e.target.files[0]) return;
     try {
@@ -221,12 +133,11 @@ export async function wheelPage(main, heading, canEdit) {
       toast(e.message, true);
     }
   };
-  form.addEventListener("input", (e) => {
-    if (!e.target.closest("[data-aw-prize]")) refreshPreview();
-  });
+  form.addEventListener("input", refreshPreview);
   form.noValidate = true;
   form.onsubmit = async (e) => {
     e.preventDefault();
+    if (!canEdit || busy || prizeProbability(prizes).warning) return;
     const invalid = form.querySelector(":invalid");
     if (invalid) {
       selectTab(invalid.closest("[data-aw-pane]")?.dataset.awPane || "prizes");
@@ -238,6 +149,8 @@ export async function wheelPage(main, heading, canEdit) {
     try {
       const result = await api("admin/wheel", { method: "PUT", body: draft() });
       settings = result.settings;
+      prizes = settings.prizes.map((p) => ({ ...p }));
+      renderPrizes();
       const filter = shell.querySelector(
           '[data-aw-history-form] select[name="prize"]',
         ),
@@ -266,7 +179,7 @@ export async function wheelPage(main, heading, canEdit) {
           method: "POST",
           body: { settings: s },
         }),
-        list = prizes.filter((p) => p.active && p.weight > 0),
+        list = prizes.filter(isActivePrize),
         index = list.findIndex((p) => p.key === result.prize.key);
       rotation += 1800 + (360 - (index * 360) / list.length) - (rotation % 360);
       const disc = preview.querySelector(".rw-wheel-disc");
@@ -393,4 +306,5 @@ export async function wheelPage(main, heading, canEdit) {
       .querySelectorAll("input,select,button")
       .forEach((n) => (n.disabled = true));
   renderPrizes();
+  refreshPreview();
 }

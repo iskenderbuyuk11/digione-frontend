@@ -1,5 +1,5 @@
 import { api, esc, icon as baseIcon } from "./api.js?v=10a78a3e7a99";
-import { toast, confirm } from "./ui.js?v=316d52710bf4";
+import { toast, confirm } from "./ui.js?v=c7d6574ec37d";
 const icon = (name) =>
   baseIcon(name).replace(
     "lucide.svg?v=legal-4",

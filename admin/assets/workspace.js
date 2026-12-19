@@ -97,9 +97,10 @@ const groups = [
   [
     "store",
     "Satış və Kataloq",
-    ["orders", "products", "categories", "subcategories", "demo-orders"],
+    ["orders", "products", "categories", "subcategories"],
   ],
-  ["finance", "Maliyyə və Ödənişlər", ["payments", "sandbox-payments"]],
+  ["finance", "Maliyyə və ödənişlər", ["payments"]],
+  ["site-tests", "Sayt testləri", ["sandbox-payments", "demo-orders"]],
   [
     "marketing",
     "Mükafatlar və Marketinq",
@@ -113,7 +114,6 @@ const groups = [
       "reviews",
       "support",
       "live-support",
-      "support-operators",
       "notifications",
       "streamers",
     ],
@@ -135,7 +135,7 @@ const groups = [
   [
     "system",
     "Təhlükəsizlik və Sistem",
-    ["security-history", "audit", "administrators", "developer-access"],
+    ["security-history", "audit", "staff", "developer-access"],
   ],
 ];
 const navTitle = (m) => (m.id === "notifications" ? "Mesajlar" : m.title);
@@ -379,19 +379,21 @@ export function commandPalette({ getModules, navigate }) {
   return { open };
 }
 
-// Shared compact action menu; popovers escape the table's scrolling container.
+let rowMenuId = 0;
 export function enhanceRowActions(root) {
-  root.querySelectorAll(".a-row-actions").forEach((cell, i) => {
+  root.querySelectorAll(".a-row-actions:not([data-menu-ready])").forEach((cell) => {
     const actions = [...cell.querySelectorAll("button")];
-    if (actions.length < 2) return;
+    if (!actions.length) return;
+    cell.dataset.menuReady = "true";
     const menu = document.createElement("div");
     menu.className = "a-row-menu";
-    menu.id = "a-row-menu-" + i;
+    menu.id = "a-row-menu-" + ++rowMenuId;
     menu.setAttribute("popover", "auto");
     actions.forEach((button) => {
-      const label = button.getAttribute("aria-label") || button.title;
-      button.className = "a-row-menu-item";
-      button.insertAdjacentHTML("beforeend", `<span>${esc(label)}</span>`);
+      const label = button.getAttribute("aria-label") || button.title || button.textContent.trim();
+      button.classList.remove("a-icon-button");
+      button.classList.add("a-row-menu-item");
+      if (!button.textContent.trim()) button.insertAdjacentHTML("beforeend", `<span>${esc(label)}</span>`);
       menu.append(button);
     });
     const toggle = document.createElement("button");
@@ -400,20 +402,32 @@ export function enhanceRowActions(root) {
     toggle.setAttribute("aria-label", "Əməliyyatlar");
     toggle.setAttribute("popovertarget", menu.id);
     toggle.innerHTML = icon("ellipsis");
+    let point;
+    toggle.addEventListener("click", () => { point = null; });
     const position = () => {
       const r = toggle.getBoundingClientRect();
       const { width, height } = menu.getBoundingClientRect();
-      const top = r.bottom + height + 16 <= innerHeight
+      const { clientWidth, clientHeight } = document.documentElement;
+      const defaultTop = r.bottom + height + 16 <= clientHeight
         ? r.bottom + 5
-        : Math.max(8, r.top - height - 5);
-      menu.style.top = top + "px";
-      menu.style.left = Math.max(8, Math.min(r.right - width, innerWidth - width - 8)) + "px";
+        : r.top - height - 5;
+      menu.style.top = Math.max(8, Math.min(point?.y ?? defaultTop, clientHeight - height - 8)) + "px";
+      menu.style.left = Math.max(8, Math.min(point?.x ?? r.right - width, clientWidth - width - 8)) + "px";
     };
     menu.addEventListener("toggle", (event) => {
       if (event.newState === "open") position();
     });
     menu.addEventListener("click", (e) => {
       if (e.target.closest("button")) menu.hidePopover();
+    });
+    cell.closest("tr")?.addEventListener("contextmenu", (e) => {
+      if (e.pointerType === "touch" || !matchMedia("(any-hover: hover) and (any-pointer: fine)").matches ||
+          e.target.closest(".a-row-menu, input:not([type=checkbox]), textarea, select, [contenteditable=true]")) return;
+      e.preventDefault();
+      point = { x: e.clientX, y: e.clientY };
+      if (!menu.matches(":popover-open")) menu.showPopover({ source: toggle });
+      position();
+      menu.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
     });
     cell.append(toggle, menu);
   });

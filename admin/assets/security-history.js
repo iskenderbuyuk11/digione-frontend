@@ -1,5 +1,5 @@
 import { api, esc, icon } from "./api.js?v=10a78a3e7a99";
-import { toast, empty } from "./ui.js?v=316d52710bf4";
+import { toast, empty } from "./ui.js?v=c7d6574ec37d";
 
 const eventLabels = {
   page_view: "Admin səhifəsinə baxış", login_failed: "Yanlış şifrə",

@@ -1,5 +1,5 @@
 import { api, esc, icon, money, date, labels, badge } from "./api.js?v=10a78a3e7a99";
-import { empty } from "./ui.js?v=316d52710bf4";
+import { empty } from "./ui.js?v=c7d6574ec37d";
 
 const num = (v) => Number(v || 0).toLocaleString("az-AZ");
 const points = (v) => `${num(v)} xal`;

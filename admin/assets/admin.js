@@ -18,16 +18,18 @@ import {
   wireFields,
   readFields,
   categoryLabel,
-} from "./ui.js?v=316d52710bf4";
+  usesProductPicker,
+} from "./ui.js?v=c7d6574ec37d";
 import {
   navigation,
   commandPalette,
   enhanceRowActions,
-} from "./workspace.js?v=39d0d7497ce8";
-import { settingsPage, canLeave } from "./settings.js?v=3122bad49a8f";
-import { renderDashboardPro } from "./dashboard-pro.js?v=admin-pro-20261217-2";
+} from "./workspace.js?v=409279213dfd";
+import { settingsPage, canLeave } from "./settings.js?v=1c0a2108d137";
+import { renderDashboardPro } from "./dashboard-pro.js?v=d34b45d63597";
 const visibleMeta = (meta) => ({
   ...meta,
+  permissionModules: meta.modules,
   modules: meta.modules.filter((m) => m.id !== "inventory"),
 });
 const main = document.querySelector("[data-main]");
@@ -84,7 +86,17 @@ let loadVersion = 0,
 const allowed = (id, action = "read") =>
   state.user?.role_id === "super_admin" ||
   state.user?.permissions?.[id]?.includes(action);
-const moduleBy = (id) => state.meta?.modules.find((m) => m.id === id);
+const staffModule = { id: "staff", title: "Heyət", icon: "users-round" };
+const staffSections = ["administrators", "support-operators"];
+const navModules = () => {
+  const modules = state.meta?.modules || [];
+  const result = modules.filter((m) => !staffSections.includes(m.id));
+  return modules.some((m) => staffSections.includes(m.id))
+    ? [...result, staffModule]
+    : result;
+};
+const moduleBy = (id) =>
+  id === "staff" ? navModules().find((m) => m.id === id) : state.meta?.modules.find((m) => m.id === id);
 const route = (id = "dashboard", record = "", action = "") =>
   "/admin" +
   (id === "dashboard" ? "" : "/" + id) +
@@ -119,7 +131,7 @@ const actionIcons = { roles: "shield-check", payment: "wallet-cards", "new-admin
 const actionButton = (label, command, primary = false) =>
   `<button type="button" class="a-button ${primary ? "a-button--primary" : ""}" data-command="${command}">${icon(actionIcons[command] || "layers-2")}${esc(label)}</button>`;
 function nav() {
-  navigation(state.meta.modules, state.module, state.unread || 0);
+  navigation(navModules(), state.module, state.unread || 0);
 }
 function busy() {
   main.innerHTML =
@@ -138,15 +150,22 @@ async function render() {
     .split("/")
     .filter(Boolean);
   state.module = parts[0] || "dashboard";
+  if (staffSections.includes(state.module) && moduleBy("staff")) {
+    const url = new URL(location.href);
+    url.pathname = "/admin/staff";
+    state.module = "staff";
+    history.replaceState({}, "", url);
+    lastPath = location.href;
+  }
   if (!moduleBy(state.module)) {
-    if (!state.meta.modules.length) {
+    if (!navModules().length) {
       main.innerHTML = empty(
         "Səlahiyyət təyin edilməyib",
         "Administratorla əlaqə saxlayın.",
       );
       return;
     }
-    state.module = state.meta.modules[0].id;
+    state.module = navModules()[0].id;
     history.replaceState({}, "", route(state.module));
   }
   nav();
@@ -170,7 +189,7 @@ async function render() {
           current: () => version === loadVersion,
           integrations: integrationsDialog,
           onSaved: async () => {
-            state.meta = visibleMeta(await api("admin/meta"));
+            state.meta = visibleMeta(await api("admin/meta?products=omit"));
             render();
           },
         },
@@ -181,7 +200,7 @@ async function render() {
       await legalPage(main, heading(module), module.id);
     } else if (["streamers", "streamer-widgets"].includes(module.id)) {
       const { streamerPage } =
-        await import("./streamer-management.js?v=f9997f9c87dc");
+        await import("./streamer-management.js?v=5102bb89827e");
       await streamerPage(
         main,
         heading(
@@ -197,14 +216,14 @@ async function render() {
       );
     } else if (module.id === "developer-access") {
       const { developerAccessPage } =
-        await import("./developer-access.js?v=7ce695f98bf7");
+        await import("./developer-access.js?v=74356f822032");
       await developerAccessPage(
         main,
         heading(module, "", "Texniki rejim və developer giriş icazələri."),
         () => version === loadVersion,
       );
     } else if (module.id === "security-history") {
-      const { securityHistoryPage } = await import("./security-history.js?v=1");
+      const { securityHistoryPage } = await import("./security-history.js?v=4d48ea9494b6");
       await securityHistoryPage(
         main,
         (extra = "", subtitle = "") => heading(module, extra, subtitle || "Admin girişlərini və təhlükəsizlik hadisələrini izləyin."),
@@ -219,12 +238,22 @@ async function render() {
       }, () => version === loadVersion);
     } else if (module.id === "wheel") {
       const { wheelPage } =
-        await import("./wheel-management.js?v=ed4db83d1368");
-      await wheelPage(main, heading(module), allowed("wheel", "update"));
-    } else if (module.id === "support-operators") {
-      const { operatorsPage } =
-        await import("./support-management.js?v=f1311494b6ae");
-      await operatorsPage(main, heading(module));
+        await import("./wheel-management.js?v=e882f954da1a");
+      await wheelPage(main, heading(module), allowed("wheel", "update"), () => version === loadVersion);
+    } else if (module.id === "staff") {
+      const { staffPage } = await import("./staff-management.js?v=70f5462a90b7");
+      if (version !== loadVersion) return;
+      await staffPage(main, (actions) => heading(
+        module, actions, "Administratorları, dəstək operatorlarını və onların giriş icazələrini idarə edin.",
+      ), {
+        createAdmin: allowed("administrators", "read") && allowed("administrators", "create"),
+        support: state.user.role_id === "super_admin",
+        roles: allowed("administrators"),
+        userId: state.user.id,
+        initialQuery: state.q,
+        initialKind: parts[0] === "support-operators" ? "support" : "",
+        showRoles: rolesDialog,
+      }, () => version === loadVersion);
     } else if (["dashboard", "analytics"].includes(module.id))
       await dashboard(module, version);
     else if (parts[1] === "new" || parts[2] === "edit" || module.singleton)
@@ -327,8 +356,6 @@ function tableColumns(module) {
 
   if (module.id === "customers")
     return ["Müştəri", "Telefon", "Alış məbləği", "Sifariş", "Bonus", "Status"];
-  if (module.id === "administrators")
-    return ["Administrator", "Rol", "2FA", "Status", "Tarix"];
   if (module.id === "audit")
     return ["Administrator", "Əməliyyat", "Bölmə", "Qeyd", "Tarix"];
   if (module.id === "notifications")
@@ -415,14 +442,6 @@ function rowCells(module, row) {
         `${d.bonus_balance} xal`,
         badge(d.active),
       ];
-    case "administrators":
-      return [
-        `<span>${esc(d.name)}<small>${esc(d.email)}</small></span>`,
-        esc(d.role_name),
-        badge(d.mfa_enabled),
-        badge(d.active),
-        date(d.created_at),
-      ];
     case "audit":
       return [
         esc(d.actor_name),
@@ -463,13 +482,6 @@ function rowActions(module, row) {
     return ico("eye", "payment-order", "Sifarişə bax");
   if (module.id === "orders") return ico("eye", "detail", "Sifarişə bax");
   if (module.id === "customers") return ico("eye", "detail", "Müştəriyə bax");
-  if (module.id === "administrators")
-    return (
-      (allowed(module.id, "update")
-        ? ico("sliders-horizontal", "edit", "Redaktə et")
-        : "") +
-      (allowed(module.id, "delete") ? ico("x", "delete", "Deaktiv et") : "")
-    );
   return (
     ico("eye", "edit", "Bax və ya redaktə et") +
     (allowed(module.id, "create")
@@ -510,11 +522,6 @@ async function listing(module, version) {
       true,
     );
 
-  if (module.id === "administrators") {
-    if (allowed(module.id, "create"))
-      actions += actionButton("Administrator əlavə et", "new-admin", true);
-    actions += actionButton("Rollar və icazələr", "roles");
-  }
   if (module.id === "payments" && allowed("payments", "update"))
     actions += actionButton("Ödənişi qeyd et", "payment");
   const columns = tableColumns(module);
@@ -764,9 +771,12 @@ function syncSelection() {
   if (c) c.textContent = state.selected.size ? `(${state.selected.size})` : "";
 }
 async function editor(module, id, version) {
-  const row = id
-    ? await api(`admin/${module.id}/${id}`)
-    : { data: {}, version: null };
+  const [row, editorMeta] = await Promise.all([
+    id ? api(`admin/${module.id}/${id}`) : { data: {}, version: null },
+    !usesProductPicker(module) && module.fields.some((field) => field.type === "products")
+      ? api("admin/meta")
+      : state.meta,
+  ]);
   if (version !== loadVersion) return;
   const write = allowed(module.id, id ? "update" : "create");
   main.innerHTML =
@@ -777,7 +787,7 @@ async function editor(module, id, version) {
         ? "Mövcud məlumatı yeniləyin. Dəyişikliklər müştəri saytına ötürülür."
         : "Yeni qeyd yaradın və görünüşünü yoxlayın.",
     ) +
-    `<form data-editor novalidate><div class="a-form-layout"><section class="a-panel a-editor"><div class="a-fields">${fieldsMarkup(module.id === "home" && !id ? { ...module, fields: module.fields.map((f) => (f.key === "kind" ? { ...f, options: ["shelf", "popular", "deals", "advantages"] } : f)) } : module, row.data, state.meta)}</div><p class="a-form-error" role="alert" data-editor-error hidden></p><div class="a-form-actions"><a class="a-button" href="${route(module.id)}" data-route>${icon("x")}Ləğv et</a><button class="a-button a-button--primary" type="submit" ${write ? "" : "disabled"}>${icon(id ? "check" : "plus")}${id ? "Dəyişiklikləri saxla" : "Əlavə et"}</button></div></section><aside class="a-panel a-preview" data-preview></aside></div></form>${module.id === "bonus" ? '<div class="a-heading-actions" style="margin-top:20px"><button type="button" class="a-button" data-command="ledger">Bonus əməliyyatlarının tarixçəsi</button></div>' : ""}`;
+    `<form data-editor novalidate><div class="a-form-layout"><section class="a-panel a-editor"><div class="a-fields">${fieldsMarkup(module.id === "home" && !id ? { ...module, fields: module.fields.map((f) => (f.key === "kind" ? { ...f, options: ["shelf", "popular", "deals", "advantages"] } : f)) } : module, row.data, editorMeta)}</div><p class="a-form-error" role="alert" data-editor-error hidden></p><div class="a-form-actions"><a class="a-button" href="${route(module.id)}" data-route>${icon("x")}Ləğv et</a><button class="a-button a-button--primary" type="submit" ${write ? "" : "disabled"}>${icon(id ? "check" : "plus")}${id ? "Dəyişiklikləri saxla" : "Əlavə et"}</button></div></section><aside class="a-panel a-preview" data-preview></aside></div></form>${module.id === "bonus" ? '<div class="a-heading-actions" style="margin-top:20px"><button type="button" class="a-button" data-command="ledger">Bonus əməliyyatlarının tarixçəsi</button></div>' : ""}`;
   const form = main.querySelector("[data-editor]");
   const update = () => {
     let d;
@@ -838,7 +848,7 @@ async function editor(module, id, version) {
         body: { data, version: row.version },
       });
       toast("Məlumat yadda saxlanıldı.");
-      state.meta = visibleMeta(await api("admin/meta"));
+      state.meta = visibleMeta(await api("admin/meta?products=omit"));
       if (module.singleton) {
         render();
       } else navigate(route(module.id));
@@ -882,40 +892,6 @@ async function orderPage(id, version) {
     }
   };
 }
-async function administratorDialog(row = null) {
-  const roles = state.meta.roles.filter(
-    (r) => state.user.role_id === "super_admin" || r.id !== "super_admin",
-  );
-  await modal(
-    row ? "Administratoru redaktə et" : "Yeni administrator",
-    `<label>Ad və soyad<input data-admin-name value="${esc(row?.name || "")}"></label>${row ? `<p>${esc(row.email)}</p>` : '<label>E-poçt<input type="email" data-admin-email></label><label>Şifrə (ən azı 14 simvol)<input type="password" autocomplete="new-password" data-admin-password></label>'}<label>Rol<select data-admin-role>${roles.map((r) => `<option value="${r.id}" ${r.id === row?.role_id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label>${row ? `<label class="a-switch">Aktiv hesab<input type="checkbox" data-admin-active ${row.active ? "checked" : ""}></label>` : ""}`,
-    [
-      { label: "Ləğv et" },
-      {
-        label: "Yadda saxla",
-        style: "a-button--primary",
-        run: async (d) => {
-          const body = {
-            name: d.querySelector("[data-admin-name]").value,
-            role_id: d.querySelector("[data-admin-role]").value,
-            ...(row
-              ? { active: d.querySelector("[data-admin-active]").checked }
-              : {
-                  email: d.querySelector("[data-admin-email]").value,
-                  password: d.querySelector("[data-admin-password]").value,
-                }),
-          };
-          await api("admin/administrators" + (row ? "/" + row.id : ""), {
-            method: row ? "PATCH" : "POST",
-            body,
-          });
-          toast("Administrator məlumatı saxlanıldı.");
-          render();
-        },
-      },
-    ],
-  );
-}
 async function paymentDialog(orderId = "", refund = false) {
   return modal(
     refund ? "Real geriödəməni qeydə al" : "Manual ödənişi təsdiqlə",
@@ -941,22 +917,30 @@ async function paymentDialog(orderId = "", refund = false) {
     ],
   );
 }
-async function rolesDialog() {
+async function rolesDialog(refresh) {
   const data = await api("admin/roles");
   let role = data.items.find((r) => !r.protected) || data.items[0];
+  const modules = state.meta.permissionModules;
+  const permissionActions = ["read", "create", "update", "delete", "reveal", "publish"];
+  const supportsAction = (module, action) =>
+    action === "reveal" ? module.id === "inventory" :
+    action === "publish" ? module.id === "legal-documents" : true;
+  const canEdit = state.user.role_id === "super_admin";
   function show() {
-    const body = `<label>Rol seç<select data-role-select>${data.items.map((r) => `<option value="${r.id}" ${r.id === role.id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label><button class="a-button" type="button" data-new-role>${icon("plus")}Yeni rol</button><label>Rol adı<input data-role-name value="${esc(role.name)}" ${role.protected ? "disabled" : ""}></label><div class="a-table-wrap"><table class="a-permissions"><thead><tr><th>Bölmə</th>${["read", "create", "update", "delete", "reveal"].map((a) => `<th>${labels[a]}</th>`).join("")}</tr></thead><tbody>${state.meta.modules.map((m) => `<tr><td>${esc(m.title)}</td>${["read", "create", "update", "delete", "reveal"].map((a) => `<td>${a === "reveal" ? "—" : `<input type="checkbox" data-permission-module="${m.id}" data-permission-action="${a}" ${role.permissions[m.id]?.includes(a) ? "checked" : ""} ${role.protected || state.user.role_id !== "super_admin" ? "disabled" : ""} aria-label="${esc(m.title + " " + labels[a])}">`}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    const body = `<label>Rol seç<select data-role-select>${data.items.map((r) => `<option value="${esc(r.id)}" ${r.id === role.id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label>${canEdit ? `<button class="a-button" type="button" data-new-role>${icon("plus")}Yeni rol</button>` : ""}<label>Rol adı<input data-role-name value="${esc(role.name)}" ${role.protected || !canEdit ? "disabled" : ""}></label><div class="a-table-wrap"><table class="a-permissions"><thead><tr><th>Bölmə</th>${permissionActions.map((a) => `<th>${labels[a]}</th>`).join("")}</tr></thead><tbody>${modules.map((m) => `<tr><td>${esc(m.title)}</td>${permissionActions.map((a) => `<td>${!supportsAction(m, a) ? "—" : `<input type="checkbox" data-permission-module="${m.id}" data-permission-action="${a}" ${role.permissions[m.id]?.includes(a) ? "checked" : ""} ${role.protected || !canEdit ? "disabled" : ""} aria-label="${esc(m.title + " " + labels[a])}">`}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     const actions = [{ label: "Bağla" }];
-    if (!role.protected && state.user.role_id === "super_admin")
+    if (!role.protected && canEdit)
       actions.push({
         label: "İcazələri saxla",
         style: "a-button--primary",
         run: async (d) => {
-          const visibleIds = new Set(state.meta.modules.map((m) => m.id));
           const permissions = Object.fromEntries(
-            Object.entries(role.permissions).filter(
-              ([id]) => !visibleIds.has(id),
-            ),
+            Object.entries(role.permissions).map(([id, values]) => {
+              const module = modules.find((m) => m.id === id);
+              return [id, module ? values.filter((action) =>
+                !permissionActions.includes(action) || !supportsAction(module, action),
+              ) : values];
+            }).filter(([, values]) => values.length),
           );
           d.querySelectorAll("[data-permission-module]:checked").forEach((n) =>
             (permissions[n.dataset.permissionModule] ??= []).push(
@@ -970,8 +954,9 @@ async function rolesDialog() {
               permissions,
             },
           });
-          state.meta = visibleMeta(await api("admin/meta"));
+          state.meta = visibleMeta(await api("admin/meta?products=omit"));
           toast("Səlahiyyətlər saxlanıldı.");
+          void refresh();
         },
       });
     modal("Rollar və səlahiyyətlər", body, actions);
@@ -980,7 +965,8 @@ async function rolesDialog() {
       role = data.items.find((r) => r.id === e.target.value);
       show();
     };
-    dialog.querySelector("[data-new-role]").onclick = () => {
+    const newRole = dialog.querySelector("[data-new-role]");
+    if (newRole) newRole.onclick = () => {
       role = {
         id: "custom_" + crypto.randomUUID().slice(0, 8),
         name: "Yeni rol",
@@ -1148,7 +1134,7 @@ async function integrationsDialog(selected = "integrations") {
               code: d.querySelector("[data-integration-code]")?.value,
             },
           });
-          state.meta = visibleMeta(await api("admin/meta"));
+          state.meta = visibleMeta(await api("admin/meta?products=omit"));
           toast("Server inteqrasiyaları saxlanıldı.");
           render();
         },
@@ -1223,12 +1209,6 @@ async function command(name, node) {
       break;
     case "new":
       navigate(route(state.module, "new"));
-      break;
-    case "new-admin":
-      administratorDialog();
-      break;
-    case "roles":
-      rolesDialog();
       break;
     case "previous":
       state.page--;
@@ -1322,8 +1302,7 @@ async function rowAction(action, id) {
   if (!row) return;
   switch (action) {
     case "edit":
-      if (module.id === "administrators") administratorDialog(row);
-      else navigate(route(module.id, id, "edit"));
+      navigate(route(module.id, id, "edit"));
       break;
     case "detail":
       if (module.id === "orders") navigate(route("orders", id));
@@ -1365,7 +1344,7 @@ async function rowAction(action, id) {
     }
     case "delete":
       confirm(
-        module.id === "administrators" ? "Hesabı deaktiv et" : "Qeydi sil",
+        "Qeydi sil",
         "Bu əməliyyatı təsdiqləyirsiniz? Tarixi sifariş məlumatları saxlanılır.",
         async () => {
           await api(`admin/${module.id}/${id}`, { method: "DELETE" });
@@ -1495,7 +1474,7 @@ document.addEventListener("click", async (e) => {
   }
 });
 const palette = commandPalette({
-  getModules: () => state.meta?.modules || [],
+  getModules: navModules,
   navigate,
 });
 document.querySelector("[data-command-close]").addEventListener("click", () => {
@@ -1538,7 +1517,7 @@ try {
     location.replace("/admin/login");
   } else {
     state.user = session.admin;
-    state.meta = visibleMeta(await api("admin/meta"));
+    state.meta = visibleMeta(await api("admin/meta?products=omit"));
 
     if (state.meta.environment === "test")
       document.querySelector(".a-page-footer span").textContent =
