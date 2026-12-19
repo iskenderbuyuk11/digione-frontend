@@ -1,3 +1,5 @@
+export const adminBase = typeof document !== "undefined" && document.documentElement.hasAttribute("data-admin-site") ? "" : "/admin";
+export const adminPath = (path = "") => (adminBase + (path ? "/" + path : "")) || "/";
 let csrf = "";
 const apiUrl = (path) => window.DigioneRuntime?.api(path) || "/api/" + path;
 export async function api(path, options = {}, retried = false) {
@@ -30,8 +32,8 @@ export async function api(path, options = {}, retried = false) {
     return api(path, original, true);
   }
   if (body.csrf) csrf = body.csrf;
-  if (body.code === "MFA_ENROLL_REQUIRED") location.assign("/admin/mfa-enroll");
-  if (body.code === "MFA_LOGIN_REQUIRED") location.assign("/admin/login");
+  if (body.code === "MFA_ENROLL_REQUIRED") location.assign(adminPath("mfa-enroll"));
+  if (body.code === "MFA_LOGIN_REQUIRED") location.assign(adminPath("login"));
   if (!response.ok) {
     const error = new Error(body.error || "Sorğu tamamlanmadı.");
     error.status = response.status;
@@ -97,7 +99,7 @@ export async function uploadImage(
   });
 }
 export const icon = (name) =>
-  `<svg aria-hidden="true"><use href="/admin/assets/icons.svg?v=admin-20261210#${esc(name)}"></use></svg>`;
+  `<svg aria-hidden="true"><use href="/ui/icons.svg?v=admin-20261210#${esc(name)}"></use></svg>`;
 export const money = (cents) =>
   `${(Number(cents || 0) / 100).toFixed(2).replace(".", ",")} ₼`;
 export const date = (value) =>

@@ -1,4 +1,4 @@
-import { api, esc, icon } from "./api.js?v=10a78a3e7a99";
+import { api, adminPath, esc, icon } from "./api.js?v=10a78a3e7a99";
 
 const pageGuards = new Set();
 export function registerPageGuard(guard) {
@@ -149,7 +149,7 @@ export function navigation(modules, current, unread = 0) {
   } catch {}
   const collapsed = new Set(Array.isArray(savedGroups) ? savedGroups : []);
   const item = (m) =>
-    `<a class="a-nav-link ${m.id === current ? "is-active" : ""}" href="/admin${m.id === "dashboard" ? "" : "/" + m.id}" data-route ${m.id === current ? 'aria-current="page"' : ""} aria-label="${esc(navTitle(m))}" title="${esc(navTitle(m))}">${icon(m.icon)}<span>${esc(navTitle(m))}</span>${m.id === "notifications" ? `<b class="a-nav-count" data-message-count ${unread ? "" : "hidden"}>${unread > 99 ? "99+" : unread}</b>` : ""}</a>`;
+    `<a class="a-nav-link ${m.id === current ? "is-active" : ""}" href="${adminPath(m.id === "dashboard" ? "" : m.id)}" data-route ${m.id === current ? 'aria-current="page"' : ""} aria-label="${esc(navTitle(m))}" title="${esc(navTitle(m))}">${icon(m.icon)}<span>${esc(navTitle(m))}</span>${m.id === "notifications" ? `<b class="a-nav-count" data-message-count ${unread ? "" : "hidden"}>${unread > 99 ? "99+" : unread}</b>` : ""}</a>`;
   const assigned = new Set(groups.flatMap((g) => g[2]));
   const blocks = groups.map(([id, title, ids]) => {
     const items = ids
@@ -209,8 +209,7 @@ export function commandPalette({ getModules, navigate }) {
   const normalize = (s) => String(s).toLocaleLowerCase("az-AZ");
   const url = (r) =>
     r.url ||
-    "/admin/" +
-      r.collection +
+    adminPath(r.collection) +
       (r.collection === "orders"
         ? "/" + r.id
         : r.collection === "customers"
@@ -268,7 +267,7 @@ export function commandPalette({ getModules, navigate }) {
           title: navTitle(m),
           group: "Bölmələr",
           icon: m.icon,
-          url: "/admin" + (m.id === "dashboard" ? "" : "/" + m.id),
+          url: adminPath(m.id === "dashboard" ? "" : m.id),
         }));
     if (modules.some((m) => m.id === "settings") && q)
       settingSections.forEach(([id, title, ico, description, keys]) => {
@@ -288,7 +287,7 @@ export function commandPalette({ getModules, navigate }) {
             group: "Tənzimləmələr",
             icon: ico,
             description,
-            url: "/admin/settings?tab=" + id,
+            url: adminPath("settings") + "?tab=" + id,
           });
       });
     if (q.length < 2) {

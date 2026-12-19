@@ -24,7 +24,7 @@
   });
   if (
     document.documentElement.dataset.page !== "maintenance" &&
-    !/^\/(?:admin|support-admin|streamer|widget|maintenance)(?:\/|$)/.test(
+    !/^\/(?:support-admin|streamer|widget|maintenance)(?:\/|$)/.test(
       location.pathname,
     )
   ) {

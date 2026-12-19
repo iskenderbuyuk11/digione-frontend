@@ -1,6 +1,5 @@
 (() => {
   "use strict";
-  if (location.pathname.startsWith("/admin")) return;
   const muteKey = "digione-notification-muted",
     flashKey = "digione-notification-flash";
   const motion = matchMedia("(prefers-reduced-motion: reduce)");

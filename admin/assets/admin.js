@@ -1,5 +1,7 @@
 import {
   api,
+  adminBase,
+  adminPath,
   esc,
   icon,
   money,
@@ -98,8 +100,7 @@ const navModules = () => {
 const moduleBy = (id) =>
   id === "staff" ? navModules().find((m) => m.id === id) : state.meta?.modules.find((m) => m.id === id);
 const route = (id = "dashboard", record = "", action = "") =>
-  "/admin" +
-  (id === "dashboard" ? "" : "/" + id) +
+  adminPath(id === "dashboard" ? "" : id) +
   (record ? "/" + record : "") +
   (action ? "/" + action : "");
 async function navigate(url) {
@@ -146,13 +147,13 @@ async function render() {
     };
   const version = ++loadVersion;
   const parts = location.pathname
-    .replace(/^\/admin\/?/, "")
+    .slice(adminBase.length)
     .split("/")
     .filter(Boolean);
   state.module = parts[0] || "dashboard";
   if (staffSections.includes(state.module) && moduleBy("staff")) {
     const url = new URL(location.href);
-    url.pathname = "/admin/staff";
+    url.pathname = adminPath("staff");
     state.module = "staff";
     history.replaceState({}, "", url);
     lastPath = location.href;
@@ -269,7 +270,7 @@ async function render() {
   } catch (e) {
     if (version !== loadVersion) return;
     if (e.status === 401) {
-      location.assign("/admin/login");
+      location.assign(adminPath("login"));
       return;
     }
     main.innerHTML = `<div class="a-error">${esc(e.message)}<br><button class="a-button" type="button" data-command="retry">${icon("arrow-right")}Yenidən cəhd et</button></div>`;
@@ -1198,7 +1199,7 @@ async function command(name, node) {
     case "logout":
       if (!(await canLeave())) return;
       await api("auth/admin/logout", { method: "POST" });
-      location.assign("/admin/login");
+      location.assign(adminPath("login"));
       break;
     case "profile": {
       setProfileMenu(profileMenu.hidden);
@@ -1514,7 +1515,7 @@ try {
   initializeDialog();
   const session = await api("auth/admin/session");
   if (!session.admin) {
-    location.replace("/admin/login");
+    location.replace(adminPath("login"));
   } else {
     state.user = session.admin;
     state.meta = visibleMeta(await api("admin/meta?products=omit"));

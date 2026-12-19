@@ -1,4 +1,4 @@
-import { api, badge, date, esc, icon } from "./api.js?v=10a78a3e7a99";
+import { adminPath, api, badge, date, esc, icon } from "./api.js?v=10a78a3e7a99";
 import {
   asset,
   confirm,
@@ -87,7 +87,7 @@ function staffEditor(member, support, roles, userId, refresh) {
           });
           toast("Heyət üzvünün məlumatları saxlanıldı.");
           if (own && account.email !== body.email.toLowerCase())
-            location.assign("/admin/login");
+            location.assign(adminPath("login"));
           else void refresh();
         },
       },

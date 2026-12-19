@@ -1,4 +1,4 @@
-import { api } from "./api.js?v=10a78a3e7a99";
+import { adminPath, api } from "./api.js?v=10a78a3e7a99";
 const form = document.querySelector("[data-login-form]");
 let setup = false,
   challenge = "";
@@ -9,7 +9,7 @@ try {
   const session = await api("auth/admin/session");
   if (session.admin && !session.mfaLoginRequired)
     location.replace(
-      session.mfaEnrollmentRequired ? "/admin/mfa-enroll" : "/admin",
+      session.mfaEnrollmentRequired ? adminPath("mfa-enroll") : adminPath(),
     );
   setup = session.needsSetup;
   if (setup) {
@@ -32,7 +32,7 @@ document
     const input = form.elements.password;
     input.type = input.type === "password" ? "text" : "password";
     e.currentTarget.querySelector("use").setAttribute("href",
-      "/admin/assets/icons.svg#" + (input.type === "password" ? "eye" : "eye-off"));
+      "/ui/icons.svg#" + (input.type === "password" ? "eye" : "eye-off"));
     e.currentTarget.setAttribute(
       "aria-label",
       input.type === "password" ? "Şifrəni göstər" : "Şifrəni gizlət",
@@ -62,7 +62,7 @@ form.addEventListener("submit", async (event) => {
       form.elements.code.focus();
     } else
       location.assign(
-        result.mfaEnrollmentRequired ? "/admin/mfa-enroll" : "/admin",
+        result.mfaEnrollmentRequired ? adminPath("mfa-enroll") : adminPath(),
       );
   } catch (e) {
     error.textContent = e.message;

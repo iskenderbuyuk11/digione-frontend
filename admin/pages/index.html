@@ -5,42 +5,42 @@
     <script src="/assets/js/page-loader.js?v=1bb62fe33369"></script>
     <link rel="stylesheet" href="/assets/css/legal.css?v=85c311a084be" />
     <script src="/assets/js/legal-client.js?v=016811387300" defer></script>
-    <script src="/assets/js/runtime-config.js?v=d04f087c8497"></script>
+    <script src="/ui/runtime.js" defer></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="robots" content="noindex,nofollow" />
     <title>İdarəetmə — Digione.az</title>
     <link rel="icon" href="/assets/icons/favicon.svg?v=digione-20261206" />
-    <link rel="stylesheet" href="/admin/assets/admin.css?v=d92cc299f8c6" />
+    <link rel="stylesheet" href="/ui/admin.css?v=d92cc299f8c6" />
     <link
       rel="stylesheet"
-      href="/admin/assets/developer-access.css?v=174733032310"
+      href="/ui/developer-access.css?v=174733032310"
     />
-    <script src="/admin/assets/admin.js?v=4dbc05ffcc9b" type="module"></script>
+    <script src="/ui/admin.js?v=4dbc05ffcc9b" type="module"></script>
     <link rel="stylesheet" href="/assets/css/brand-logos.css?v=88daaa4af005" />
     <script src="/assets/js/branding.js?v=d2ce043e28da" defer></script>
     <link rel="stylesheet" href="/assets/css/rewards.css?v=rw-redesign-20261217" />
     <link
       rel="stylesheet"
-      href="/admin/assets/wheel-management.css?v=b3986aa0c539"
+      href="/ui/wheel-management.css?v=b3986aa0c539"
     />
     <script src="/assets/js/rewards.js?v=rw-redesign-20261217" defer></script>
     <link
       rel="stylesheet"
-      href="/admin/assets/specialized.css?v=d3b2d666eb0b"
+      href="/ui/specialized.css?v=d3b2d666eb0b"
     />
     <link
       rel="stylesheet"
-      href="/admin/assets/widget-management.css?v=9bfbc903f9c9"
+      href="/ui/widget-management.css?v=9bfbc903f9c9"
     />
-    <link rel="stylesheet" href="/admin/assets/reward-management.css?v=e1ad1dd74e37" />
-    <link rel="stylesheet" href="/admin/assets/admin-premium.css?v=admin-pro-20261217-2" />
-    <link rel="stylesheet" href="/admin/assets/admin-interface.css?v=16d051f88dff" />
+    <link rel="stylesheet" href="/ui/reward-management.css?v=e1ad1dd74e37" />
+    <link rel="stylesheet" href="/ui/admin-premium.css?v=admin-pro-20261217-2" />
+    <link rel="stylesheet" href="/ui/admin-interface.css?v=16d051f88dff" />
   </head>
   <body class="a-interface">
     <div class="a-layout" data-layout>
       <aside class="a-sidebar" id="a-sidebar" aria-label="İdarəetmə menyusu">
-        <button class="a-icon-button a-sidebar-close" type="button" data-command="sidebar" aria-label="Menyunu bağla"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#x"></use></svg></button>
+        <button class="a-icon-button a-sidebar-close" type="button" data-command="sidebar" aria-label="Menyunu bağla"><svg aria-hidden="true"><use href="/ui/icons.svg#x"></use></svg></button>
         <a
           class="a-brand"
           href="/admin"
@@ -63,8 +63,8 @@
         >
         <nav data-navigation></nav>
         <div class="a-sidebar-bottom">
-          <a href="/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#arrow-up-right"></use></svg>Müştəri saytı</a
-          ><button type="button" data-command="logout"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#log-out"></use></svg>Çıxış</button>
+          <a href="/" data-store-link target="_blank" rel="noopener"><svg aria-hidden="true"><use href="/ui/icons.svg#arrow-up-right"></use></svg>Müştəri saytı</a
+          ><button type="button" data-command="logout"><svg aria-hidden="true"><use href="/ui/icons.svg#log-out"></use></svg>Çıxış</button>
         </div>
       </aside>
       <button
@@ -85,7 +85,7 @@
             aria-label="Menyunu aç və ya bağla"
             title="Menyu"
           >
-            <svg aria-hidden="true"><use href="/admin/assets/icons.svg#menu"></use></svg>
+            <svg aria-hidden="true"><use href="/ui/icons.svg#menu"></use></svg>
           </button>
           <div class="a-topbar-context">
             <span>İdarəetmə</span><b>/</b
@@ -99,10 +99,10 @@
               aria-label="Paneldə axtar (Ctrl+K)"
               title="Axtar · Ctrl / Cmd + K"
             >
-              <svg><use href="/admin/assets/icons.svg#search"></use></svg>
+              <svg><use href="/ui/icons.svg#search"></use></svg>
             </button>
-            <a class="a-site-link" href="/" target="_blank" rel="noopener"
-              >Sayta bax<svg aria-hidden="true"><use href="/admin/assets/icons.svg#arrow-up-right"></use></svg></a
+            <a class="a-site-link" href="/" data-store-link target="_blank" rel="noopener"
+              >Sayta bax<svg aria-hidden="true"><use href="/ui/icons.svg#arrow-up-right"></use></svg></a
             ><button
               class="a-icon-button"
               type="button"
@@ -110,7 +110,7 @@
               aria-label="Görünüş rejimini dəyiş"
               title="Görünüş"
             >
-              <svg><use href="/admin/assets/icons.svg#sun"></use></svg></button
+              <svg><use href="/ui/icons.svg#sun"></use></svg></button
             ><button
               class="a-profile"
               type="button"
@@ -122,14 +122,14 @@
               <span class="a-avatar" data-avatar>A</span
               ><span data-profile-name></span
               ><svg>
-                <use href="/admin/assets/icons.svg#chevron-down"></use>
+                <use href="/ui/icons.svg#chevron-down"></use>
               </svg>
             </button>
             <div class="a-profile-menu" id="a-profile-menu" data-profile-menu hidden>
-              <button type="button" data-command="own-profile"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#user-round"></use></svg>Profilim</button
-              ><button type="button" data-command="password"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#lock-keyhole"></use></svg>Şifrəni dəyiş</button
-              ><button type="button" data-command="mfa"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#shield-check"></use></svg>İki mərhələli təsdiq</button
-              ><button type="button" data-command="logout"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#log-out"></use></svg>Çıxış</button>
+              <button type="button" data-command="own-profile"><svg aria-hidden="true"><use href="/ui/icons.svg#user-round"></use></svg>Profilim</button
+              ><button type="button" data-command="password"><svg aria-hidden="true"><use href="/ui/icons.svg#lock-keyhole"></use></svg>Şifrəni dəyiş</button
+              ><button type="button" data-command="mfa"><svg aria-hidden="true"><use href="/ui/icons.svg#shield-check"></use></svg>İki mərhələli təsdiq</button
+              ><button type="button" data-command="logout"><svg aria-hidden="true"><use href="/ui/icons.svg#log-out"></use></svg>Çıxış</button>
             </div>
           </div>
         </header>
@@ -152,7 +152,7 @@
     ></div>
     <dialog class="a-command" data-command-palette aria-label="Paneldə axtarış">
       <div class="a-command-input">
-        <svg><use href="/admin/assets/icons.svg#search"></use></svg
+        <svg><use href="/ui/icons.svg#search"></use></svg
         ><input
           type="search"
           placeholder="Bölmə, məhsul, sifariş və ya müştəri axtar…"
@@ -162,7 +162,7 @@
           aria-controls="a-command-results"
           autocomplete="off"
           maxlength="160"
-        /><button class="a-icon-button" type="button" data-command-close aria-label="Axtarışı bağla"><svg aria-hidden="true"><use href="/admin/assets/icons.svg#x"></use></svg></button>
+        /><button class="a-icon-button" type="button" data-command-close aria-label="Axtarışı bağla"><svg aria-hidden="true"><use href="/ui/icons.svg#x"></use></svg></button>
       </div>
       <div
         id="a-command-results"
@@ -183,7 +183,7 @@
           data-dialog-close
           aria-label="Pəncərəni bağla"
         >
-          <svg><use href="/admin/assets/icons.svg#x"></use></svg>
+          <svg><use href="/ui/icons.svg#x"></use></svg>
         </button>
       </header>
       <div data-dialog-body></div>

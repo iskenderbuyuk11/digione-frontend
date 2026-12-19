@@ -1,4 +1,4 @@
-import { api, esc, icon, date } from "./api.js?v=10a78a3e7a99";
+import { adminPath, api, esc, icon, date } from "./api.js?v=10a78a3e7a99";
 
 const tabs = [
   ["overview", "Ümumi statistika"],
@@ -96,7 +96,7 @@ export async function rewardPage(host, heading, actions, current) {
       const referral = kind === "referrals" || kind === "security";
       node.innerHTML = (referral
         ? table(["Dəvət edən", "Dəvət olunan", "Vəziyyət", "Tarix", "Əməliyyat"], rows.map((r) => [
-            esc(r.inviter), `<a href="/admin/customers?q=${encodeURIComponent(r.customer)}">${esc(r.customer)}</a><small>${esc(r.invitee_id)}</small>`,
+            esc(r.inviter), `<a href="${adminPath("customers")}?q=${encodeURIComponent(r.customer)}">${esc(r.customer)}</a><small>${esc(r.invitee_id)}</small>`,
             esc(r.blocked_reason || (r.verified_at ? "Təsdiqlənib" : "Təsdiq gözlənilir")), date(r.created_at),
             kind === "security" && data.canBlockCustomer && r.customer_active
               ? btn("Hesabı blokla", `type="button" data-rpa-ban="${esc(r.invitee_id)}"`)

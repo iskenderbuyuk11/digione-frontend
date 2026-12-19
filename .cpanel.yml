@@ -3,6 +3,5 @@ deployment:
   tasks:
     - export DEPLOYPATH=${HOME}/digione.az
     - /bin/mkdir -p "$DEPLOYPATH"
-    - /bin/rm -f "$DEPLOYPATH/admin/pages/tailadmin.html"
-    - /bin/cp -R assets pages admin support streamer "$DEPLOYPATH/"
+    - /bin/cp -R assets pages support streamer "$DEPLOYPATH/"
     - /bin/cp index.html 404.html .htaccess maintenance-gateway.php "$DEPLOYPATH/"

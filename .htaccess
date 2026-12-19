@@ -5,6 +5,8 @@ ErrorDocument 404 /404.html
 <IfModule mod_rewrite.c>
 RewriteEngine On
 RewriteRule ^404\.html$ - [END]
+RewriteRule ^(?:admin|panel|dashboard|staff|support-admin|ui)(?:/|$) - [R=404,END,NC]
+RewriteRule ^api/(?:admin|auth/admin)(?:/|$) - [R=404,END,NC]
 # Reject hidden source/configuration files at every depth, including old Git copies.
 RewriteRule (^|/)\.(?!well-known(?:/|$)) - [R=404,END]
 RewriteRule \.(?:zip|dump|sql|pem|key|log|map)$ - [R=404,END,NC]
@@ -48,10 +50,6 @@ RewriteRule ^hesab(?:\.html)?/?$ /profile [R=301,L]
 RewriteCond %{THE_REQUEST} \s/+((?:admin/)?pages|backend|\.git)(?:[/\s?]) [NC]
 RewriteRule ^ - [R=404,L]
 
-RewriteRule ^admin/assets/ - [L]
-RewriteRule ^admin/login/?$ admin/pages/login.html [END]
-RewriteRule ^admin/mfa-enroll/?$ admin/pages/mfa-enroll.html [END]
-RewriteRule ^admin(?:/.*)?$ admin/pages/index.html [END]
 RewriteRule ^(?:profile|profil|balance|bonuses|checkout|support|cart|favorites|forgot-password|reset-password|login|register)/?$ pages/customer.html [END]
 RewriteRule ^daxil-ol/?$ /login [R=301,L]
 RewriteRule ^qeydiyyat/?$ /register [R=301,L]

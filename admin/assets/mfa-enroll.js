@@ -1,10 +1,10 @@
-import { api } from "./api.js?v=10a78a3e7a99";
+import { adminPath, api } from "./api.js?v=10a78a3e7a99";
 const status = document.querySelector("[data-status]"),
   setup = document.querySelector("[data-setup]"),
   enable = document.querySelector("[data-enable]");
 try {
   const s = await api("auth/admin/session");
-  if (!s.admin || s.mfaLoginRequired) location.replace("/admin/login");
+  if (!s.admin || s.mfaLoginRequired) location.replace(adminPath("login"));
 } catch (e) {
   status.textContent = e.message;
 }
@@ -59,5 +59,5 @@ enable.onsubmit = async (e) => {
 };
 document.querySelector("[data-logout]").onclick = async () => {
   await api("auth/admin/logout", { method: "POST" });
-  location.replace("/admin/login");
+  location.replace(adminPath("login"));
 };
