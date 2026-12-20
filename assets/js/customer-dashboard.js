@@ -60,6 +60,8 @@
     ["notifications", "Bildirişlər", "mail"],
     ["rewards", "Mükafatlar", "gift"],
     ["subscriptions", "Abunəliklər", "clock"],
+    ["family", "Ailəm", "user-round-plus"],
+    ["gifts", "Hədiyyələrim", "gift"],
     ["game-accounts", "Oyun hesablarım", "gamepad-2"],
     ["loyalty", "Hesab səviyyəm", "shield-check"],
   ];
@@ -301,6 +303,12 @@
     }
     if (state.tab === "subscriptions") {
       subscriptions(content, token);
+      return;
+    }
+    if (state.tab === "family" || state.tab === "gifts") {
+      gameController = state.tab === "family"
+        ? window.DigioneExtensions.mountFamily(content, summary.customer.id)
+        : window.DigioneExtensions.mountGifts(content);
       return;
     }
     if (state.tab === "game-accounts") {
@@ -656,6 +664,13 @@
       const o = await api.request("customer/orders/" + id);
       if (version !== detailToken || !dialog.open) return;
       dialog.innerHTML = `<div class="cd-dialog-heading"><div><span class="cd-eyebrow">SİFARİŞ</span><h2>DGN-${esc(o.number)}</h2><small>${date(o.created_at)}</small></div>${button(icon("x"), 'data-cd-close aria-label="Pəncərəni bağla"', "cd-button--soft")}</div><div class="cd-order-status">${badge(o.status)}${badge(o.payment_status)}</div><div class="cd-order-items">${o.items.map((i) => `<div><span><strong>${esc(i.name)}</strong><small>${i.quantity} ədəd · ${money(i.unit_cents)}</small>${i.game_account?.playerId ? `<small class="pg-order-account">Oyunçu ID: ${esc(i.game_account.playerId)}${i.game_account.serverId ? " · Server: " + esc(i.game_account.serverId) : ""} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><b>${money(i.unit_cents * i.quantity)}</b></div>`).join("")}</div><div class="cd-order-total"><span>Yekun məbləğ</span><strong>${money(o.total_cents)}</strong></div>${o.payment_status === "unpaid" ? `<div class="cd-order-instructions"><h3>Ödəniş məlumatı</h3><p>${esc(summary.paymentInstructions || "Ödəniş təlimatları üçün dəstək bölməsinə müraciət edin.")}</p></div>` : ""}${o.codes?.length ? `<h3>Məhsul kodlarınız</h3>${o.codes.map((c) => `<div class="cd-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><code>${esc(c.code)}</code></div>`).join("")}` : ""}<h3>Sifariş tarixçəsi</h3><ol class="cd-order-history">${o.history.map((h) => `<li><strong>${esc(labels[h.status] || h.status)}</strong><small>${date(h.created_at)}</small><p>${esc(h.note)}</p></li>`).join("")}</ol>`;
+      if(o.gift){
+        const giftLink=document.createElement("a");
+        giftLink.className="cd-button cd-button--soft";
+        giftLink.href="/profile?tab=gifts";
+        giftLink.textContent="Hədiyyəni idarə et";
+        dialog.append(giftLink);
+      }
       window.DigioneOrderTools?.decorate(dialog, o, () => orderModal(id));
     } catch (e) {
       if (version === detailToken && dialog.open)

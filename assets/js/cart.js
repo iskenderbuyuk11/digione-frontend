@@ -51,6 +51,9 @@
       snapshot = "",
       coupon = "",
       bonus = "0";
+    let features = null, familyBonus = "0", giftEnabled = false, giftMode = "account",
+      giftRecipient = "", giftMessage = "", giftAnonymous = false, upsellDismissed = false, upsellGeneration = 0;
+    const giftEligible = items => items.length && items.every(i => i.product.delivery === "automatic" && i.product.isSubscription !== "yes" && !i.product.requiresPlayerId);
     let gameLookup = [];
     const destroyGameLookups = () => {
       gameLookup.forEach((controller) => controller.destroy());
@@ -214,6 +217,14 @@
       if (checkout) {
         const form = host.querySelector("[data-checkout-form]");
         if (form) {
+          const extension = document.createElement("div");
+          extension.className = "ct-extension";
+          extension.innerHTML = (features?.familyBonus?.canSpend && features.familyBonus.balance > 0
+            ? '<label>Ailə bonusundan istifadə <span>'+esc(features.familyBonus.balance)+' xal mövcuddur</span><input name="familyBonus" type="number" min="0" step="1" max="'+esc(features.familyBonus.balance)+'" value="'+esc(familyBonus)+'"></label><small>Yekun limit alışın məbləğinə və bonus qaydasına əsasən yoxlanılır.</small>'
+            : "") + (features?.gifts && (giftEligible(t.items) || giftEnabled)
+            ? '<label class="ct-extension-check"><input name="giftEnabled" type="checkbox" '+(giftEnabled?"checked":"")+'> Hədiyyə et</label><fieldset data-gift-fields '+(giftEnabled?"":"hidden")+'><legend>Hədiyyə məlumatları</legend><label>Göndərmə üsulu<select name="giftMode"><option value="account" '+(giftMode==="account"?"selected":"")+'>DIGIONE hesab ID-si</option><option value="link" '+(giftMode==="link"?"selected":"")+'>Birdəfəlik hədiyyə linki</option></select></label><label data-gift-recipient '+(giftMode==="account"?"":"hidden")+'>Alıcının hesab ID-si<input name="giftRecipient" maxlength="36" value="'+esc(giftRecipient)+'" autocomplete="off"></label><label>Şəxsi mesaj<textarea name="giftMessage" maxlength="500" rows="3">'+esc(giftMessage)+'</textarea></label><label class="ct-extension-check"><input name="giftAnonymous" type="checkbox" '+(giftAnonymous?"checked":"")+'> Adımı gizlət</label><small>Hədiyyə yalnız ödəniş və çatdırılma təsdiqləndikdən sonra qəbul edilə bilər. Səbətdəki bütün məhsullar hədiyyə olacaq.</small></fieldset>'
+            : "");
+          if(extension.innerHTML) form.querySelector(".ct-summary-lines").before(extension);
           const state = document.createElement("p");
           state.className = "ct-quote";
           state.dataset.quoteStatus = "";
@@ -229,6 +240,23 @@
           scheduleQuote();
         }
       }
+      if (!modal && t.items.length) renderUpsell();
+    }
+    async function renderUpsell() {
+      const generation=++upsellGeneration;
+      host.querySelector("[data-upsell]")?.remove();
+      if(upsellDismissed||!window.DigioneApi)return;
+      const box=document.createElement("section");
+      box.className="ct-upsell";box.dataset.upsell="";
+      host.querySelector(".ct-items")?.after(box);
+      try{
+        const query=new URLSearchParams({items:entries().map(i=>i.id).join(","),gift:giftEnabled?"1":"0"});
+        const {rows}=await window.DigioneApi.request("upsell?"+query,{signal});
+        if(signal.aborted||generation!==upsellGeneration||!box.isConnected)return;
+        const available=rows.filter(r=>r.inStock&&products.has(r.id)&&!shop.getCart()[r.id]);
+        if(!available.length){box.remove();return;}
+        box.innerHTML='<header><div><h3>Alışını tamamla</h3><p>Uyğun əlavə məhsullar</p></div><button type="button" data-upsell-dismiss class="ct-clear">Keç</button></header><div class="ct-upsell-grid">'+available.map(r=>'<article><img src="'+esc(image(r))+'" alt="" loading="lazy" width="54" height="54"><div><strong>'+esc(r.name)+'</strong><span>'+money(Math.round(r.price*100))+' · Stokda</span></div><button type="button" class="ct-icon-button" data-upsell-add="'+esc(r.id)+'" aria-label="'+esc(r.name)+' əlavə et">'+icon("plus")+'</button></article>').join("")+'</div>';
+      }catch{box.remove();}
     }
     function quoteBody() {
       const t = totals();
@@ -236,6 +264,8 @@
         items: t.items.map(({ id, quantity }) => ({ id, quantity })),
         coupon: coupon.trim(),
         bonus: t.spent,
+        ...(familyBonus!==""&&familyBonus!=="0" ? {familyBonus:Number(familyBonus)} : {}),
+        ...(giftEnabled ? {gift:{mode:giftMode,recipientId:giftMode==="account"?giftRecipient.trim():undefined,message:giftMessage,anonymous:giftAnonymous}} : {}),
       };
     }
     function scheduleQuote() {
@@ -276,6 +306,13 @@
               "<span>Səviyyə endirimi</span><strong>−" +
               money(result.loyaltyDiscountCents) +
               "</strong>";
+            host.querySelector(".ct-summary-lines").append(discount);
+          }
+          host.querySelector("[data-family-discount]")?.remove();
+          if(result.familyBonusSpent>0){
+            const discount=document.createElement("div");
+            discount.dataset.familyDiscount="";
+            discount.innerHTML="<span>Ailə bonusu</span><strong>−"+money(result.familyBonusSpent)+"</strong>";
             host.querySelector(".ct-summary-lines").append(discount);
           }
           host.querySelector(".ct-total>span").textContent = "Yekun ödəniş";
@@ -360,7 +397,7 @@
     function setBusy(value) {
       busy = value;
       host.toggleAttribute("aria-busy", value);
-      host.querySelectorAll("button,input").forEach((node) => {
+      host.querySelectorAll("button,input,select,textarea").forEach((node) => {
         if (value) {
           node.dataset.wasDisabled = String(node.disabled);
           node.disabled = true;
@@ -400,6 +437,9 @@
       "click",
       (event) => {
         if (busy) return;
+        if(event.target.closest("[data-upsell-dismiss]")){upsellDismissed=true;host.querySelector("[data-upsell]")?.remove();return;}
+        const offer=event.target.closest("[data-upsell-add]");
+        if(offer){const id=offer.dataset.upsellAdd;if(products.has(id)){const cart=shop.getCart();cart[id]=Math.max(1,cart[id]||0);shop.setCart(cart);render();}return;}
         if (event.target.closest("[data-cart-mobile-submit]")) {
           host
             .querySelector("button.ct-submit")
@@ -462,10 +502,17 @@
     host.addEventListener(
       "input",
       (event) => {
+        const name=event.target.name;
+        if(name==="familyBonus")familyBonus=event.target.value;
+        if(name==="giftEnabled"){giftEnabled=event.target.checked;host.querySelector("[data-gift-fields]").hidden=!giftEnabled;renderUpsell();}
+        if(name==="giftMode"){giftMode=event.target.value;host.querySelector("[data-gift-recipient]").hidden=giftMode!=="account";}
+        if(name==="giftRecipient")giftRecipient=event.target.value;
+        if(name==="giftMessage")giftMessage=event.target.value;
+        if(name==="giftAnonymous")giftAnonymous=event.target.checked;
         if (event.target.name === "coupon") coupon = event.target.value;
         if (event.target.name === "bonus") bonus = event.target.value;
         updateBonus(true);
-        if (checkout && ["coupon", "bonus"].includes(event.target.name))
+        if (checkout && ["coupon", "bonus","familyBonus","giftEnabled","giftMode","giftRecipient","giftMessage","giftAnonymous"].includes(name))
           scheduleQuote();
       },
       { signal },
@@ -513,9 +560,7 @@
             ].map((game) => [game, window.DigioneGame.orderAccount(game)]),
           );
           await options.onSubmit({
-            items: t.items.map(({ id, quantity }) => ({ id, quantity })),
-            coupon: coupon.trim(),
-            bonus: t.spent,
+            ...quoteBody(),
             paymentMethod:
               host.querySelector('[name="paymentMethod"]:checked')?.value || "",
             ...(Object.keys(gameAccounts).length
@@ -548,6 +593,7 @@
       { signal },
     );
     render();
+    if(checkout)window.DigioneApi.request("customer/extensions/features",{signal}).then(value=>{if(!signal.aborted){features=value;render();}}).catch(()=>{});
     window.DigioneCartSync?.ready()
       .then(() => {
         if (!signal.aborted) render();

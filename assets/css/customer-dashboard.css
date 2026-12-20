@@ -1611,3 +1611,27 @@
 .cd-loyalty-benefits > div { min-width:0; display:grid; gap:8px; border:1px solid var(--dg-line); padding:16px; border-radius:12px; }
 .cd-loyalty-benefits strong { font-size:22px; }
 .cd-loyalty-benefits small { color:var(--dg-text-muted); }
+.cx-panel{min-width:0;display:grid;gap:16px;color:inherit}
+.cx-panel header h2,.cx-card h3{margin:0 0 8px}
+.cx-panel header p,.cx-card p,.cx-card small{color:var(--dg-text-muted,#777);margin:0}
+.cx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.cx-card{min-width:0;display:grid;align-content:start;gap:12px;padding:18px;border:1px solid var(--dg-line,#8884);border-radius:16px;background:var(--dg-surface,#fff);overflow-wrap:anywhere}
+.cx-card label,.cx-filter{display:grid;gap:7px;font-size:13px}
+.cx-card input,.cx-filter select{width:100%;min-width:0;box-sizing:border-box;padding:11px;border:1px solid #7776;border-radius:9px;background:var(--dg-surface-soft,#f7f7f7);color:inherit;font:inherit}
+.cx-card button,.cx-filter select{max-width:100%;white-space:normal}
+.cx-button{padding:9px 12px;border:1px solid #e9b62166;border-radius:9px;color:inherit;background:transparent;font:inherit;cursor:pointer}
+.cx-balance{border-color:#e9b62180;background:linear-gradient(125deg,#b58a181a,transparent)}
+.cx-balance strong{font-size:clamp(25px,4vw,36px);color:var(--dg-gold,#b78d16)}
+.cx-list{padding:0;margin:0;list-style:none;display:grid;gap:0}
+.cx-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #8883;flex-wrap:wrap}
+.cx-list small{display:block;margin-top:4px}
+.cx-actions{display:flex;flex-wrap:wrap;gap:7px}
+.cx-positive{color:#48b980}
+.cx-feedback{margin:0;color:var(--gold,#e9b621)}
+.cx-feedback:empty{display:none}
+.cx-feedback.is-error{color:#e66b68}
+.cx-gift-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.cx-tag{font-size:11px;padding:5px 9px;border-radius:999px;border:1px solid #e9b62155}
+.cx-code{display:block;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;background:#0003;border-radius:8px;margin-top:5px}
+.cx-filter{max-width:250px;margin:16px 0}
+@media(max-width:640px){.cx-grid{grid-template-columns:minmax(0,1fr)}.cx-card{padding:14px}.cx-list li{align-items:flex-start}.cx-actions{width:100%}}

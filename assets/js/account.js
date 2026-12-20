@@ -328,7 +328,15 @@
       const o = await api.request("customer/orders/" + id);
       const content = root.querySelector("[data-account-content]");
       content.innerHTML = `<section class="dg-account-panel" data-order-result="${esc(o.payment_status)}"><h2>DGN-${o.number}</h2><p>${labels[o.status]} · ${labels[o.payment_status]} · ${date(o.created_at)}</p>${o.items.map((i) => `<div class="dg-account-line"><span>${esc(i.name)} · ${i.quantity} ədəd${i.game_account?.playerId ? `<small class="pg-order-account">PUBG Mobile ID: ${esc(i.game_account.playerId)} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><strong>${money(i.unit_cents * i.quantity)}</strong></div>`).join("")}<div class="dg-account-total">${money(o.total_cents)}</div>${o.payment_status === "unpaid" ? `<h3>Ödəniş məlumatları</h3><p>${esc(summary.paymentInstructions || "Ödəniş üsulunun təlimatları hələ əlavə edilməyib. Dəstək bölməsinə müraciət et.")}</p><small>Ödəniş serverdə yoxlandıqdan sonra status yenilənəcək.</small>` : ""}${o.codes?.length ? "<h3>Məhsul kodların</h3>" + o.codes.map((c) => `<div class="dg-account-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><br><code>${esc(c.code)}</code></div>`).join("") : ""}<h3 style="margin-top:26px">Sifariş tarixçəsi</h3>${o.history.map((h) => `<div class="dg-account-line"><span>${esc(labels[h.status] || h.status)}<br><small>${esc(h.note)}</small></span><small>${date(h.created_at)}</small></div>`).join("")}<div style="margin-top:25px"><a class="dg-account-button dg-account-button--secondary" href="/profile?tab=orders">Sifarişlərimə qayıt</a></div></section>`;
-      window.DigioneOrderTools?.decorate(content, o, () => openOrder(id));
+        if(o.gift){
+          const panel=content.querySelector("[data-order-result]");
+          const giftLink=document.createElement("a");
+          giftLink.className="dg-account-button dg-account-button--secondary";
+          giftLink.href="/profile?tab=gifts";
+          giftLink.textContent="Hədiyyəni idarə et";
+          panel.append(giftLink);
+        }
+        window.DigioneOrderTools?.decorate(content, o, () => openOrder(id));
     } catch (e) {
       error(e.message);
     }

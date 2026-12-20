@@ -108,6 +108,8 @@ const groups = [
       "orders",
       "products",
       "product-subscriptions",
+      "gifts",
+      "upsell",
       "categories",
       "subcategories",
     ],
@@ -117,13 +119,14 @@ const groups = [
   [
     "marketing",
     "Mükafatlar və Marketinq",
-    ["bonus", "rewards", "wheel", "discounts", "coupons", "banners", "marquee"],
+    ["bonus", "family-bonuses", "rewards", "wheel", "discounts", "coupons", "banners", "marquee"],
   ],
   [
     "customers",
     "İstifadəçilər və Dəstək",
     [
       "customers",
+      "families",
       "reviews",
       "support",
       "live-support",
@@ -148,7 +151,7 @@ const groups = [
   [
     "system",
     "Təhlükəsizlik və Sistem",
-    ["security-history", "audit", "staff", "developer-access"],
+    ["security-history", "audit", "staff", "developer-access", "telegram-catalog", "telegram-orders"],
   ],
 ];
 const navTitle = (m) => (m.id === "notifications" ? "Mesajlar" : m.title);

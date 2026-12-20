@@ -26,7 +26,7 @@ import {
   navigation,
   commandPalette,
   enhanceRowActions,
-} from "./workspace.js?v=a1fc5a866921";
+} from "./workspace.js?v=9d15dbadecec";
 import { settingsPage, canLeave } from "./settings.js?v=1c0a2108d137";
 import { renderDashboardPro } from "./dashboard-pro.js?v=d34b45d63597";
 const visibleMeta = (meta) => ({
@@ -255,6 +255,10 @@ async function render() {
           ),
         () => version === loadVersion,
       );
+    } else if (["families","family-bonuses","gifts","upsell","telegram-catalog","telegram-orders"].includes(module.id)) {
+      const { extensionsPage } = await import("./extensions-management.js?v=d3ebe28415b3");
+      if(version !== loadVersion) return;
+      await extensionsPage(main,heading(module),module.id,allowed(module.id,"update"),()=>version===loadVersion,toast);
     } else if (module.id === "product-subscriptions") {
       await subscriptionsPage(module, version);
     } else if (module.id === "rewards") {

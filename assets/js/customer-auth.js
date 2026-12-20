@@ -117,6 +117,7 @@
           ],
           ["/profile?tab=legal", "Müqavilələr", "shield-check"],
           ["/profile?tab=loyalty", "Hesab səviyyəm", "shield-check"],
+          ["/profile?tab=family", "Ailəm", "user-round-plus"],
         ],
       ],
       [
@@ -137,7 +138,8 @@
         [
           ["/profile?tab=orders", "Sifarişlərim", "package-check"],
           ["/profile?tab=payments", "Ödənişlərim", "wallet-cards"],
-          ["/profile?tab=rewards", "Hədiyyə və mükafatlar", "gift"],
+          ["/profile?tab=gifts", "Hədiyyələrim", "gift"],
+          ["/profile?tab=rewards", "Mükafatlar", "gift"],
           ["/bonuses", "Bonuslarım", "gift"],
         ],
       ],
