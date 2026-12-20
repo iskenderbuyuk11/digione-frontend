@@ -145,7 +145,7 @@
     <div class="dg-pp-body"><div class="dg-pp-wallet"><div><small>${icon("wallet-cards")} Hesab balansı</small><strong>${amount}</strong></div><a href="/balance">${icon("plus")} Artır</a></div>
     <nav class="dg-pp-quick" aria-label="Sürətli keçidlər">${accountLink("/cart", "Səbət", "shopping-cart")}${accountLink("/favorites", "Favorilər", "heart")}${accountLink("/profile?tab=orders", "İzləmə", "eye")}</nav>
     ${groups.map(([name, links]) => `<section class="dg-pp-group"><h3>${name}</h3><nav>${links.map((args) => accountLink(...args)).join("")}</nav></section>`).join("")}</div>
-    <footer class="dg-pp-footer">${accountLink("/support", "Dəstək", "headphones")}${accountLink("/melumat", "Yardım", "circle-check")}<button type="button" ${dropdown ? "data-user-logout" : "data-cd-logout"}>${icon("log-out")} Çıxış</button></footer>`;
+    <nav class="dg-pp-footer" aria-label="Hesab əməliyyatları">${accountLink("/support", "Dəstək", "headphones")}${accountLink("/melumat", "Yardım", "circle-check")}<button type="button" ${dropdown ? "data-user-logout" : "data-cd-logout"}>${icon("log-out")} Çıxış</button></nav>`;
   }
   let setOpen = () => {};
   if (trigger) {
@@ -173,9 +173,18 @@
     trigger.setAttribute("aria-controls", pop.id);
     trigger.setAttribute("aria-expanded", "false");
     let timer;
+    // Fit the customer popover to the actual header position, not a guessed
+    // header height. Only the main menu scrolls; identity and actions stay visible.
+    const fitProfile = () => {
+      if (!customer || !desktop.matches) return;
+      const available = Math.floor(window.innerHeight - wrap.getBoundingClientRect().bottom - 25);
+      pop.style.setProperty("--dg-pp-height", Math.max(120, available) + "px");
+    };
+    window.addEventListener("resize", fitProfile, { passive: true });
     setOpen = (open) => {
       clearTimeout(timer);
       open = !!open;
+      if (open) fitProfile();
       wrap.classList.toggle("is-open", open);
       backdrop.classList.toggle(
         "is-open",

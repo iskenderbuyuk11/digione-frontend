@@ -56,7 +56,7 @@
   line-height: 1.75;
   margin: 14px 0 19px;
 }
-.dg-auth-popover > div {
+.dg-auth-popover:not(.dg-user-popover) > div {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 9px;
@@ -965,13 +965,16 @@ html.dg-pp-lock {
 }
 .dg-auth-popover.dg-user-popover {
   width: min(410px, calc(100vw - 30px));
-  max-height: calc(100dvh - 108px);
+  max-height: min(calc(100dvh - 24px), var(--dg-pp-height, calc(100dvh - 120px)));
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   padding: 0;
   border: 1px solid #3d3725;
   border-radius: 22px;
   background: #151515;
   color: #f8f8f8;
-  overflow: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
   box-shadow: 0 24px 75px #0008;
   scrollbar-color: #5b512f #171717;
@@ -981,9 +984,11 @@ html.dg-pp-lock {
   display: none;
 }
 .dg-pp-identity {
-  display: grid !important;
-  grid-template-columns: 54px minmax(0, 1fr) auto !important;
-  gap: 13px !important;
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  gap: 13px;
+  min-width: 0;
+  flex: 0 0 auto;
   align-items: center;
   padding: 20px 18px 16px;
   background:
@@ -1052,8 +1057,18 @@ html.dg-pp-lock {
   height: 14px;
 }
 .dg-pp-body {
-  display: block !important;
+  display: block;
+  min-width: 0;
   padding: 15px 15px 10px;
+}
+.dg-user-popover > .dg-pp-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #5b512f #171717;
 }
 .dg-pp-wallet {
   display: flex;
@@ -1174,12 +1189,14 @@ html.dg-pp-lock {
   font-size: 10px;
 }
 .dg-pp-footer {
-  position: sticky;
-  bottom: 0;
+  position: static;
   display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 5px;
+  min-width: 0;
   background: #1d1d1b;
   border-top: 1px solid #ffffff12;
   padding: 12px 14px;
@@ -1219,5 +1236,15 @@ html.dg-pp-lock {
   .dg-pp-backdrop,
   .dg-auth-popover.dg-user-popover {
     transition: none;
+  }
+}
+
+@media (max-height: 460px) {
+  .dg-auth-popover.dg-user-popover {
+    display: block;
+    overflow: auto;
+  }
+  .dg-user-popover > .dg-pp-body {
+    overflow: visible;
   }
 }

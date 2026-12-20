@@ -610,9 +610,12 @@
         });
     }
 
-    const footer = document.querySelector(
-      ".community-footer, .dg-footer, footer.site-footer, footer",
-    );
+    // Only the page's actual footer can receive legal information. A nested
+    // account panel, dialog or card may also contain a semantic footer.
+    const footer =
+      document.querySelector(
+        "[data-site-footer], footer.dg-site-footer, footer.community-footer, footer.dg-footer, footer.site-footer",
+      ) || document.querySelector("body > footer");
     if (footer && !footer.querySelector("[data-legal-footer]")) {
       const col = document.createElement("section");
       col.dataset.legalFooter = "";
