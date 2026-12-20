@@ -116,13 +116,14 @@
             overview?.unreadNotifications,
           ],
           ["/profile?tab=legal", "Müqavilələr", "shield-check"],
+          ["/profile?tab=loyalty", "Hesab səviyyəm", "shield-check"],
         ],
       ],
       [
         "Xidmətlərim",
         [
           ["/profile?tab=subscriptions", "Abunəliklər", "clock"],
-          ["/profile?tab=game-accounts", "Oyun hesabım", "gamepad-2"],
+          ["/profile?tab=game-accounts", "Oyun hesablarım", "gamepad-2"],
           [
             window.DigioneRuntime?.api("streamer/launch") ||
               "/api/streamer/launch",
@@ -141,10 +142,10 @@
         ],
       ],
     ];
-    return `<div class="dg-pp-identity">${avatarMarkup(user)}<div class="dg-pp-name"><strong>${esc(user.name)}</strong><span>${esc(user.email)}</span></div>${dropdown ? '<button type="button" data-profile-close class="dg-pp-close" aria-label="Menyunu bağla">×</button>' : ""}<div class="dg-pp-meta"><span title="${esc(user.id)}">ID: ${esc(user.id)}</span><span>${icon("shield-check")}${esc(user.level || "Standart")}</span></div></div>
+    return `<div class="dg-pp-identity">${avatarMarkup(user)}<div class="dg-pp-name"><strong>${esc(user.name)}</strong><span>${esc(user.email)}</span></div>${dropdown ? '<button type="button" data-profile-close class="dg-pp-close" aria-label="Menyunu bağla">×</button>' : ""}<div class="dg-pp-meta"><span title="${esc(user.id)}">ID: ${esc(user.id)}</span><span>${icon("shield-check")}${esc(overview?.loyalty?.name || user.level || "Standart")}</span></div></div>
     <div class="dg-pp-body"><div class="dg-pp-wallet"><div><small>${icon("wallet-cards")} Hesab balansı</small><strong>${amount}</strong></div><a href="/balance">${icon("plus")} Artır</a></div>
     <nav class="dg-pp-quick" aria-label="Sürətli keçidlər">${accountLink("/cart", "Səbət", "shopping-cart")}${accountLink("/favorites", "Favorilər", "heart")}${accountLink("/profile?tab=orders", "İzləmə", "eye")}</nav>
-    ${groups.map(([name, links]) => `<section class="dg-pp-group"><h3>${name}</h3><nav>${links.map((args) => accountLink(...args)).join("")}</nav></section>`).join("")}</div>
+    ${overview?.loyalty ? `<a class="dg-pp-loyalty" href="/profile?tab=loyalty"><span>${overview.loyalty.next ? `${esc(overview.loyalty.next.name)} səviyyəsinə ${(overview.loyalty.remainingCents / 100).toFixed(2).replace(".", ",")} ₼ qalıb` : "Ən yüksək hesab səviyyəsi"}</span><progress max="100" value="${Number(overview.loyalty.progress)}" aria-label="Səviyyə irəliləyişi"></progress></a>` : ""}${groups.map(([name, links]) => `<section class="dg-pp-group"><h3>${name}</h3><nav>${links.map((args) => accountLink(...args)).join("")}</nav></section>`).join("")}</div>
     <nav class="dg-pp-footer" aria-label="Hesab əməliyyatları">${accountLink("/support", "Dəstək", "headphones")}${accountLink("/melumat", "Yardım", "circle-check")}<button type="button" ${dropdown ? "data-user-logout" : "data-cd-logout"}>${icon("log-out")} Çıxış</button></nav>`;
   }
   let setOpen = () => {};
@@ -177,7 +178,9 @@
     // header height. Only the main menu scrolls; identity and actions stay visible.
     const fitProfile = () => {
       if (!customer || !desktop.matches) return;
-      const available = Math.floor(window.innerHeight - wrap.getBoundingClientRect().bottom - 25);
+      const available = Math.floor(
+        window.innerHeight - wrap.getBoundingClientRect().bottom - 25,
+      );
       pop.style.setProperty("--dg-pp-height", Math.max(120, available) + "px");
     };
     window.addEventListener("resize", fitProfile, { passive: true });

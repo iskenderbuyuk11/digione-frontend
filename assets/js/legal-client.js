@@ -349,7 +349,7 @@
       : await ensure(context, {
           idRequired:
             context === "checkout" &&
-            !!(body.playerId || body.gameAccount?.playerId),
+            !!(body.playerId || body.gameAccount?.playerId || Object.values(body.gameAccounts || {}).some(a => a?.playerId)),
           save: false,
         });
     return { ...body, legal: proof };
@@ -367,7 +367,7 @@
           save: false,
           idRequired:
             context === "checkout" &&
-            !!(body.playerId || body.gameAccount?.playerId),
+            !!(body.playerId || body.gameAccount?.playerId || Object.values(body.gameAccounts || {}).some(a => a?.playerId)),
         }),
       };
     return body;

@@ -114,7 +114,7 @@
       ? reviews.reduce((total, review) => total + review.rating, 0) /
         reviews.length
       : 0;
-    community.innerHTML = `<section class="dc-reviews" aria-labelledby="dc-reviews-title"><div class="dc-heading"><div><span class="dc-eyebrow">SƏNİN FİKRİN DƏYƏRLİDİR</span><h2 id="dc-reviews-title">Müştərilərimiz nə deyir?</h2><div class="dc-review-summary"><strong data-review-average>${reviews.length ? average.toFixed(1).replace(".", ",") : "—"} <small>/ 5</small></strong>${stars(average)}<span data-review-count>${reviews.length} rəy</span></div></div><div class="dc-heading__actions"><button class="dc-button dc-button--solid" type="button" data-community-action="review">${icon("message-circle")}Rəy yaz</button><div class="dc-arrows"><button class="dc-arrow" type="button" aria-label="Əvvəlki rəylər" aria-controls="dc-review-viewport" data-review-direction="-1">${icon("chevron-left")}</button><button class="dc-arrow" type="button" aria-label="Növbəti rəylər" aria-controls="dc-review-viewport" data-review-direction="1">${icon("chevron-right")}</button></div></div></div><div class="dc-review-viewport" id="dc-review-viewport" tabindex="0" role="group" aria-label="Müştəri rəyləri; ox düymələri ilə sürüşdür"><ul class="dc-review-track">${reviews.map((review) => `<li class="dc-review"><div class="dc-review__person"><span class="dc-review__avatar" aria-hidden="true">${review.avatar && safeLink(review.avatar) ? `<img src="${escape(safeLink(review.avatar))}" alt="" width="44" height="44" loading="lazy" referrerpolicy="no-referrer">` : escape([...review.name][0])}</span><div><h3>${escape(review.name)}</h3><time datetime="${escape(review.date)}">${date(review.date)}</time></div></div>${icon("quote", "dc-review__quote")}${stars(review.rating)}${review.productName ? `<span class="dc-review-product">Alınmış məhsul: ${review.productUrl && safeLink(review.productUrl) ? `<a href="${escape(safeLink(review.productUrl))}">${escape(review.productName)}</a>` : escape(review.productName)}</span>` : ""}<p>${escape(review.text)}</p>${review.reply ? `<div class="dc-review__reply"><strong>Digione cavabı</strong><p>${escape(review.reply)}</p></div>` : ""}${review.isSample ? '<span class="dc-review__label">Nümunə rəy</span>' : review.purchaseVerification?.verified === true && review.purchaseVerification?.source === "server" ? `<span class="dc-review__verified">${icon("badge-check")}Təsdiqlənmiş alış</span>` : ""}</li>`).join("")}</ul></div><p class="dc-note">${reviews.some((r) => r.isSample) ? "Qiymətləndirməyə nümunə kimi işarələnmiş test rəyləri də daxildir." : "Qiymətləndirmə yalnız dərc olunmuş rəylər əsasında hesablanır."}</p></section>
+    community.innerHTML = `<section class="dc-reviews" aria-labelledby="dc-reviews-title"><div class="dc-heading"><div><h2 id="dc-reviews-title">Müştərilərimiz nə deyir?</h2><div class="dc-review-summary"><strong data-review-average>${reviews.length ? average.toFixed(1).replace(".", ",") : "—"} <small>/ 5</small></strong>${stars(average)}<span data-review-count>${reviews.length} rəy</span></div></div><div class="dc-heading__actions"><button class="dc-button dc-button--solid" type="button" data-community-action="review">${icon("message-circle")}Rəy yaz</button><div class="dc-arrows"><button class="dc-arrow" type="button" aria-label="Əvvəlki rəylər" aria-controls="dc-review-viewport" data-review-direction="-1">${icon("chevron-left")}</button><button class="dc-arrow" type="button" aria-label="Növbəti rəylər" aria-controls="dc-review-viewport" data-review-direction="1">${icon("chevron-right")}</button></div></div></div><div class="dc-review-viewport" id="dc-review-viewport" tabindex="0" role="group" aria-label="Müştəri rəyləri; ox düymələri ilə sürüşdür"><ul class="dc-review-track">${reviews.map((review) => `<li class="dc-review"><div class="dc-review__person"><span class="dc-review__avatar" aria-hidden="true">${review.avatar && safeLink(review.avatar) ? `<img src="${escape(safeLink(review.avatar))}" alt="" width="44" height="44" loading="lazy" referrerpolicy="no-referrer">` : escape([...review.name][0])}</span><div><h3>${escape(review.name)}</h3><time datetime="${escape(review.date)}">${date(review.date)}</time></div></div>${stars(review.rating)}${review.productName ? `<span class="dc-review-product">Alınmış məhsul: ${review.productUrl && safeLink(review.productUrl) ? `<a href="${escape(safeLink(review.productUrl))}">${escape(review.productName)}</a>` : escape(review.productName)}</span>` : ""}<p>${escape(review.text)}</p>${review.reply ? `<div class="dc-review__reply"><strong>Digione cavabı</strong><p>${escape(review.reply)}</p></div>` : ""}${review.isSample ? '<span class="dc-review__label">Nümunə rəy</span>' : review.purchaseVerification?.verified === true && review.purchaseVerification?.source === "server" ? `<span class="dc-review__verified">${icon("badge-check")}Təsdiqlənmiş alış</span>` : ""}</li>`).join("")}</ul></div><p class="dc-note">${reviews.some((r) => r.isSample) ? "Qiymətləndirməyə nümunə kimi işarələnmiş test rəyləri də daxildir." : "Qiymətləndirmə yalnız dərc olunmuş rəylər əsasında hesablanır."}</p></section>
       <section class="dc-news" aria-labelledby="dc-news-title"><div class="dc-heading"><div><span class="dc-eyebrow">DİGİONE JURNAL</span><h2 id="dc-news-title">Xəbərlər</h2><p>Rəqəmsal dünyadan ən son yeniliklər</p></div><a class="dc-button" href="xeberler.html">Bütün xəbərlər${icon("arrow-right")}</a></div><div class="dc-news-grid">${news.slice(0, 3).map(newsCard).join("")}</div></section>
       <section class="dc-why" aria-labelledby="dc-why-title"><div class="dc-heading dc-heading--center"><div><span class="dc-eyebrow">DAHA YAXŞI BİR TƏCRÜBƏ ÜÇÜN</span><h2 id="dc-why-title">Niyə Digione.az?</h2><p>Rəqəmsal alış-verişdə fərqi hiss et</p></div></div><div class="dc-benefits">${ordered(
         data.benefits,
@@ -163,39 +163,76 @@
   function setupReviews(root) {
     const viewport = root.querySelector(".dc-review-viewport");
     const arrows = [...root.querySelectorAll("[data-review-direction]")];
+    const section = viewport.closest(".dc-reviews");
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "dc-arrow dc-review-autoplay";
+    toggle.setAttribute("aria-controls", viewport.id);
+    section.querySelector(".dc-arrows").append(toggle);
     let drag = null;
     let frame;
+    let paused = motion.matches,
+      visible = false,
+      hovered = false,
+      resumeAt = 0;
+    const renderToggle = () => {
+      toggle.textContent = paused ? "▶" : "Ⅱ";
+      toggle.setAttribute(
+        "aria-label",
+        paused
+          ? "Rəylərin avtomatik keçidini başlat"
+          : "Rəylərin avtomatik keçidini dayandır",
+      );
+      toggle.setAttribute("aria-pressed", String(paused));
+    };
+    toggle.addEventListener("click", () => {
+      paused = !paused;
+      renderToggle();
+    });
+    motion.addEventListener?.("change", () => {
+      if (motion.matches) paused = true;
+      renderToggle();
+    });
+    renderToggle();
     const update = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() =>
+      frame = requestAnimationFrame(() => {
+        toggle.hidden = viewport.scrollWidth <= viewport.clientWidth + 2;
         arrows.forEach((button) => {
           button.disabled =
             Number(button.dataset.reviewDirection) < 0
               ? viewport.scrollLeft < 2
               : viewport.scrollLeft >=
                 viewport.scrollWidth - viewport.clientWidth - 2;
-        }),
-      );
+        });
+      });
     };
     const step = (direction) =>
       viewport.scrollBy({
-        left: direction * (viewport.clientWidth + 16),
+        left:
+          direction *
+          ((viewport.querySelector(".dc-review")?.getBoundingClientRect()
+            .width || viewport.clientWidth) +
+            16),
         behavior: motion.matches ? "instant" : "smooth",
       });
     arrows.forEach((button) =>
-      button.addEventListener("click", () =>
-        step(Number(button.dataset.reviewDirection)),
-      ),
+      button.addEventListener("click", () => {
+        resumeAt = Date.now() + 10000;
+        step(Number(button.dataset.reviewDirection));
+      }),
     );
     viewport.addEventListener("scroll", update, { passive: true });
     new ResizeObserver(update).observe(viewport);
     viewport.addEventListener("keydown", (event) => {
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();
+        resumeAt = Date.now() + 10000;
         step(event.key === "ArrowLeft" ? -1 : 1);
       }
     });
     viewport.addEventListener("pointerdown", (event) => {
+      resumeAt = Date.now() + 10000;
       if (event.pointerType !== "mouse" || event.button !== 0) return;
       drag = {
         id: event.pointerId,
@@ -224,6 +261,46 @@
     viewport.addEventListener("pointercancel", release);
     viewport.addEventListener("lostpointercapture", release);
     window.addEventListener("pointerup", release);
+    section.addEventListener("pointerenter", () => {
+      hovered = true;
+    });
+    section.addEventListener("pointerleave", () => {
+      hovered = false;
+    });
+    if (typeof IntersectionObserver === "function")
+      new IntersectionObserver(
+        ([entry]) => {
+          visible = entry.isIntersecting;
+        },
+        { threshold: 0.25 },
+      ).observe(section);
+    else visible = true;
+    const autoplay = setInterval(() => {
+      if (!viewport.isConnected) {
+        clearInterval(autoplay);
+        return;
+      }
+      if (
+        paused ||
+        !visible ||
+        hovered ||
+        drag ||
+        section.contains(document.activeElement) ||
+        document.hidden ||
+        Date.now() < resumeAt ||
+        viewport.scrollWidth <= viewport.clientWidth + 2
+      )
+        return;
+      if (
+        viewport.scrollLeft >=
+        viewport.scrollWidth - viewport.clientWidth - 2
+      )
+        viewport.scrollTo({
+          left: 0,
+          behavior: motion.matches ? "instant" : "smooth",
+        });
+      else step(1);
+    }, 5500);
     update();
   }
 
@@ -238,7 +315,8 @@
     const footerColumn = (id, title, content) =>
       `<section class="dc-footer-column" data-footer-column data-expanded="false"><h2 class="dc-footer-column__heading"><button class="dc-footer-toggle" type="button" aria-expanded="true" aria-controls="dc-footer-${id}" data-footer-toggle>${escape(title)}${icon("chevron-down")}</button></h2><div class="dc-footer-column__content" id="dc-footer-${id}"><div>${content}</div></div></section>`;
     const contact = data.footer.contact;
-    const socials = data.footer.socials.map((social) => {
+    const socials = data.footer.socials
+      .map((social) => {
         const href = social.url && safeLink(social.url);
         return href
           ? `<a href="${escape(href)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(social.name)}" title="${escape(social.name)}">${socialIcon(social)}</a>`
@@ -270,14 +348,18 @@
           : ""
       }<a class="dc-payment-brand" href="https://giftcard.az/az" target="_blank" rel="noopener noreferrer" aria-label="Giftcard.az hədiyyə kartları platformasını aç">Giftcard<span>.az</span></a><button class="dc-footer-language" type="button" data-community-action="language" aria-label="Dil seçimi: Azərbaycan dili">${icon("languages")}Azərbaycan dili${icon("chevron-down")}</button><button class="dc-back-top" type="button" aria-label="Səhifənin yuxarısına qayıt" data-community-action="top">${icon("arrow-up")}</button></div></div>`;
     // The shared footer also renders on nested category URLs.
-    footer.querySelectorAll('a[href]').forEach((link) => {
-      const href = link.getAttribute('href');
+    footer.querySelectorAll("a[href]").forEach((link) => {
+      const href = link.getAttribute("href");
       if (href && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(href))
-        link.href = new URL(href, location.origin + '/').href;
-      if (link.origin !== location.origin || !/^\/melumat(?:\.html)?\/?$/.test(link.pathname)) return;
-      const topic = new URLSearchParams(link.search).get('topic');
-      if (topic === 'terms' || topic === 'privacy')
-        link.href = '/melumat/topic=' + topic;
+        link.href = new URL(href, location.origin + "/").href;
+      if (
+        link.origin !== location.origin ||
+        !/^\/melumat(?:\.html)?\/?$/.test(link.pathname)
+      )
+        return;
+      const topic = new URLSearchParams(link.search).get("topic");
+      if (topic === "terms" || topic === "privacy")
+        link.href = "/melumat/topic=" + topic;
     });
     if (contact.isSample) {
       const details = footer.querySelector(".dc-footer-contact");
@@ -371,7 +453,7 @@
           "content",
           article.seoDescription || article.excerpt || "",
         );
-      editorial.innerHTML = `<article class="dc-article"><a class="dc-breadcrumb" href="xeberler.html">${icon("arrow-left")}Bütün xəbərlər</a><div class="dc-article__meta">${article.isSample ? '<span class="dc-article__sample">Nümunə xəbər</span>' : ""}<span>${escape(article.category)}</span><time datetime="${escape(article.date)}">${date(article.date)}</time><span>${readMinutes(article)} dəq. oxu</span></div><h1>${escape(article.title)}</h1>${newsImage(article, true).replace("<img ", '<img class="dc-article__hero" ')}<div class="dc-article__text">${article.bodyHtml && window.DOMPurify ? window.DOMPurify.sanitize(article.bodyHtml, { USE_PROFILES: { html: true } }) : (article.body || []).map((paragraph) => `<p>${escape(paragraph)}</p>`).join("")}<a class="dc-button" href="${escape((window.DigioneCategories || []).find(c => c.id === article.categoryId)?.url || "/kateqoriya")}">Kateqoriyaya bax${icon("arrow-right")}</a></div></article>`;
+      editorial.innerHTML = `<article class="dc-article"><a class="dc-breadcrumb" href="xeberler.html">${icon("arrow-left")}Bütün xəbərlər</a><div class="dc-article__meta">${article.isSample ? '<span class="dc-article__sample">Nümunə xəbər</span>' : ""}<span>${escape(article.category)}</span><time datetime="${escape(article.date)}">${date(article.date)}</time><span>${readMinutes(article)} dəq. oxu</span></div><h1>${escape(article.title)}</h1>${newsImage(article, true).replace("<img ", '<img class="dc-article__hero" ')}<div class="dc-article__text">${article.bodyHtml && window.DOMPurify ? window.DOMPurify.sanitize(article.bodyHtml, { USE_PROFILES: { html: true } }) : (article.body || []).map((paragraph) => `<p>${escape(paragraph)}</p>`).join("")}<a class="dc-button" href="${escape((window.DigioneCategories || []).find((c) => c.id === article.categoryId)?.url || "/kateqoriya")}">Kateqoriyaya bax${icon("arrow-right")}</a></div></article>`;
     } else {
       editorial.innerHTML = `<a class="dc-breadcrumb" href="./">${icon("arrow-left")}Ana səhifə</a><div class="dc-editorial-heading"><span class="dc-eyebrow">DİGİONE JURNAL</span><h1>${id ? "Xəbər tapılmadı" : "Xəbərlər"}</h1><p>${id ? "Bu xəbər hazırda mövcud deyil. Digər məqalələrə baxa bilərsən." : "Rəqəmsal dünyadan ən son yeniliklər"}</p><p class="dc-note">Yalnız dərc edilmiş məqalələr göstərilir.</p></div><div class="dc-news-grid">${news.length ? news.map(newsCard).join("") : '<p class="dc-note">Hazırda dərc edilmiş xəbər yoxdur.</p>'}</div>`;
     }

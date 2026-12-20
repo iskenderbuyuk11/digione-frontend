@@ -60,7 +60,8 @@
     ["notifications", "Bildirişlər", "mail"],
     ["rewards", "Mükafatlar", "gift"],
     ["subscriptions", "Abunəliklər", "clock"],
-    ["game-accounts", "Oyun hesabım", "gamepad-2"],
+    ["game-accounts", "Oyun hesablarım", "gamepad-2"],
+    ["loyalty", "Hesab səviyyəm", "shield-check"],
   ];
   const state = {
     tab: new URLSearchParams(location.search).get("tab") || "profile",
@@ -303,12 +304,15 @@
       return;
     }
     if (state.tab === "game-accounts") {
-      content.innerHTML =
-        '<section class="cd-card"><h2>Oyun hesabım</h2><div data-game-lookup></div></section>';
       if (window.DigioneGame)
-        gameController = window.DigioneGame.mountLookup(
-          content.querySelector("[data-game-lookup]"),
-        );
+        gameController = window.DigioneGame.mountProfiles(content);
+      return;
+    }
+    if (state.tab === "loyalty") {
+      const l = summary.loyalty;
+      content.innerHTML = l
+        ? `<section class="cd-card cd-loyalty"><div class="cd-card-heading"><div><h2>Hesab səviyyəm</h2><p>Yalnız ödənilmiş və tamamlanmış sifarişlər əsasında.</p></div>${icon("shield-check")}</div><strong class="cd-loyalty-title">${esc(l.name)}</strong><p>Ümumi tamamlanmış alış: <b>${money(l.spentCents)}</b></p>${l.next ? `<p>Növbəti səviyyə: <b>${esc(l.next.name)}</b> · ${money(l.remainingCents)} qalıb</p><progress max="100" value="${Number(l.progress)}" aria-label="Növbəti səviyyəyə irəliləyiş"></progress>` : "<p>Ən yüksək səviyyəyə çatmısınız.</p>"}<div class="cd-loyalty-benefits"><div><small>Əlavə bonus</small><strong>${Number(l.bonusPercent)}%</strong></div><div><small>Əlavə endirim</small><strong>${Number(l.discountPercent)}%</strong></div></div><p class="cd-help">Endirim və bonuslar mövcud alış qaydaları və məhsulun qiymət limitləri daxilində hesablanır. Abunəlik yenilənməsinin sabit qiyməti qorunur.</p></section>`
+        : '<section class="cd-card"><h2>Hesab səviyyəm</h2><p>Məlumat hazırda əlçatan deyil.</p></section>';
       return;
     }
     if (state.tab === "legal") {
@@ -358,7 +362,7 @@
                   window.DigioneRuntime?.asset(s.image) ||
                   s.image ||
                   "/assets/brands/digione-mark-light.png";
-                return `<article class="cd-sub-card"><div class="cd-sub-head"><img src="${esc(img)}" alt="" loading="lazy"><div><h3>${esc(s.name)}</h3><small>${esc(s.variant_name)}</small><span class="cd-sub-status" data-status="${esc(s.current_status)}">${statusNames[s.current_status]}</span>${s.current_status==="expired" && s.access_status==="suspended"?'<small>Giriş dayandırılıb</small>':""}</div></div><dl class="cd-sub-data"><div><dt>Başlanğıc</dt><dd>${date(s.started_at)}</dd></div><div><dt>Bitmə tarixi</dt><dd>${date(s.expires_at)}</dd></div><div><dt>Qalan müddət</dt><dd>${days} gün</dd></div><div><dt>Yenilənmə</dt><dd>${money(s.renewal_cents)}</dd></div></dl><div class="cd-sub-actions">${s.pending_order_id ? `<a class="cd-button cd-button--primary" href="/checkout?order=${esc(s.pending_order_id)}">Ödənişi tamamla</a>` : s.status === "active" ? `<a class="cd-button cd-button--primary" href="/checkout?renewal=${esc(s.id)}">Abunəliyi yenilə</a>` : '<a class="cd-button cd-button--soft" href="/support">Dəstəyə müraciət et</a>'}</div><details><summary>Abunəlik tarixçəsi (${s.history.length})</summary><ul>${s.history.map((h) => `<li><a href="/checkout?order=${esc(h.order_id)}">DGN-${esc(h.number)}</a><small>${date(h.starts_at)} — ${date(h.ends_at)}${h.refunded_at ? " · Geri ödənilib" : ""}</small></li>`).join("")}</ul></details></article>`;
+                return `<article class="cd-sub-card"><div class="cd-sub-head"><img src="${esc(img)}" alt="" loading="lazy"><div><h3>${esc(s.name)}</h3><small>${esc(s.variant_name)}</small><span class="cd-sub-status" data-status="${esc(s.current_status)}">${statusNames[s.current_status]}</span>${s.current_status === "expired" && s.access_status === "suspended" ? "<small>Giriş dayandırılıb</small>" : ""}</div></div><dl class="cd-sub-data"><div><dt>Başlanğıc</dt><dd>${date(s.started_at)}</dd></div><div><dt>Bitmə tarixi</dt><dd>${date(s.expires_at)}</dd></div><div><dt>Qalan müddət</dt><dd>${days} gün</dd></div><div><dt>Yenilənmə</dt><dd>${money(s.renewal_cents)}</dd></div></dl><div class="cd-sub-actions">${s.pending_order_id ? `<a class="cd-button cd-button--primary" href="/checkout?order=${esc(s.pending_order_id)}">Ödənişi tamamla</a>` : s.status === "active" ? `<a class="cd-button cd-button--primary" href="/checkout?renewal=${esc(s.id)}">Abunəliyi yenilə</a>` : '<a class="cd-button cd-button--soft" href="/support">Dəstəyə müraciət et</a>'}</div><details><summary>Abunəlik tarixçəsi (${s.history.length})</summary><ul>${s.history.map((h) => `<li><a href="/checkout?order=${esc(h.order_id)}">DGN-${esc(h.number)}</a><small>${date(h.starts_at)} — ${date(h.ends_at)}${h.refunded_at ? " · Geri ödənilib" : ""}</small></li>`).join("")}</ul></details></article>`;
               })
               .join("")
           : empty(
@@ -651,7 +655,7 @@
     try {
       const o = await api.request("customer/orders/" + id);
       if (version !== detailToken || !dialog.open) return;
-      dialog.innerHTML = `<div class="cd-dialog-heading"><div><span class="cd-eyebrow">SİFARİŞ</span><h2>DGN-${esc(o.number)}</h2><small>${date(o.created_at)}</small></div>${button(icon("x"), 'data-cd-close aria-label="Pəncərəni bağla"', "cd-button--soft")}</div><div class="cd-order-status">${badge(o.status)}${badge(o.payment_status)}</div><div class="cd-order-items">${o.items.map((i) => `<div><span><strong>${esc(i.name)}</strong><small>${i.quantity} ədəd · ${money(i.unit_cents)}</small>${i.game_account?.playerId ? `<small class="pg-order-account">PUBG Mobile ID: ${esc(i.game_account.playerId)} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><b>${money(i.unit_cents * i.quantity)}</b></div>`).join("")}</div><div class="cd-order-total"><span>Yekun məbləğ</span><strong>${money(o.total_cents)}</strong></div>${o.payment_status === "unpaid" ? `<div class="cd-order-instructions"><h3>Ödəniş məlumatı</h3><p>${esc(summary.paymentInstructions || "Ödəniş təlimatları üçün dəstək bölməsinə müraciət edin.")}</p></div>` : ""}${o.codes?.length ? `<h3>Məhsul kodlarınız</h3>${o.codes.map((c) => `<div class="cd-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><code>${esc(c.code)}</code></div>`).join("")}` : ""}<h3>Sifariş tarixçəsi</h3><ol class="cd-order-history">${o.history.map((h) => `<li><strong>${esc(labels[h.status] || h.status)}</strong><small>${date(h.created_at)}</small><p>${esc(h.note)}</p></li>`).join("")}</ol>`;
+      dialog.innerHTML = `<div class="cd-dialog-heading"><div><span class="cd-eyebrow">SİFARİŞ</span><h2>DGN-${esc(o.number)}</h2><small>${date(o.created_at)}</small></div>${button(icon("x"), 'data-cd-close aria-label="Pəncərəni bağla"', "cd-button--soft")}</div><div class="cd-order-status">${badge(o.status)}${badge(o.payment_status)}</div><div class="cd-order-items">${o.items.map((i) => `<div><span><strong>${esc(i.name)}</strong><small>${i.quantity} ədəd · ${money(i.unit_cents)}</small>${i.game_account?.playerId ? `<small class="pg-order-account">Oyunçu ID: ${esc(i.game_account.playerId)}${i.game_account.serverId ? " · Server: " + esc(i.game_account.serverId) : ""} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><b>${money(i.unit_cents * i.quantity)}</b></div>`).join("")}</div><div class="cd-order-total"><span>Yekun məbləğ</span><strong>${money(o.total_cents)}</strong></div>${o.payment_status === "unpaid" ? `<div class="cd-order-instructions"><h3>Ödəniş məlumatı</h3><p>${esc(summary.paymentInstructions || "Ödəniş təlimatları üçün dəstək bölməsinə müraciət edin.")}</p></div>` : ""}${o.codes?.length ? `<h3>Məhsul kodlarınız</h3>${o.codes.map((c) => `<div class="cd-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><code>${esc(c.code)}</code></div>`).join("")}` : ""}<h3>Sifariş tarixçəsi</h3><ol class="cd-order-history">${o.history.map((h) => `<li><strong>${esc(labels[h.status] || h.status)}</strong><small>${date(h.created_at)}</small><p>${esc(h.note)}</p></li>`).join("")}</ol>`;
       window.DigioneOrderTools?.decorate(dialog, o, () => orderModal(id));
     } catch (e) {
       if (version === detailToken && dialog.open)

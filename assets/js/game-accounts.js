@@ -18,10 +18,57 @@
     );
   let account = {},
     serial = 0;
-  try {
-    account = JSON.parse(sessionStorage.getItem(key)) || {};
-  } catch {}
-  function current() {
+  const games = {
+    "pubg-mobile": "PUBG Mobile",
+    "free-fire": "Free Fire",
+    "mobile-legends": "Mobile Legends",
+    "genshin-impact": "Genshin Impact",
+  };
+  const otherAccounts = new Map();
+  let scope = null;
+  // Never restore a previous customer's ID or verification token into another session.
+  function resolveIdentity() {
+    return Promise.resolve()
+      .then(() => api.session?.())
+      .then((user) => {
+        const nextScope = user?.id || "guest";
+        if (scope && scope !== nextScope) {
+          account = {};
+          otherAccounts.clear();
+          document
+            .querySelectorAll?.(".pg-saved-picker")
+            .forEach((node) => node.remove());
+          try {
+            sessionStorage.removeItem("digione-pending-order");
+          } catch {}
+          document.dispatchEvent(new Event("digione:pubg-account-change"));
+          document.dispatchEvent(new Event("digione:game-owner-change"));
+        }
+        scope = nextScope;
+        try {
+          sessionStorage.removeItem(key);
+          for (let i = sessionStorage.length - 1; i >= 0; i--) {
+            const stored = sessionStorage.key(i);
+            if (stored?.startsWith(key + ":") && stored !== key + ":" + scope)
+              sessionStorage.removeItem(stored);
+          }
+          if (!account.playerId)
+            account =
+              JSON.parse(sessionStorage.getItem(key + ":" + scope)) || {};
+        } catch {}
+        return user;
+      })
+      .catch(() => null);
+  }
+  let identity = resolveIdentity();
+  document.addEventListener("digione:auth-change", () => {
+    identity = resolveIdentity();
+  });
+  function current(game = "pubg-mobile") {
+    if (game !== "pubg-mobile")
+      return (
+        otherAccounts.get(game) || { playerId: "", serverId: "", valid: false }
+      );
     const playerId =
       typeof account.playerId === "string" ? account.playerId.slice(0, 20) : "";
     return account.verified &&
@@ -41,11 +88,18 @@
   function save(value) {
     account = value;
     try {
-      sessionStorage.setItem(key, JSON.stringify(value));
+      if (scope)
+        sessionStorage.setItem(key + ":" + scope, JSON.stringify(value));
     } catch {}
     document.dispatchEvent(new Event("digione:pubg-account-change"));
   }
-  function orderAccount() {
+  function orderAccount(game = "pubg-mobile") {
+    if (game !== "pubg-mobile") {
+      const value = current(game);
+      if (!value.valid)
+        throw Error("Oyunçu ID-si və tələb olunan server ID-sini daxil edin.");
+      return { playerId: value.playerId, serverId: value.serverId };
+    }
     const value = current();
     if (!/^\d{5,20}$/.test(value.playerId))
       throw Error("PUBG Mobile oyunçu ID-si 5–20 rəqəmdən ibarət olmalıdır.");
@@ -60,7 +114,71 @@
       verificationToken: value.verificationToken,
     };
   }
-  function mountLookup(host, { required = false } = {}) {
+  async function savedPicker(host, game, signal, choose) {
+    try {
+      const user = await identity;
+      if (!user || signal.aborted || !host.isConnected) return;
+      const { rows } = await api.request("customer/game-accounts", { signal });
+      if (signal.aborted || !host.isConnected || scope !== user.id) return;
+      const records = rows.filter((row) => row.game === game);
+      if (!records.length) return;
+      const picker = document.createElement("label");
+      picker.className = "pg-saved-picker";
+      picker.innerHTML = `Yadda saxlanılmış hesab<select><option value="">Hesab seçin</option>${records.map((r) => `<option value="${esc(r.id)}">${esc(r.label)} · ${esc(r.playerId)}${r.serverId ? " / " + esc(r.serverId) : ""}</option>`).join("")}</select>`;
+      picker.querySelector("select").addEventListener(
+        "change",
+        (e) => {
+          const row = records.find((r) => r.id === e.target.value);
+          if (row) choose(row);
+        },
+        { signal },
+      );
+      host.prepend(picker);
+    } catch {} // Manual input remains available even if saved profiles cannot load.
+  }
+  function mountOther(host, game, required) {
+    const lifecycle = new AbortController();
+    const value = current(game);
+    host.classList.add("pg-lookup");
+    host.innerHTML = `<div class="pg-lookup-heading"><span>${icon("gamepad-2")}</span><div><strong>${esc(games[game])}</strong><small>ID-ni oyun profilinizdən götürün. Şifrə tələb olunmur.</small></div></div><label>Oyunçu ID-si<input data-player type="text" inputmode="numeric" autocomplete="off" maxlength="20" value="${esc(value.playerId)}" ${required ? "required" : ""}></label>${game === "mobile-legends" ? `<label>Server ID-si<input data-server type="text" inputmode="numeric" autocomplete="off" maxlength="20" value="${esc(value.serverId)}" required></label>` : ""}<small class="pg-lookup-hint">ID-nin düzgünlüyünü yoxlayın. Bu oyun üçün avtomatik ad yoxlaması yoxdur.</small>`;
+    const update = () => {
+      const playerId = host.querySelector("[data-player]").value.trim();
+      const serverId = host.querySelector("[data-server]")?.value.trim() || "";
+      otherAccounts.set(game, {
+        playerId,
+        serverId,
+        valid:
+          /^\d{5,20}$/.test(playerId) &&
+          (game !== "mobile-legends" || /^\d{1,20}$/.test(serverId)),
+      });
+      host.dispatchEvent(new Event("digione:player-state", { bubbles: true }));
+    };
+    host.addEventListener("input", update, { signal: lifecycle.signal });
+    document.addEventListener(
+      "digione:game-owner-change",
+      () => {
+        host.querySelector("[data-player]").value = "";
+        if (host.querySelector("[data-server]"))
+          host.querySelector("[data-server]").value = "";
+        update();
+      },
+      { signal: lifecycle.signal },
+    );
+    savedPicker(host, game, lifecycle.signal, (row) => {
+      host.querySelector("[data-player]").value = row.playerId;
+      if (host.querySelector("[data-server]"))
+        host.querySelector("[data-server]").value = row.serverId;
+      update();
+    });
+    update();
+    return {
+      destroy() {
+        lifecycle.abort();
+      },
+    };
+  }
+  function mountLookup(host, { required = false, game = "pubg-mobile" } = {}) {
+    if (game !== "pubg-mobile") return mountOther(host, game, required);
     const id = "pg-player-" + ++serial,
       lifecycle = new AbortController();
     let timer,
@@ -281,10 +399,154 @@
       { signal: lifecycle.signal },
     );
     schedule();
+    identity.then(() => {
+      if (lifecycle.signal.aborted || input.value) return;
+      input.value = current().playerId;
+      schedule();
+    });
+    savedPicker(host, game, lifecycle.signal, (row) => {
+      input.value = row.playerId;
+      cancel();
+      lastAttempt = "";
+      save({ playerId: row.playerId, verified: false });
+      schedule(true);
+    });
     return {
       destroy() {
         cancel();
         clearTimeout(expiryTimer);
+        lifecycle.abort();
+      },
+    };
+  }
+  function mountProfiles(host) {
+    const lifecycle = new AbortController(),
+      signal = lifecycle.signal;
+    let records = [],
+      editing = null;
+    host.innerHTML = `<section class="cd-card"><div class="cd-card-heading"><div><h2>Oyun hesablarım</h2><p>Oyunçu ID-lərini yadda saxlayın və sifarişdə seçin.</p></div>${icon("gamepad-2")}</div><form class="pg-profile-form"><label>Oyun<select name="game">${Object.entries(
+      games,
+    )
+      .map(([id, name]) => `<option value="${id}">${name}</option>`)
+      .join(
+        "",
+      )}</select></label><label>Hesab adı<input name="label" required maxlength="60" placeholder="Məsələn, əsas hesabım"></label><label>Oyunçu ID-si<input name="playerId" required inputmode="numeric" maxlength="20" pattern="[0-9]{5,20}"></label><label data-server-field hidden>Server ID-si<input name="serverId" inputmode="numeric" maxlength="20" pattern="[0-9]{1,20}"></label><div class="pg-profile-actions"><button type="submit" class="cd-button cd-button--primary">Hesab əlavə et</button><button type="button" class="cd-button cd-button--soft" data-cancel hidden>Ləğv et</button></div></form><p role="status" aria-live="polite" data-game-feedback></p><div class="pg-profile-list" data-game-list></div></section>`;
+    const form = host.querySelector("form"),
+      feedback = host.querySelector("[data-game-feedback]"),
+      list = host.querySelector("[data-game-list]");
+    const server = () => {
+      const show = form.elements.game.value === "mobile-legends";
+      form.querySelector("[data-server-field]").hidden = !show;
+      form.elements.serverId.required = show;
+      form.elements.serverId.disabled = !show;
+    };
+    const reset = () => {
+      editing = null;
+      form.reset();
+      server();
+      form.querySelector('[type="submit"]').textContent = "Hesab əlavə et";
+      form.querySelector("[data-cancel]").hidden = true;
+    };
+    function render() {
+      list.innerHTML = records.length
+        ? records
+            .map(
+              (r) =>
+                `<article class="pg-profile-row"><div><strong>${esc(r.label)}</strong><small>${esc(games[r.game])} · ID: ${esc(r.playerId)}${r.serverId ? " · Server: " + esc(r.serverId) : ""}</small></div><button type="button" class="cd-button cd-button--soft" data-edit="${esc(r.id)}">Redaktə</button><button type="button" class="cd-button cd-button--soft" data-delete="${esc(r.id)}">Sil</button></article>`,
+            )
+            .join("")
+        : '<p class="cd-help">Hələ oyun hesabı saxlamamısınız.</p>';
+    }
+    async function load() {
+      try {
+        const result = await api.request("customer/game-accounts", { signal });
+        if (!signal.aborted) {
+          records = result.rows;
+          render();
+        }
+      } catch (e) {
+        if (!signal.aborted) feedback.textContent = e.message;
+      }
+    }
+    form.elements.game.addEventListener("change", server, { signal });
+    form
+      .querySelector("[data-cancel]")
+      .addEventListener("click", reset, { signal });
+    form.addEventListener(
+      "submit",
+      async (e) => {
+        e.preventDefault();
+        const submit = form.querySelector('[type="submit"]');
+        submit.disabled = true;
+        try {
+          await api.request(
+            "customer/game-accounts" + (editing ? "/" + editing : ""),
+            {
+              method: editing ? "PATCH" : "POST",
+              body: {
+                game: form.elements.game.value,
+                label: form.elements.label.value,
+                playerId: form.elements.playerId.value,
+                serverId: form.elements.serverId.disabled
+                  ? ""
+                  : form.elements.serverId.value,
+              },
+              signal,
+            },
+          );
+          if (!signal.aborted) {
+            reset();
+            feedback.textContent = "Hesab yadda saxlanıldı.";
+            await load();
+          }
+        } catch (error) {
+          if (!signal.aborted) feedback.textContent = error.message;
+        } finally {
+          submit.disabled = false;
+        }
+      },
+      { signal },
+    );
+    list.addEventListener(
+      "click",
+      async (e) => {
+        const edit = e.target.closest("[data-edit]"),
+          del = e.target.closest("[data-delete]");
+        if (edit) {
+          const row = records.find((r) => r.id === edit.dataset.edit);
+          if (!row) return;
+          editing = row.id;
+          for (const field of ["game", "label", "playerId", "serverId"])
+            form.elements[field].value = row[field];
+          server();
+          form.querySelector('[type="submit"]').textContent =
+            "Dəyişiklikləri saxla";
+          form.querySelector("[data-cancel]").hidden = false;
+          form.elements.label.focus();
+        }
+        if (del && confirm("Bu oyun hesabı silinsin?")) {
+          del.disabled = true;
+          try {
+            await api.request("customer/game-accounts/" + del.dataset.delete, {
+              method: "DELETE",
+              signal,
+            });
+            if (editing === del.dataset.delete) reset();
+            feedback.textContent = "Hesab silindi.";
+            await load();
+          } catch (error) {
+            if (!signal.aborted) feedback.textContent = error.message;
+          } finally {
+            del.disabled = false;
+          }
+        }
+      },
+      { signal },
+    );
+    reset();
+    load();
+    return {
+      destroy() {
         lifecycle.abort();
       },
     };
@@ -294,5 +556,6 @@
     current,
     orderAccount,
     mountLookup,
+    mountProfiles,
   });
 })();

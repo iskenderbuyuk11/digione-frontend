@@ -518,7 +518,7 @@ function rowCells(module, row) {
       return [
         `<b>DMO-${esc(d.number)}</b><small>Demo alış</small>`,
         `<span>${esc(d.customer_name || "Qonaq")}<small>${esc(d.customer_email || "Qeydiyyatsız demo alış")}</small></span>`,
-        `<span>${esc(d.product_name)} · ${d.quantity} ədəd${d.game_account?.playerId ? `<small>PUBG Mobile ID: ${esc(d.game_account.playerId)}</small>` : ""}</span>`,
+        `<span>${esc(d.product_name)} · ${d.quantity} ədəd${d.game_account?.playerId ? `<small>Oyunçu ID: ${esc(d.game_account.playerId)}${d.game_account.serverId ? " · Server: " + esc(d.game_account.serverId) : ""}</small>` : ""}</span>`,
         money(d.total_cents),
         badge("accepted"),
         date(d.created_at),
@@ -1023,7 +1023,7 @@ async function orderPage(id, version) {
       simpleList(
         o.items,
         (i) =>
-          `<div>${esc(i.name)}<small>${i.quantity} ədəd · ${esc(labels[i.delivery] || i.delivery)}</small>${i.game_account?.playerId ? `<small><strong>PUBG Mobile ID: ${esc(i.game_account.playerId)}</strong><br>Oyunçu: ${esc(i.game_account.nickname || "Təsdiqlənməyib")} · ${i.game_account.verified ? "ID yoxlanılıb" : "ID yoxlanılmayıb"}</small>` : ""}</div><strong>${money(i.unit_cents * i.quantity)}</strong>`,
+          `<div>${esc(i.name)}<small>${i.quantity} ədəd · ${esc(labels[i.delivery] || i.delivery)}</small>${i.game_account?.playerId ? `<small><strong>Oyunçu ID: ${esc(i.game_account.playerId)}${i.game_account.serverId ? " · Server: " + esc(i.game_account.serverId) : ""}</strong><br>Oyunçu: ${esc(i.game_account.nickname || "Təsdiqlənməyib")} · ${i.game_account.verified ? "ID yoxlanılıb" : "ID yoxlanılmayıb"}</small>` : ""}</div><strong>${money(i.unit_cents * i.quantity)}</strong>`,
       ),
     )}${panel("Status və administrator qeydi", `<form data-order-form><div class="a-field"><label>Sifariş statusu</label><select name="status">${[...new Set([o.status, ...({ pending: ["cancelled", "failed"], payment_confirmed: ["preparing", "completed", "refund_pending"], preparing: ["payment_confirmed", "completed", "delivering", "refund_pending"], delivering: ["preparing", "completed", "refund_pending"], completed: ["refund_pending"] }[o.status] || [])])].map((s) => `<option value="${s}" ${o.status === s ? "selected" : ""}>${labels[s]}</option>`).join("")}</select></div><div class="a-field" style="margin-top:18px"><label>Administrator qeydi / manual çatdırılma təsviri</label><textarea name="note" maxlength="8000">${esc(o.note || "")}</textarea></div><p class="a-field-hint">Manual çatdırılmanı tamamlamadan əvvəl həqiqi çatdırılma təsvirini qeyd edin. Ödənilməmiş sifariş tamamlana bilməz.</p><div class="a-form-actions"><button class="a-button a-button--primary" type="submit" ${allowed("orders", "update") ? "" : "disabled"}>${icon("check")}Statusu saxla</button><button class="a-button" type="button" data-order-notify="${o.id}" ${allowed("orders", "update") ? "" : "disabled"}>${icon("send")}Müştəriyə bildiriş</button></div></form>`)}${panel("Sifariş tarixçəsi", `<ul class="a-timeline">${o.history.map((h) => `<li><strong>${esc(labels[h.status] || h.status)}</strong><p>${esc(h.note)}</p><small>${date(h.created_at)}</small></li>`).join("")}</ul>`)}</div>`;
   main.querySelector("[data-order-form]").onsubmit = async (e) => {
@@ -1478,7 +1478,7 @@ async function rowAction(action, id) {
         const order = await api("admin/demo-orders/" + encodeURIComponent(id));
         modal(
           `DMO-${order.number}`,
-          `<p class="a-note">Demo sifariş qəbul edilib. Real ödəniş və məhsul çatdırılması aparılmayıb.</p><div class="a-panel-body"><h3>${esc(order.product_name)}</h3><p>${order.quantity} ədəd · ${money(order.total_cents)}</p><p>Müştəri: ${esc(order.customer_name || "Qonaq")}</p>${order.game_account?.playerId ? `<p>PUBG Mobile ID: <strong>${esc(order.game_account.playerId)}</strong></p>` : ""}<p>Şərtlər qəbul edilib: ${date(order.terms_accepted_at)}</p><p>Şərtlərin versiyası: ${esc(order.terms_version)}</p><p>Tarix: ${date(order.created_at)}</p></div>`,
+          `<p class="a-note">Demo sifariş qəbul edilib. Real ödəniş və məhsul çatdırılması aparılmayıb.</p><div class="a-panel-body"><h3>${esc(order.product_name)}</h3><p>${order.quantity} ədəd · ${money(order.total_cents)}</p><p>Müştəri: ${esc(order.customer_name || "Qonaq")}</p>${order.game_account?.playerId ? `<p>Oyunçu ID: <strong>${esc(order.game_account.playerId)}</strong>${order.game_account.serverId ? " · Server: " + esc(order.game_account.serverId) : ""}</p>` : ""}<p>Şərtlər qəbul edilib: ${date(order.terms_accepted_at)}</p><p>Şərtlərin versiyası: ${esc(order.terms_version)}</p><p>Tarix: ${date(order.created_at)}</p></div>`,
           [{ label: "Bağla" }],
         );
       } else if (module.id === "sandbox-payments") {

@@ -58,7 +58,7 @@
     if (quote.requiresPlayerId)
       gameLookup = window.DigioneGame.mountLookup(
         form.querySelector("[data-qb-lookup]"),
-        { required: true },
+        { required: true, game: quote.game || "pubg-mobile" },
       );
     form.elements.quantity.addEventListener("input", () => {
       const quantity = Number(form.elements.quantity.value);
@@ -69,9 +69,10 @@
     });
     form.onsubmit = (event) => {
       event.preventDefault();
+      const previousServer = draft.serverId || "";
       const quantity = Number(form.elements.quantity.value),
         playerId = quote.requiresPlayerId
-          ? window.DigioneGame.current().playerId
+          ? window.DigioneGame.current(quote.game || "pubg-mobile").playerId
           : "";
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
         showError("Miqdar 1–99 arasında tam ədəd olmalıdır.");
@@ -80,8 +81,11 @@
       }
       if (quote.requiresPlayerId) {
         try {
-          draft.verificationToken =
-            window.DigioneGame.orderAccount().verificationToken;
+          const account = window.DigioneGame.orderAccount(
+            quote.game || "pubg-mobile",
+          );
+          draft.verificationToken = account.verificationToken;
+          draft.serverId = account.serverId || "";
         } catch (error) {
           showError(error.message);
           return;
@@ -93,7 +97,9 @@
         return;
       }
       const changed =
-        draft.quantity !== quantity || draft.playerId !== playerId;
+        draft.quantity !== quantity ||
+        draft.playerId !== playerId ||
+        previousServer !== (draft.serverId || "");
       draft = {
         ...draft,
         quantity,
@@ -141,6 +147,7 @@
             ...(quote.requiresPlayerId
               ? {
                   playerId: draft.playerId,
+                  serverId: draft.serverId,
                   verificationToken: draft.verificationToken,
                 }
               : {}),
@@ -152,7 +159,7 @@
           },
         });
         const order = result.order;
-        content.innerHTML = `<div class="qb-success" role="status"><span class="qb-success-icon">${icon("circle-check")}</span><h3>Sifariş qəbul edildi!</h3><p>Demo sifariş nömrən: <strong>${esc(order.number)}</strong></p><div class="qb-receipt"><strong>${esc(order.name)}</strong><span>${order.quantity} ədəd · ${money(order.totalCents)}</span>${order.gameAccount?.playerId ? `<span>PUBG Mobile ID: ${esc(order.gameAccount.playerId)}</span>` : ""}</div>${note}<button type="button" class="qb-primary" data-qb-done>Bağla</button></div>`;
+        content.innerHTML = `<div class="qb-success" role="status"><span class="qb-success-icon">${icon("circle-check")}</span><h3>Sifariş qəbul edildi!</h3><p>Demo sifariş nömrən: <strong>${esc(order.number)}</strong></p><div class="qb-receipt"><strong>${esc(order.name)}</strong><span>${order.quantity} ədəd · ${money(order.totalCents)}</span>${order.gameAccount?.playerId ? `<span>Oyunçu ID: ${esc(order.gameAccount.playerId)}</span>` : ""}</div>${note}<button type="button" class="qb-primary" data-qb-done>Bağla</button></div>`;
         content.querySelector("[data-qb-done]").onclick = () => dialog.close();
         content.querySelector("[data-qb-done]").focus();
       } catch (error) {

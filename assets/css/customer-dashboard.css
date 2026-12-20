@@ -1604,3 +1604,10 @@
     grid-template-columns: 1fr;
   }
 }
+.cd-loyalty { display:grid; gap:16px; }
+.cd-loyalty-title { font-size:32px; color:var(--dg-text); font-weight:800; }
+.cd-loyalty progress,.dg-pp-loyalty progress { width:100%; height:8px; accent-color:#f5c800; }
+.cd-loyalty-benefits { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.cd-loyalty-benefits > div { min-width:0; display:grid; gap:8px; border:1px solid var(--dg-line); padding:16px; border-radius:12px; }
+.cd-loyalty-benefits strong { font-size:22px; }
+.cd-loyalty-benefits small { color:var(--dg-text-muted); }

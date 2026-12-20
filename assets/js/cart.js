@@ -51,14 +51,18 @@
       snapshot = "",
       coupon = "",
       bonus = "0";
-    let gameLookup;
+    let gameLookup = [];
+    const destroyGameLookups = () => {
+      gameLookup.forEach((controller) => controller.destroy());
+      gameLookup = [];
+    };
     host.classList.add("ct-surface");
     const controller = {
       destroy() {
         abort.abort();
         clearTimeout(quoteTimer);
         quoteGeneration++;
-        gameLookup?.destroy();
+        destroyGameLookups();
         if (instances.get(host) === controller) instances.delete(host);
       },
     };
@@ -117,7 +121,7 @@
           : `<div class="ct-page-heading"><div><span class="ct-eyebrow">BİR AZDAN SƏNİN OLACAQ</span><h1>Səbətin<span>.</span></h1><p>Seçimlərini nəzərdən keçir, rəqəmsal dünyanı tamamla.</p></div><a class="ct-text-link" href="/#all-products">${icon("arrow-left")}Alış-verişə davam et</a></div>`;
     function render(focus) {
       if (busy || signal.aborted) return;
-      gameLookup?.destroy();
+      destroyGameLookups();
       const t = totals();
       snapshot = JSON.stringify(shop.getCart());
       host.innerHTML =
@@ -133,9 +137,17 @@
         checkout &&
         t.items.some((item) => item.product.requiresPlayerId === true)
       ) {
-        const lookup = document.createElement("div");
-        host.querySelector(".ct-main").prepend(lookup);
-        gameLookup = window.DigioneGame.mountLookup(lookup, { required: true });
+        for (const game of new Set(
+          t.items
+            .filter((item) => item.product.requiresPlayerId)
+            .map((item) => item.product.game || "pubg-mobile"),
+        )) {
+          const lookup = document.createElement("div");
+          host.querySelector(".ct-main").prepend(lookup);
+          gameLookup.push(
+            window.DigioneGame.mountLookup(lookup, { required: true, game }),
+          );
+        }
       }
       if (focus) {
         const target = [...host.querySelectorAll("[data-cart-quantity]")].find(
@@ -247,12 +259,22 @@
           quote = result;
           host.querySelector("[data-cart-coupon-note]").hidden = true;
           host.querySelector("[data-coupon-discount]")?.remove();
-          if (result.discountCents > 0) {
+          if (result.discountCents - (result.loyaltyDiscountCents || 0) > 0) {
             const discount = document.createElement("div");
             discount.dataset.couponDiscount = "";
             discount.innerHTML =
               "<span>Promokod endirimi</span><strong>−" +
-              money(result.discountCents) +
+              money(result.discountCents - (result.loyaltyDiscountCents || 0)) +
+              "</strong>";
+            host.querySelector(".ct-summary-lines").append(discount);
+          }
+          host.querySelector("[data-loyalty-discount]")?.remove();
+          if (result.loyaltyDiscountCents > 0) {
+            const discount = document.createElement("div");
+            discount.dataset.loyaltyDiscount = "";
+            discount.innerHTML =
+              "<span>Səviyyə endirimi</span><strong>−" +
+              money(result.loyaltyDiscountCents) +
               "</strong>";
             host.querySelector(".ct-summary-lines").append(discount);
           }
@@ -481,18 +503,29 @@
         }
         setBusy(true);
         try {
-          const gameAccount = t.items.some(
-            (item) => item.product.requiresPlayerId === true,
-          )
-            ? window.DigioneGame.orderAccount()
-            : null;
+          const gameAccounts = Object.fromEntries(
+            [
+              ...new Set(
+                t.items
+                  .filter((item) => item.product.requiresPlayerId)
+                  .map((item) => item.product.game || "pubg-mobile"),
+              ),
+            ].map((game) => [game, window.DigioneGame.orderAccount(game)]),
+          );
           await options.onSubmit({
             items: t.items.map(({ id, quantity }) => ({ id, quantity })),
             coupon: coupon.trim(),
             bonus: t.spent,
             paymentMethod:
               host.querySelector('[name="paymentMethod"]:checked')?.value || "",
-            ...(gameAccount ? { gameAccount } : {}),
+            ...(Object.keys(gameAccounts).length
+              ? {
+                  gameAccounts,
+                  ...(gameAccounts["pubg-mobile"]
+                    ? { gameAccount: gameAccounts["pubg-mobile"] }
+                    : {}),
+                }
+              : {}),
           });
         } catch (e) {
           error.textContent = e.message || "Sifariş yaradıla bilmədi.";

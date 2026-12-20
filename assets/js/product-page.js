@@ -132,7 +132,7 @@
     if (needsPlayer())
       lookup = window.DigioneGame.mountLookup(
         root.querySelector("[data-pd-lookup]"),
-        { required: true },
+        { required: true, game: product.game || "pubg-mobile" },
       );
     update();
     favoriteState().catch(() => {});
@@ -159,7 +159,10 @@
       icon(available ? "circle-check" : "clock") +
       (available ? "Stokda var" : "Stokda yoxdur");
     const playerReady =
-      !needsPlayer() || window.DigioneGame?.current().verified;
+      !needsPlayer() ||
+      (product.game === "pubg-mobile" || !product.game
+        ? window.DigioneGame?.current().verified
+        : window.DigioneGame?.current(product.game).valid);
     root.querySelectorAll("[data-pd-add],[data-pd-buy]").forEach((b) => {
       b.disabled = busy || !available || !playerReady;
       b.classList.toggle("is-loading", busy);
@@ -189,7 +192,8 @@
     busy = true;
     update();
     try {
-      if (needsPlayer()) window.DigioneGame.orderAccount();
+      if (needsPlayer())
+        window.DigioneGame.orderAccount(product.game || "pubg-mobile");
       const quantity = Number(root.querySelector("[data-pd-quantity]").value);
       if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99)
         throw Error("Miqdar 1–99 aralığında olmalıdır.");

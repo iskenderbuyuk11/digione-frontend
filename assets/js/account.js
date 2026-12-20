@@ -183,7 +183,38 @@
       mode: "checkout",
       summary,
       async onSubmit(payload) {
-        const nextFingerprint = JSON.stringify(payload);
+        const accountKey = (value) => ({
+          playerId: value?.playerId || "",
+          serverId: value?.serverId || "",
+        });
+        const canonical = JSON.stringify({
+          ...payload,
+          customer: summary.customer?.id,
+          ...(payload.gameAccount
+            ? { gameAccount: accountKey(payload.gameAccount) }
+            : {}),
+          ...(payload.gameAccounts
+            ? {
+                gameAccounts: Object.fromEntries(
+                  Object.entries(payload.gameAccounts)
+                    .sort(([a], [b]) => a.localeCompare(b))
+                    .map(([game, value]) => [game, accountKey(value)]),
+                ),
+              }
+            : {}),
+        });
+        // Store a fingerprint instead of persisting selected player IDs or expiring verification tokens.
+        const nextFingerprint = crypto.subtle
+          ? Array.from(
+              new Uint8Array(
+                await crypto.subtle.digest(
+                  "SHA-256",
+                  new TextEncoder().encode(canonical),
+                ),
+              ),
+              (byte) => byte.toString(16).padStart(2, "0"),
+            ).join("")
+          : canonical;
         if (fingerprint !== nextFingerprint) {
           fingerprint = nextFingerprint;
           try {
