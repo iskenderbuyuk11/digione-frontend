@@ -8,7 +8,7 @@ import {
   date,
   labels,
   badge,
-} from "./api.js?v=10a78a3e7a99";
+} from "./api.js?v=30c70c0169cd";
 import {
   toast,
   empty,
@@ -21,12 +21,12 @@ import {
   readFields,
   categoryLabel,
   usesProductPicker,
-} from "./ui.js?v=c7d6574ec37d";
+} from "./ui.js?v=bfeb11417de5";
 import {
   navigation,
   commandPalette,
   enhanceRowActions,
-} from "./workspace.js?v=409279213dfd";
+} from "./workspace.js?v=a1fc5a866921";
 import { settingsPage, canLeave } from "./settings.js?v=1c0a2108d137";
 import { renderDashboardPro } from "./dashboard-pro.js?v=d34b45d63597";
 const visibleMeta = (meta) => ({
@@ -38,7 +38,9 @@ const main = document.querySelector("[data-main]");
 const layout = document.querySelector("[data-layout]");
 const mobileLayout = matchMedia("(max-width: 900px)");
 const sidebar = document.querySelector("#a-sidebar");
-const sidebarToggle = document.querySelector(".a-topbar [data-command=sidebar]");
+const sidebarToggle = document.querySelector(
+  ".a-topbar [data-command=sidebar]",
+);
 const sidebarClose = sidebar.querySelector(".a-sidebar-close");
 const workspace = document.querySelector(".a-workspace");
 const profileToggle = document.querySelector("[data-command=profile]");
@@ -50,9 +52,14 @@ function setSidebar(open, restoreFocus = false) {
   document.documentElement.classList.toggle("a-drawer-open", mobileOpen);
   sidebar.inert = mobileLayout.matches && !mobileOpen;
   workspace.inert = mobileOpen;
-  sidebarToggle.setAttribute("aria-expanded", String(mobileLayout.matches
-    ? mobileOpen
-    : !layout.classList.contains("is-collapsed")));
+  sidebarToggle.setAttribute(
+    "aria-expanded",
+    String(
+      mobileLayout.matches
+        ? mobileOpen
+        : !layout.classList.contains("is-collapsed"),
+    ),
+  );
   if (mobileOpen) sidebarClose.focus();
   else if (restoreFocus) sidebarToggle.focus();
 }
@@ -65,7 +72,11 @@ function setProfileMenu(open, restoreFocus = false) {
 
 mobileLayout.addEventListener("change", () => {
   const focusWasInSidebar = sidebar.contains(document.activeElement);
-  setSidebar(false, focusWasInSidebar && (mobileLayout.matches || document.activeElement === sidebarClose));
+  setSidebar(
+    false,
+    focusWasInSidebar &&
+      (mobileLayout.matches || document.activeElement === sidebarClose),
+  );
 });
 setSidebar(false);
 const state = {
@@ -98,7 +109,9 @@ const navModules = () => {
     : result;
 };
 const moduleBy = (id) =>
-  id === "staff" ? navModules().find((m) => m.id === id) : state.meta?.modules.find((m) => m.id === id);
+  id === "staff"
+    ? navModules().find((m) => m.id === id)
+    : state.meta?.modules.find((m) => m.id === id);
 const route = (id = "dashboard", record = "", action = "") =>
   adminPath(id === "dashboard" ? "" : id) +
   (record ? "/" + record : "") +
@@ -128,7 +141,12 @@ function heading(
 ) {
   return `<div class="a-breadcrumb">${link("İdarəetmə", route())}<span>/</span><span>${esc(module.title)}</span></div><div class="a-page-heading"><div class="a-heading-copy"><span class="a-heading-icon">${icon(module.icon || "layers-2")}</span><div><h1>${esc(module.title)}</h1><p>${esc(subtitle)}</p></div></div><div class="a-heading-actions">${extra}</div></div>`;
 }
-const actionIcons = { roles: "shield-check", payment: "wallet-cards", "new-admin": "user-round-plus", new: "plus" };
+const actionIcons = {
+  roles: "shield-check",
+  payment: "wallet-cards",
+  "new-admin": "user-round-plus",
+  new: "plus",
+};
 const actionButton = (label, command, primary = false) =>
   `<button type="button" class="a-button ${primary ? "a-button--primary" : ""}" data-command="${command}">${icon(actionIcons[command] || "layers-2")}${esc(label)}</button>`;
 function nav() {
@@ -224,37 +242,72 @@ async function render() {
         () => version === loadVersion,
       );
     } else if (module.id === "security-history") {
-      const { securityHistoryPage } = await import("./security-history.js?v=4d48ea9494b6");
+      const { securityHistoryPage } =
+        await import("./security-history.js?v=4d48ea9494b6");
       await securityHistoryPage(
         main,
-        (extra = "", subtitle = "") => heading(module, extra, subtitle || "Admin girişlərini və təhlükəsizlik hadisələrini izləyin."),
+        (extra = "", subtitle = "") =>
+          heading(
+            module,
+            extra,
+            subtitle ||
+              "Admin girişlərini və təhlükəsizlik hadisələrini izləyin.",
+          ),
         () => version === loadVersion,
       );
+    } else if (module.id === "product-subscriptions") {
+      await subscriptionsPage(module, version);
     } else if (module.id === "rewards") {
-      const { rewardPage } = await import("./reward-management.js?v=71f6ca8e3c0b");
-      await rewardPage(main, heading(module, "", "Dəvətləri, gündəlik tapşırıqları, nailiyyətləri və bonus limitlərini idarə edin."), {
-        create: allowed("rewards", "create"),
-        update: allowed("rewards", "update"),
-        delete: allowed("rewards", "delete"),
-      }, () => version === loadVersion);
+      const { rewardPage } =
+        await import("./reward-management.js?v=71f6ca8e3c0b");
+      await rewardPage(
+        main,
+        heading(
+          module,
+          "",
+          "Dəvətləri, gündəlik tapşırıqları, nailiyyətləri və bonus limitlərini idarə edin.",
+        ),
+        {
+          create: allowed("rewards", "create"),
+          update: allowed("rewards", "update"),
+          delete: allowed("rewards", "delete"),
+        },
+        () => version === loadVersion,
+      );
     } else if (module.id === "wheel") {
       const { wheelPage } =
         await import("./wheel-management.js?v=e882f954da1a");
-      await wheelPage(main, heading(module), allowed("wheel", "update"), () => version === loadVersion);
+      await wheelPage(
+        main,
+        heading(module),
+        allowed("wheel", "update"),
+        () => version === loadVersion,
+      );
     } else if (module.id === "staff") {
-      const { staffPage } = await import("./staff-management.js?v=70f5462a90b7");
+      const { staffPage } =
+        await import("./staff-management.js?v=70f5462a90b7");
       if (version !== loadVersion) return;
-      await staffPage(main, (actions) => heading(
-        module, actions, "Administratorları, dəstək operatorlarını və onların giriş icazələrini idarə edin.",
-      ), {
-        createAdmin: allowed("administrators", "read") && allowed("administrators", "create"),
-        support: state.user.role_id === "super_admin",
-        roles: allowed("administrators"),
-        userId: state.user.id,
-        initialQuery: state.q,
-        initialKind: parts[0] === "support-operators" ? "support" : "",
-        showRoles: rolesDialog,
-      }, () => version === loadVersion);
+      await staffPage(
+        main,
+        (actions) =>
+          heading(
+            module,
+            actions,
+            "Administratorları, dəstək operatorlarını və onların giriş icazələrini idarə edin.",
+          ),
+        {
+          createAdmin:
+            allowed("administrators", "read") &&
+            allowed("administrators", "create"),
+          support: state.user.role_id === "super_admin",
+          roles: allowed("administrators"),
+          userId: state.user.id,
+          initialQuery: state.q,
+          initialKind: parts[0] === "support-operators" ? "support" : "",
+          showRoles: rolesDialog,
+        },
+        () => version === loadVersion,
+      );
     } else if (["dashboard", "analytics"].includes(module.id))
       await dashboard(module, version);
     else if (parts[1] === "new" || parts[2] === "edit" || module.singleton)
@@ -275,6 +328,90 @@ async function render() {
     }
     main.innerHTML = `<div class="a-error">${esc(e.message)}<br><button class="a-button" type="button" data-command="retry">${icon("arrow-right")}Yenidən cəhd et</button></div>`;
   }
+}
+async function subscriptionsPage(module, version) {
+  const statusLabels = {
+    active: "Aktiv",
+    expiring: "Bitmə vaxtı yaxınlaşır",
+    expired: "Bitmiş",
+    suspended: "Dayandırılmış",
+    cancelled: "Ləğv edilmiş",
+  };
+  const write = allowed(module.id, "update");
+  let page = 1,
+    sequence = 0;
+  main.innerHTML =
+    heading(
+      module,
+      "",
+      "Müştərilərin abunəliklərini, müddətlərini və yenilənmələrini idarə edin.",
+    ) +
+    `<section class="a-panel"><form data-sub-search class="a-panel-body a-sub-filters"><label>Axtarış<input name="q" type="search" placeholder="Məhsul, müştəri və ya ID"></label><label>Status<select name="status"><option value="">Hamısı</option>${Object.entries(
+      statusLabels,
+    )
+      .map(([k, v]) => `<option value="${k}">${v}</option>`)
+      .join(
+        "",
+      )}</select></label><button class="a-button a-button--primary" type="submit">Axtar</button></form><div data-sub-table class="a-panel-body" aria-live="polite"></div></section>`;
+  const filters = main.querySelector("[data-sub-search]"),
+    target = main.querySelector("[data-sub-table]");
+  const load = async () => {
+    const current = ++sequence;
+    target.textContent = "Yüklənir…";
+    try {
+      const q = new URLSearchParams({
+        q: filters.elements.q.value,
+        status: filters.elements.status.value,
+        page,
+      });
+      const { rows, total } = await api("admin/product-subscriptions?" + q);
+      if (version !== loadVersion || current !== sequence) return;
+      target.innerHTML = rows.length
+        ? `<div class="a-sub-table"><table class="a-table"><thead><tr><th>Məhsul</th><th>Müştəri</th><th>Başlanğıc</th><th>Bitmə tarixi</th><th>Status</th><th>Yenilənmə</th><th>Əməliyyatlar</th></tr></thead><tbody>${rows.map((s) => `<tr><td><strong>${esc(s.name)}</strong><small>${esc(s.variant_name || "")}</small><details><summary>Tarixçə (${s.history.length})</summary>${s.history.map((h) => `<p><a data-route href="${route("orders", h.order_id)}">DGN-${esc(h.number)}</a><small>${date(h.starts_at)} – ${date(h.ends_at)}${h.refunded_at ? " · Geri ödənilib" : ""}</small></p>`).join("")}</details></td><td><strong>${esc(s.customer_name)}</strong><small>${esc(s.customer_email)}</small></td><td>${date(s.started_at)}</td><td>${date(s.expires_at)}</td><td><span class="a-sub-status" data-status="${esc(s.current_status)}">${statusLabels[s.current_status]}</span>${s.current_status==="expired" && s.access_status==="suspended"?'<small>Giriş dayandırılıb</small>':""}</td><td>${money(s.renewal_cents)}<small>${s.auto_renew_available ? "Avtomatik yenilənməyə uyğundur" : "Manual yenilənmə"}</small></td><td>${write ? `<form data-sub-status="${esc(s.id)}"><select name="status" aria-label="Abunəlik statusu">${["active", "suspended", "cancelled"].map((k) => `<option value="${k}" ${s.status === k ? "selected" : ""}>${statusLabels[k]}</option>`).join("")}</select><button type="submit" class="a-button">Saxla</button></form>` : "—"}</td></tr>`).join("")}</tbody></table></div><div class="a-sub-pagination"><span>${total} abunəlik · Səhifə ${page}</span><button class="a-button" data-sub-page="-1" ${page === 1 ? "disabled" : ""}>Əvvəlki</button><button class="a-button" data-sub-page="1" ${page * 25 >= total ? "disabled" : ""}>Növbəti</button></div>`
+        : empty("Abunəlik tapılmadı", "Axtarış və filtrləri yoxlayın.") +
+          (page > 1
+            ? '<button data-sub-page="-1" class="a-button">Əvvəlki səhifə</button>'
+            : "");
+    } catch (e) {
+      if (version === loadVersion && current === sequence)
+        target.textContent = e.message;
+    }
+  };
+  filters.onsubmit = (e) => {
+    e.preventDefault();
+    page = 1;
+    load();
+  };
+  filters.elements.status.onchange = () => {
+    page = 1;
+    load();
+  };
+  target.onclick = (e) => {
+    const b = e.target.closest("[data-sub-page]");
+    if (b) {
+      page = Math.max(1, page + Number(b.dataset.subPage));
+      load();
+    }
+  };
+  target.onsubmit = async (e) => {
+    const form = e.target.closest("[data-sub-status]");
+    if (!form) return;
+    e.preventDefault();
+    const b = form.querySelector("button");
+    b.disabled = true;
+    try {
+      await api("admin/product-subscriptions/" + form.dataset.subStatus, {
+        method: "PATCH",
+        body: { status: form.elements.status.value },
+      });
+      toast("Abunəlik statusu saxlanıldı.");
+      await load();
+    } catch (err) {
+      toast(err.message, "error");
+      b.disabled = false;
+    }
+  };
+  await load();
 }
 function chart(points, key, currency = false) {
   if (!points.length)
@@ -572,14 +709,19 @@ async function listing(module, version) {
       state.rows.length
         ? `<div class="a-table-wrap"><table class="a-table a-card-table" role="table" aria-label="${esc(module.title)}"><thead role="rowgroup"><tr role="row">${canBulk ? '<th scope="col">Seçim</th>' : ""}${module.sortable ? '<th scope="col">Sıra</th>' : ""}${columns
             .map((c) => `<th scope="col">${esc(c)}</th>`)
-            .join("")}<th scope="col">Əməliyyatlar</th></tr></thead><tbody role="rowgroup">${state.rows
+            .join(
+              "",
+            )}<th scope="col">Əməliyyatlar</th></tr></thead><tbody role="rowgroup">${state.rows
             .map(
               (row) =>
                 `<tr role="row" data-record-id="${esc(row.id)}" ${module.sortable && allowed(module.id, "update") ? 'draggable="true"' : ""}>${canBulk ? `<td role="cell" class="a-card-select"><label class="a-select-record"><input type="checkbox" data-select="${esc(row.id)}" aria-label="Sətri seç"><span aria-hidden="true">Seç</span></label></td>` : ""}${module.sortable ? `<td role="cell" class="a-card-sort"><span class="a-mobile-cell-label" aria-hidden="true">Sıra</span><div class="a-sort-controls"><span class="a-sort-number">${(state.page - 1) * data.limit + state.rows.indexOf(row) + 1}</span>${allowed(module.id, "update") ? `<button type="button" class="a-icon-button" data-sort-step="-1" aria-label="${esc(row.data.name || row.data.title || "Qeyd")} yuxarı daşı" ${row === state.rows[0] ? "disabled" : ""}>${icon("chevron-down")}</button><button type="button" class="a-icon-button" data-sort-step="1" aria-label="${esc(row.data.name || row.data.title || "Qeyd")} aşağı daşı" ${row === state.rows.at(-1) ? "disabled" : ""}>${icon("chevron-down")}</button>` : ""}</div></td>` : ""}${rowCells(
                   module,
                   row,
                 )
-                  .map((content, index) => `<td role="cell"${index === 0 ? ' class="a-card-title"' : ""}><span class="a-mobile-cell-label" aria-hidden="true">${esc(columns[index] || "")}</span><div class="a-card-value">${content}</div></td>`)
+                  .map(
+                    (content, index) =>
+                      `<td role="cell"${index === 0 ? ' class="a-card-title"' : ""}><span class="a-mobile-cell-label" aria-hidden="true">${esc(columns[index] || "")}</span><div class="a-card-value">${content}</div></td>`,
+                  )
                   .join(
                     "",
                   )}<td role="cell" class="a-card-actions"><span class="a-mobile-cell-label" aria-hidden="true">Əməliyyatlar</span><div class="a-row-actions">${rowActions(module, row)}</div></td></tr>`,
@@ -774,7 +916,8 @@ function syncSelection() {
 async function editor(module, id, version) {
   const [row, editorMeta] = await Promise.all([
     id ? api(`admin/${module.id}/${id}`) : { data: {}, version: null },
-    !usesProductPicker(module) && module.fields.some((field) => field.type === "products")
+    !usesProductPicker(module) &&
+    module.fields.some((field) => field.type === "products")
       ? api("admin/meta")
       : state.meta,
   ]);
@@ -799,6 +942,10 @@ async function editor(module, id, version) {
     }
     const preview = main.querySelector("[data-preview]");
     if (module.id === "products") {
+      form
+        .querySelectorAll('[data-field^="subscription"]')
+        .forEach((n) => (n.hidden = d.isSubscription !== "yes"));
+
       const discount = d.oldPrice
         ? Math.round(((d.oldPrice - d.price) / d.oldPrice) * 100)
         : 0;
@@ -922,10 +1069,20 @@ async function rolesDialog(refresh) {
   const data = await api("admin/roles");
   let role = data.items.find((r) => !r.protected) || data.items[0];
   const modules = state.meta.permissionModules;
-  const permissionActions = ["read", "create", "update", "delete", "reveal", "publish"];
+  const permissionActions = [
+    "read",
+    "create",
+    "update",
+    "delete",
+    "reveal",
+    "publish",
+  ];
   const supportsAction = (module, action) =>
-    action === "reveal" ? module.id === "inventory" :
-    action === "publish" ? module.id === "legal-documents" : true;
+    action === "reveal"
+      ? module.id === "inventory"
+      : action === "publish"
+        ? module.id === "legal-documents"
+        : true;
   const canEdit = state.user.role_id === "super_admin";
   function show() {
     const body = `<label>Rol seç<select data-role-select>${data.items.map((r) => `<option value="${esc(r.id)}" ${r.id === role.id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label>${canEdit ? `<button class="a-button" type="button" data-new-role>${icon("plus")}Yeni rol</button>` : ""}<label>Rol adı<input data-role-name value="${esc(role.name)}" ${role.protected || !canEdit ? "disabled" : ""}></label><div class="a-table-wrap"><table class="a-permissions"><thead><tr><th>Bölmə</th>${permissionActions.map((a) => `<th>${labels[a]}</th>`).join("")}</tr></thead><tbody>${modules.map((m) => `<tr><td>${esc(m.title)}</td>${permissionActions.map((a) => `<td>${!supportsAction(m, a) ? "—" : `<input type="checkbox" data-permission-module="${m.id}" data-permission-action="${a}" ${role.permissions[m.id]?.includes(a) ? "checked" : ""} ${role.protected || !canEdit ? "disabled" : ""} aria-label="${esc(m.title + " " + labels[a])}">`}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
@@ -936,12 +1093,21 @@ async function rolesDialog(refresh) {
         style: "a-button--primary",
         run: async (d) => {
           const permissions = Object.fromEntries(
-            Object.entries(role.permissions).map(([id, values]) => {
-              const module = modules.find((m) => m.id === id);
-              return [id, module ? values.filter((action) =>
-                !permissionActions.includes(action) || !supportsAction(module, action),
-              ) : values];
-            }).filter(([, values]) => values.length),
+            Object.entries(role.permissions)
+              .map(([id, values]) => {
+                const module = modules.find((m) => m.id === id);
+                return [
+                  id,
+                  module
+                    ? values.filter(
+                        (action) =>
+                          !permissionActions.includes(action) ||
+                          !supportsAction(module, action),
+                      )
+                    : values,
+                ];
+              })
+              .filter(([, values]) => values.length),
           );
           d.querySelectorAll("[data-permission-module]:checked").forEach((n) =>
             (permissions[n.dataset.permissionModule] ??= []).push(
@@ -967,16 +1133,17 @@ async function rolesDialog(refresh) {
       show();
     };
     const newRole = dialog.querySelector("[data-new-role]");
-    if (newRole) newRole.onclick = () => {
-      role = {
-        id: "custom_" + crypto.randomUUID().slice(0, 8),
-        name: "Yeni rol",
-        permissions: {},
-        protected: false,
+    if (newRole)
+      newRole.onclick = () => {
+        role = {
+          id: "custom_" + crypto.randomUUID().slice(0, 8),
+          name: "Yeni rol",
+          permissions: {},
+          protected: false,
+        };
+        data.items.push(role);
+        show();
       };
-      data.items.push(role);
-      show();
-    };
   }
   show();
 }

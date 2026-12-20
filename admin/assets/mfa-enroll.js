@@ -1,4 +1,4 @@
-import { adminPath, api } from "./api.js?v=10a78a3e7a99";
+import { adminPath, api } from "./api.js?v=30c70c0169cd";
 const status = document.querySelector("[data-status]"),
   setup = document.querySelector("[data-setup]"),
   enable = document.querySelector("[data-enable]");

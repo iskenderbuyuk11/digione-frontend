@@ -1,4 +1,4 @@
-import { api, esc, icon, labels, uploadImage } from "./api.js?v=10a78a3e7a99";
+import { api, esc, icon, labels, uploadImage } from "./api.js?v=30c70c0169cd";
 import { productPickerMarkup, wireProductPicker } from "./product-picker.js?v=225db02dca1f";
 let toastTimer;
 export function toast(message, error = false) {

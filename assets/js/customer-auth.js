@@ -21,7 +21,14 @@
   const validReferral = (v) => /^[a-f0-9]{24}$/i.test(v || "");
   function saveReferral(value) {
     try {
-      if (value && validReferral(value)) sessionStorage.setItem(referralKey, JSON.stringify({ code: value.toLowerCase(), expires: Date.now() + 7 * 86400000 }));
+      if (value && validReferral(value))
+        sessionStorage.setItem(
+          referralKey,
+          JSON.stringify({
+            code: value.toLowerCase(),
+            expires: Date.now() + 7 * 86400000,
+          }),
+        );
       else sessionStorage.removeItem(referralKey);
     } catch {}
   }
@@ -30,7 +37,8 @@
     if (explicit !== null) return explicit.slice(0, 200);
     try {
       const saved = JSON.parse(sessionStorage.getItem(referralKey) || "null");
-      if (saved?.expires > Date.now() && validReferral(saved.code)) return saved.code;
+      if (saved?.expires > Date.now() && validReferral(saved.code))
+        return saved.code;
       sessionStorage.removeItem(referralKey);
     } catch {}
     return "";
@@ -87,6 +95,58 @@
     },
     true,
   );
+  function profilePanelMarkup(user, overview, { dropdown = false } = {}) {
+    const amount = overview
+      ? ((overview.walletBalanceCents || 0) / 100)
+          .toFixed(2)
+          .replace(".", ",") + " ₼"
+      : "—";
+    const profileLink = "/profile?tab=profile";
+    const accountLink = (href, label, glyph, count = 0) =>
+      `<a href="${esc(href)}">${icon(glyph)}<span>${label}</span>${count ? `<b class="dg-pp-count">${Number(count) > 99 ? "99+" : Number(count)}</b>` : ""}</a>`;
+    const groups = [
+      [
+        "Hesabım",
+        [
+          [profileLink, "Profilim", "user-round"],
+          [
+            "/profile?tab=notifications",
+            "Bildirişlər",
+            "mail",
+            overview?.unreadNotifications,
+          ],
+          ["/profile?tab=legal", "Müqavilələr", "shield-check"],
+        ],
+      ],
+      [
+        "Xidmətlərim",
+        [
+          ["/profile?tab=subscriptions", "Abunəliklər", "clock"],
+          ["/profile?tab=game-accounts", "Oyun hesabım", "gamepad-2"],
+          [
+            window.DigioneRuntime?.api("streamer/launch") ||
+              "/api/streamer/launch",
+            "Yayımçı paneli",
+            "layers-2",
+          ],
+        ],
+      ],
+      [
+        "Alış-veriş",
+        [
+          ["/profile?tab=orders", "Sifarişlərim", "package-check"],
+          ["/profile?tab=payments", "Ödənişlərim", "wallet-cards"],
+          ["/profile?tab=rewards", "Hədiyyə və mükafatlar", "gift"],
+          ["/bonuses", "Bonuslarım", "gift"],
+        ],
+      ],
+    ];
+    return `<div class="dg-pp-identity">${avatarMarkup(user)}<div class="dg-pp-name"><strong>${esc(user.name)}</strong><span>${esc(user.email)}</span></div>${dropdown ? '<button type="button" data-profile-close class="dg-pp-close" aria-label="Menyunu bağla">×</button>' : ""}<div class="dg-pp-meta"><span title="${esc(user.id)}">ID: ${esc(user.id)}</span><span>${icon("shield-check")}${esc(user.level || "Standart")}</span></div></div>
+    <div class="dg-pp-body"><div class="dg-pp-wallet"><div><small>${icon("wallet-cards")} Hesab balansı</small><strong>${amount}</strong></div><a href="/balance">${icon("plus")} Artır</a></div>
+    <nav class="dg-pp-quick" aria-label="Sürətli keçidlər">${accountLink("/cart", "Səbət", "shopping-cart")}${accountLink("/favorites", "Favorilər", "heart")}${accountLink("/profile?tab=orders", "İzləmə", "eye")}</nav>
+    ${groups.map(([name, links]) => `<section class="dg-pp-group"><h3>${name}</h3><nav>${links.map((args) => accountLink(...args)).join("")}</nav></section>`).join("")}</div>
+    <footer class="dg-pp-footer">${accountLink("/support", "Dəstək", "headphones")}${accountLink("/melumat", "Yardım", "circle-check")}<button type="button" ${dropdown ? "data-user-logout" : "data-cd-logout"}>${icon("log-out")} Çıxış</button></footer>`;
+  }
   let setOpen = () => {};
   if (trigger) {
     const wrap = document.createElement("div");
@@ -100,6 +160,14 @@
     pop.inert = true;
     pop.innerHTML = `<span class="dg-auth-popover__mark">${icon("user-round-plus")}</span><p>Daha çox funksiyanın kilidini açmaq üçün hesabınıza daxil olun və ya qeydiyyatdan keçin.</p><div><a class="dg-auth-button" href="/register">Qeydiyyat</a><a class="dg-auth-button dg-auth-button--secondary" href="/login">Giriş et</a></div>`;
     wrap.append(pop);
+    const desktop = matchMedia("(min-width: 901px)");
+    const backdrop = document.createElement("div");
+    backdrop.className = "dg-pp-backdrop";
+    backdrop.setAttribute("aria-hidden", "true");
+    document.body.append(backdrop);
+    backdrop.addEventListener("click", () => setOpen(false));
+    desktop.addEventListener("change", () => setOpen(false));
+
     trigger.href = "/register";
     trigger.setAttribute("aria-haspopup", "true");
     trigger.setAttribute("aria-controls", pop.id);
@@ -109,17 +177,27 @@
       clearTimeout(timer);
       open = !!open;
       wrap.classList.toggle("is-open", open);
+      backdrop.classList.toggle(
+        "is-open",
+        open && !!customer && desktop.matches,
+      );
+      document.documentElement.classList.toggle(
+        "dg-pp-lock",
+        open && !!customer && desktop.matches,
+      );
+
       pop.inert = !open;
       trigger.setAttribute("aria-expanded", String(open));
     };
     wrap.addEventListener("pointerenter", (e) => {
-      if (e.pointerType === "mouse") setOpen(true);
+      if (!customer && e.pointerType === "mouse") setOpen(true);
     });
     wrap.addEventListener("pointerleave", (e) => {
-      if (e.pointerType !== "mouse") return;
+      if (customer || e.pointerType !== "mouse") return;
       timer = setTimeout(() => setOpen(false), 150);
     });
     wrap.addEventListener("focusin", (e) => {
+      if (customer) return;
       if (
         e.target !== trigger ||
         matchMedia("(hover: hover) and (pointer: fine)").matches
@@ -127,15 +205,15 @@
         setOpen(true);
     });
     wrap.addEventListener("focusout", (e) => {
-      if (!wrap.contains(e.relatedTarget)) setOpen(false);
+      if (!customer && !wrap.contains(e.relatedTarget)) setOpen(false);
     });
     trigger.addEventListener("click", (e) => {
-      if (
-        customer &&
-        matchMedia("(hover: hover) and (pointer: fine)").matches
-      ) {
+      if (customer) {
+        if (!desktop.matches) return;
         e.preventDefault();
-        setOpen(true);
+        const open = !wrap.classList.contains("is-open");
+        setOpen(open);
+        if (open) pop.querySelector("[data-profile-close]")?.focus();
         return;
       }
       if (!matchMedia("(hover: hover) and (pointer: fine)").matches) {
@@ -144,10 +222,11 @@
       }
     });
     trigger.addEventListener("keydown", (e) => {
+      if (customer && !desktop.matches) return;
       if (["ArrowDown", " "].includes(e.key)) {
         e.preventDefault();
         setOpen(true);
-        pop.querySelector("a").focus();
+        pop.querySelector("a")?.focus();
       }
     });
     document.addEventListener(
@@ -158,6 +237,26 @@
       { passive: true },
     );
     document.addEventListener("keydown", (e) => {
+      if (
+        e.key === "Tab" &&
+        customer &&
+        desktop.matches &&
+        wrap.classList.contains("is-open")
+      ) {
+        const entries = [
+          trigger,
+          ...pop.querySelectorAll("a[href],button:not([disabled])"),
+        ];
+        const index = entries.indexOf(document.activeElement);
+        if (
+          index < 0 ||
+          (e.shiftKey && index === 0) ||
+          (!e.shiftKey && index === entries.length - 1)
+        ) {
+          e.preventDefault();
+          entries[e.shiftKey ? entries.length - 1 : 0]?.focus();
+        }
+      }
       if (e.key === "Escape" && wrap.classList.contains("is-open")) {
         trigger.focus();
         setOpen(false);
@@ -167,54 +266,38 @@
       guestPopover = pop.innerHTML;
     let headerVersion = 0;
     function renderHeader(user, overview = null) {
-        setOpen(false);
-        trigger.classList.toggle("dg-auth-profile", !!user);
-        trigger.closest(".dg-header").classList.toggle("has-customer", !!user);
-        pop.classList.toggle("dg-user-popover", !!user);
-        trigger.href = user ? "/profile" : "/register";
-        trigger.setAttribute(
-          "aria-label",
-          user
-            ? `${user.name}, balans ${overview ? ((overview.walletBalanceCents || 0) / 100).toFixed(2) : "yüklənir"} manat`
-            : "Qeydiyyat",
-        );
-        trigger.setAttribute("aria-haspopup", "true");
-        pop.setAttribute(
-          "aria-label",
-          user ? "Şəxsi hesab menyusu" : "Hesaba giriş",
-        );
-        if (!user) {
-          trigger.innerHTML = guestTrigger;
-          pop.innerHTML = guestPopover;
-          trigger.dataset.authReady = "true";
-          return;
-        }
-        const amount = overview
-          ? ((overview.walletBalanceCents || 0) / 100)
-              .toFixed(2)
-              .replace(".", ",") + " ₼"
-          : "— ₼";
-        trigger.innerHTML = `${avatarMarkup(user)}<span class="dg-user-summary"><strong>${esc(user.name.split(/\s+/)[0])}</strong><small>${amount}</small></span>${icon("chevron-down")}${overview?.unreadNotifications ? `<b class="dg-user-unread" aria-label="${overview.unreadNotifications} oxunmamış bildiriş">${overview.unreadNotifications > 99 ? "99+" : overview.unreadNotifications}</b>` : ""}`;
-        pop.innerHTML = `<div class="dg-user-card">${avatarMarkup(user)}<div><strong>${esc(user.name)}</strong><span>${esc(user.email)}</span></div></div><nav class="dg-user-menu" aria-label="Şəxsi hesab bölmələri">${[
-          ["balance", "Balansım", "wallet-cards"],
-          ["profile", "Profilim", "user-round-plus"],
-          ["orders", "Sifarişlərim", "package-check"],
-          ["payments", "Ödənişlərim", "wallet-cards"],
-          ["notifications", "Bildirişlər", "mail"],
-          ["favorites", "Favorilər", "heart"],
-          ["rewards", "Mükafatlar", "gift"],
-          ["bonuses", "Bonuslarım", "gift"],
-          ["legal", "Müqavilələr və məxfilik", "shield-check"],
-          ["settings", "Tənzimləmələr", "settings"],
-        ]
-          .map(
-            ([id, label, glyph]) =>
-              `<a href="${["balance", "favorites", "bonuses", "rewards"].includes(id) ? "/" + id : id === "settings" ? "/profile" : "/profile" + (id === "profile" ? "" : "?tab=" + id)}">${icon(glyph)}<span>${label}</span>${id === "balance" ? `<b>${amount}</b>` : id === "notifications" && overview?.unreadNotifications ? `<b class="dg-user-menu__count">${overview.unreadNotifications}</b>` : icon("chevron-right")}</a>`,
-          )
-          .join(
-            "",
-          )}<a class="dg-streamer-link" href="${esc(window.DigioneRuntime?.api("streamer/launch") || "/api/streamer/launch")}"><svg class="dg-icon" aria-hidden="true"><use href="/streamer-assets/icons.svg#signal"></use></svg><span><strong>Yayımçı paneli</strong><small>Yayımlarında Digione ilə fərqlən</small></span><b>STREAMER</b></a><button type="button" class="dg-user-logout" data-user-logout>${icon("log-out")}<span>Çıxış</span></button></nav>`;
+      const wasOpen = wrap.classList.contains("is-open");
+      setOpen(false);
+      trigger.classList.toggle("dg-auth-profile", !!user);
+      trigger.closest(".dg-header").classList.toggle("has-customer", !!user);
+      pop.classList.toggle("dg-user-popover", !!user);
+      trigger.href = user ? "/profile" : "/register";
+      trigger.setAttribute(
+        "aria-label",
+        user
+          ? `${user.name}, balans ${overview ? ((overview.walletBalanceCents || 0) / 100).toFixed(2) : "yüklənir"} manat`
+          : "Qeydiyyat",
+      );
+      trigger.setAttribute("aria-haspopup", "true");
+      pop.setAttribute(
+        "aria-label",
+        user ? "Şəxsi hesab menyusu" : "Hesaba giriş",
+      );
+      if (!user) {
+        trigger.innerHTML = guestTrigger;
+        pop.innerHTML = guestPopover;
         trigger.dataset.authReady = "true";
+        return;
+      }
+      const amount = overview
+        ? ((overview.walletBalanceCents || 0) / 100)
+            .toFixed(2)
+            .replace(".", ",") + " ₼"
+        : "— ₼";
+      trigger.innerHTML = `${avatarMarkup(user)}<span class="dg-user-summary"><strong>${esc(user.name.split(/\s+/)[0])}</strong><small>${amount}</small></span>${icon("chevron-down")}${overview?.unreadNotifications ? `<b class="dg-user-unread" aria-label="${overview.unreadNotifications} oxunmamış bildiriş">${overview.unreadNotifications > 99 ? "99+" : overview.unreadNotifications}</b>` : ""}`;
+      pop.innerHTML = profilePanelMarkup(user, overview, { dropdown: true });
+      if (wasOpen && desktop.matches) setOpen(true);
+      trigger.dataset.authReady = "true";
     }
     async function updateHeader() {
       const version = ++headerVersion;
@@ -238,6 +321,11 @@
       }
     }
     pop.addEventListener("click", async (e) => {
+      if (e.target.closest("[data-profile-close]")) {
+        setOpen(false);
+        trigger.focus();
+        return;
+      }
       const button = e.target.closest("[data-user-logout]");
       if (!button) return;
       button.disabled = true;
@@ -348,7 +436,8 @@
       link_required:
         "Bu e-poçtla hesabın artıq var. Google hesabını bağlamaq üçün bir dəfə həmin e-poçt və sayt şifrənlə daxil ol. Sonrakı girişlərdə Google düyməsindən istifadə edə biləcəksən.",
       registration_disabled: "Hazırda yeni hesabların qeydiyyatı bağlıdır.",
-      referral_invalid: "Dəvət kodu artıq aktiv deyil. Kodu yoxlayıb yenidən qeydiyyatdan keçin.",
+      referral_invalid:
+        "Dəvət kodu artıq aktiv deyil. Kodu yoxlayıb yenidən qeydiyyatdan keçin.",
       terms_required: "Google ilə qeydiyyat üçün istifadə şərtlərini qəbul et.",
     }[new URLSearchParams(location.search).get("google")];
     if (googleMessage) {
@@ -357,8 +446,11 @@
     }
     googleButton.onclick = async () => {
       notice.hidden = true;
-      if (register && form.elements.referral.value.trim() &&
-        !/^[a-f0-9]{24}$/i.test(form.elements.referral.value.trim())) {
+      if (
+        register &&
+        form.elements.referral.value.trim() &&
+        !/^[a-f0-9]{24}$/i.test(form.elements.referral.value.trim())
+      ) {
         showField("referral", "24 simvolluq dəvət kodunu yoxlayın.");
         form.elements.referral.focus();
         return;
@@ -380,7 +472,9 @@
             next: new URLSearchParams(location.search).get("next") || "/",
             mode: register ? "register" : "login",
             terms: !register || form.elements.terms.checked,
-            referral: register ? form.elements.referral.value.trim().toLowerCase() : (pendingReferral() || null),
+            referral: register
+              ? form.elements.referral.value.trim().toLowerCase()
+              : pendingReferral() || null,
           },
         });
         const url = new URL(response.url);
@@ -538,7 +632,8 @@
           name: signedIn?.name || "",
           redirect: routes.includes(location.pathname),
         });
-        if (options.onSuccess) await options.onSuccess({ registered: register });
+        if (options.onSuccess)
+          await options.onSuccess({ registered: register });
         else location.assign("/");
       } catch (error) {
         if (Object.keys(error.fields || {}).length) {
@@ -564,5 +659,10 @@
         mode: isRegister() ? "register" : "login",
       });
   });
-  window.DigioneAuth = Object.freeze({ mount, avatarMarkup, clearReferral: () => saveReferral("") });
+  window.DigioneAuth = Object.freeze({
+    mount,
+    avatarMarkup,
+    profilePanelMarkup,
+    clearReferral: () => saveReferral(""),
+  });
 })();

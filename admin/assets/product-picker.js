@@ -1,4 +1,4 @@
-import { api, esc, icon } from "./api.js?v=10a78a3e7a99";
+import { api, esc, icon } from "./api.js?v=30c70c0169cd";
 
 const label = (id, name) => name || "Məhsul · " + id;
 const chip = (id, name) =>

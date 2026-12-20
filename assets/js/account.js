@@ -97,7 +97,9 @@
         return;
       }
       if (!customer) {
-        location.replace("/login?next=" + encodeURIComponent(path));
+        location.replace(
+          "/login?next=" + encodeURIComponent(path + location.search),
+        );
         return;
       }
       summary = await api.request("customer/summary");
@@ -114,6 +116,11 @@
         const testPayment = new URLSearchParams(location.search).get("test");
         if (order) await openOrder(order);
         else if (testPayment) await openSandboxPayment(testPayment);
+        else if (new URLSearchParams(location.search).has("renewal"))
+          await renewalForm(
+            content,
+            new URLSearchParams(location.search).get("renewal"),
+          );
         else checkoutForm(content);
       } else supportView(content);
     } catch (e) {
@@ -124,7 +131,11 @@
     window.DigioneAuth.mount(root, {
       mode: path === "/register" ? "register" : "login",
       onSuccess: ({ registered } = {}) => {
-        location.assign(registered && !new URLSearchParams(location.search).has("next") ? "/profile" : authDestination());
+        location.assign(
+          registered && !new URLSearchParams(location.search).has("next")
+            ? "/profile"
+            : authDestination(),
+        );
       },
     });
   }
@@ -238,6 +249,48 @@
         await openOrder(result.order.id);
       },
     });
+  }
+  async function renewalForm(content, id) {
+    const { rows } = await api.request("customer/subscriptions");
+    const s = rows.find((row) => row.id === id);
+    if (!s) throw new Error("Abunəlik tapılmadı.");
+    if (s.pending_order_id) {
+      history.replaceState(
+        null,
+        "",
+        "/checkout?order=" + encodeURIComponent(s.pending_order_id),
+      );
+      return openOrder(s.pending_order_id);
+    }
+    if (s.status !== "active") throw new Error("Bu abunəlik yenilənə bilməz.");
+    root.querySelector(".ct-page-heading h1").textContent = "Abunəliyi yenilə";
+    root.querySelector(".ct-page-heading p").textContent =
+      "Müddət yalnız real ödəniş təsdiq edildikdən sonra uzadılacaq.";
+    const back = root.querySelector(".ct-page-heading a");
+    back.href = "/profile?tab=subscriptions";
+    back.textContent = "Abunəliklərimə qayıt";
+    const units = { day: "gün", week: "həftə", month: "ay", year: "il" };
+    content.innerHTML = `<section class="dg-account-panel"><h2>${esc(s.name)}</h2><p>Yenilənmə müddəti: ${s.duration} ${units[s.duration_unit]}</p><p>Cari bitmə tarixi: ${date(s.expires_at)}</p><div class="dg-account-total">${money(s.renewal_cents)}</div><p>Ödəniş üsulu: bank köçürməsi. Ödəniş məlumatları sifariş yaradıldıqdan sonra göstərilir.</p><p data-renew-error role="alert"></p><button type="button" class="dg-account-button" data-renew-confirm>Sifarişi yarat və ödənişə keç</button></section>`;
+    const b = content.querySelector("[data-renew-confirm]");
+    const key = crypto.randomUUID();
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        const { order } = await api.request("customer/orders", {
+          method: "POST",
+          body: { renewalSubscriptionId: s.id, idempotencyKey: key },
+        });
+        history.replaceState(
+          null,
+          "",
+          "/checkout?order=" + encodeURIComponent(order.id),
+        );
+        await openOrder(order.id);
+      } catch (e) {
+        content.querySelector("[data-renew-error]").textContent = e.message;
+        b.disabled = false;
+      }
+    };
   }
   async function openOrder(id) {
     try {

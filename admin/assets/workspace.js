@@ -1,4 +1,4 @@
-import { api, adminPath, esc, icon } from "./api.js?v=10a78a3e7a99";
+import { api, adminPath, esc, icon } from "./api.js?v=30c70c0169cd";
 
 const pageGuards = new Set();
 export function registerPageGuard(guard) {
@@ -29,7 +29,14 @@ export const settingSections = [
     "Brend və loqolar",
     "sparkles",
     "Vizual kimlik və loqo faylları",
-    ["logoLight", "logoDark", "logo", "favicon", "brandColor", "brandBackground"],
+    [
+      "logoLight",
+      "logoDark",
+      "logo",
+      "favicon",
+      "brandColor",
+      "brandBackground",
+    ],
   ],
   [
     "seo",
@@ -97,7 +104,13 @@ const groups = [
   [
     "store",
     "Satış və Kataloq",
-    ["orders", "products", "categories", "subcategories"],
+    [
+      "orders",
+      "products",
+      "product-subscriptions",
+      "categories",
+      "subcategories",
+    ],
   ],
   ["finance", "Maliyyə və ödənişlər", ["payments"]],
   ["site-tests", "Sayt testləri", ["sandbox-payments", "demo-orders"]],
@@ -380,54 +393,80 @@ export function commandPalette({ getModules, navigate }) {
 
 let rowMenuId = 0;
 export function enhanceRowActions(root) {
-  root.querySelectorAll(".a-row-actions:not([data-menu-ready])").forEach((cell) => {
-    const actions = [...cell.querySelectorAll("button")];
-    if (!actions.length) return;
-    cell.dataset.menuReady = "true";
-    const menu = document.createElement("div");
-    menu.className = "a-row-menu";
-    menu.id = "a-row-menu-" + ++rowMenuId;
-    menu.setAttribute("popover", "auto");
-    actions.forEach((button) => {
-      const label = button.getAttribute("aria-label") || button.title || button.textContent.trim();
-      button.classList.remove("a-icon-button");
-      button.classList.add("a-row-menu-item");
-      if (!button.textContent.trim()) button.insertAdjacentHTML("beforeend", `<span>${esc(label)}</span>`);
-      menu.append(button);
+  root
+    .querySelectorAll(".a-row-actions:not([data-menu-ready])")
+    .forEach((cell) => {
+      const actions = [...cell.querySelectorAll("button")];
+      if (!actions.length) return;
+      cell.dataset.menuReady = "true";
+      const menu = document.createElement("div");
+      menu.className = "a-row-menu";
+      menu.id = "a-row-menu-" + ++rowMenuId;
+      menu.setAttribute("popover", "auto");
+      actions.forEach((button) => {
+        const label =
+          button.getAttribute("aria-label") ||
+          button.title ||
+          button.textContent.trim();
+        button.classList.remove("a-icon-button");
+        button.classList.add("a-row-menu-item");
+        if (!button.textContent.trim())
+          button.insertAdjacentHTML("beforeend", `<span>${esc(label)}</span>`);
+        menu.append(button);
+      });
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "a-icon-button";
+      toggle.setAttribute("aria-label", "Əməliyyatlar");
+      toggle.setAttribute("popovertarget", menu.id);
+      toggle.innerHTML = icon("ellipsis");
+      let point;
+      toggle.addEventListener("click", () => {
+        point = null;
+      });
+      const position = () => {
+        const r = toggle.getBoundingClientRect();
+        const { width, height } = menu.getBoundingClientRect();
+        const { clientWidth, clientHeight } = document.documentElement;
+        const defaultTop =
+          r.bottom + height + 16 <= clientHeight
+            ? r.bottom + 5
+            : r.top - height - 5;
+        menu.style.top =
+          Math.max(
+            8,
+            Math.min(point?.y ?? defaultTop, clientHeight - height - 8),
+          ) + "px";
+        menu.style.left =
+          Math.max(
+            8,
+            Math.min(point?.x ?? r.right - width, clientWidth - width - 8),
+          ) + "px";
+      };
+      menu.addEventListener("toggle", (event) => {
+        if (event.newState === "open") position();
+      });
+      menu.addEventListener("click", (e) => {
+        if (e.target.closest("button")) menu.hidePopover();
+      });
+      cell.closest("tr")?.addEventListener("contextmenu", (e) => {
+        if (
+          e.pointerType === "touch" ||
+          !matchMedia("(any-hover: hover) and (any-pointer: fine)").matches ||
+          e.target.closest(
+            ".a-row-menu, input:not([type=checkbox]), textarea, select, [contenteditable=true]",
+          )
+        )
+          return;
+        e.preventDefault();
+        point = { x: e.clientX, y: e.clientY };
+        if (!menu.matches(":popover-open"))
+          menu.showPopover({ source: toggle });
+        position();
+        menu
+          .querySelector("button:not(:disabled)")
+          ?.focus({ preventScroll: true });
+      });
+      cell.append(toggle, menu);
     });
-    const toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.className = "a-icon-button";
-    toggle.setAttribute("aria-label", "Əməliyyatlar");
-    toggle.setAttribute("popovertarget", menu.id);
-    toggle.innerHTML = icon("ellipsis");
-    let point;
-    toggle.addEventListener("click", () => { point = null; });
-    const position = () => {
-      const r = toggle.getBoundingClientRect();
-      const { width, height } = menu.getBoundingClientRect();
-      const { clientWidth, clientHeight } = document.documentElement;
-      const defaultTop = r.bottom + height + 16 <= clientHeight
-        ? r.bottom + 5
-        : r.top - height - 5;
-      menu.style.top = Math.max(8, Math.min(point?.y ?? defaultTop, clientHeight - height - 8)) + "px";
-      menu.style.left = Math.max(8, Math.min(point?.x ?? r.right - width, clientWidth - width - 8)) + "px";
-    };
-    menu.addEventListener("toggle", (event) => {
-      if (event.newState === "open") position();
-    });
-    menu.addEventListener("click", (e) => {
-      if (e.target.closest("button")) menu.hidePopover();
-    });
-    cell.closest("tr")?.addEventListener("contextmenu", (e) => {
-      if (e.pointerType === "touch" || !matchMedia("(any-hover: hover) and (any-pointer: fine)").matches ||
-          e.target.closest(".a-row-menu, input:not([type=checkbox]), textarea, select, [contenteditable=true]")) return;
-      e.preventDefault();
-      point = { x: e.clientX, y: e.clientY };
-      if (!menu.matches(":popover-open")) menu.showPopover({ source: toggle });
-      position();
-      menu.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
-    });
-    cell.append(toggle, menu);
-  });
 }

@@ -59,6 +59,8 @@
     ["payments", "Ödənişlərim", "wallet-cards"],
     ["notifications", "Bildirişlər", "mail"],
     ["rewards", "Mükafatlar", "gift"],
+    ["subscriptions", "Abunəliklər", "clock"],
+    ["game-accounts", "Oyun hesabım", "gamepad-2"],
   ];
   const state = {
     tab: new URLSearchParams(location.search).get("tab") || "profile",
@@ -72,7 +74,8 @@
   };
   let summary,
     demo = { balance: 0, entries: [] },
-    token = 0;
+    token = 0,
+    gameController = null;
   const dialog = document.createElement("dialog");
   dialog.className = "cd-dialog";
   dialog.setAttribute("aria-label", "Sifariş detalları");
@@ -271,11 +274,21 @@
     document.title = "Şəxsi kabinet — Digione.az";
     if (!tabs.some((t) => t[0] === state.tab)) state.tab = "profile";
     root.innerHTML = `<div class="cd-page-heading"><div><span class="cd-eyebrow">ŞƏXSİ KABİNET</span><h1>Salam, ${esc(summary.customer.name.split(/\s+/)[0])}.</h1><p>Hesabınızı bir yerdən idarə edin.</p></div><a href="/balance" class="cd-button cd-button--soft">${icon("wallet-cards")}Balansım · ${money(summary.walletBalanceCents)}</a></div><div class="cd-cabinet"><aside class="cd-sidebar"><div class="cd-sidebar-user">${window.DigioneAuth.avatarMarkup(summary.customer)}<div><strong>${esc(summary.customer.name)}</strong><small>${esc(summary.customer.email)}</small></div></div><nav aria-label="Şəxsi kabinet bölmələri">${tabs.map(([id, label, glyph]) => `<a href="/profile${id === "profile" ? "" : "?tab=" + id}" data-cd-tab="${id}" ${state.tab === id ? 'aria-current="page"' : ""}>${icon(glyph)}<span>${label}</span>${id === "notifications" ? `<b data-sidebar-unread ${state.unread ? "" : "hidden"}>${state.unread}</b>` : ""}</a>`).join("")}<a href="/favorites">${icon("heart")}<span>Favorilərim</span></a><button type="button" class="cd-logout" data-cd-logout>${icon("log-out")}Hesabdan çıxış</button></nav><div class="cd-sidebar-footer">${icon("shield-check")}Təhlükəsiz şəxsi hesab</div></aside><div class="cd-content" data-cd-content></div></div>`;
+    root.classList.add("cd-profile-host");
+    root.insertAdjacentHTML(
+      "afterbegin",
+      `<section class="cd-mobile-panel" aria-label="Mobil şəxsi kabinet">${window.DigioneAuth.profilePanelMarkup(summary.customer, summary)}</section><a class="cd-mobile-back" href="/profile">${icon("chevron-right")} Şəxsi kabinetə qayıt</a>`,
+    );
     renderTab();
   }
   function renderTab() {
     if (!tabs.some((t) => t[0] === state.tab)) state.tab = "profile";
     token++;
+    gameController?.destroy();
+    gameController = null;
+    root.dataset.mobileHome = String(
+      !new URLSearchParams(location.search).has("tab"),
+    );
     const content = root.querySelector("[data-cd-content]");
     root.querySelectorAll("[data-cd-tab]").forEach((n) => {
       if (n.dataset.cdTab === state.tab) n.setAttribute("aria-current", "page");
@@ -283,6 +296,19 @@
     });
     if (state.tab === "profile") {
       profile(content);
+      return;
+    }
+    if (state.tab === "subscriptions") {
+      subscriptions(content, token);
+      return;
+    }
+    if (state.tab === "game-accounts") {
+      content.innerHTML =
+        '<section class="cd-card"><h2>Oyun hesabım</h2><div data-game-lookup></div></section>';
+      if (window.DigioneGame)
+        gameController = window.DigioneGame.mountLookup(
+          content.querySelector("[data-game-lookup]"),
+        );
       return;
     }
     if (state.tab === "legal") {
@@ -299,6 +325,59 @@
     }
     listing(content, state.tab);
   }
+  async function subscriptions(content, requestToken) {
+    const statusNames = {
+      active: "Aktiv",
+      expiring: "Bitmə vaxtı yaxınlaşır",
+      expired: "Müddəti bitib",
+      suspended: "Dayandırılıb",
+      cancelled: "Ləğv edilib",
+    };
+    content.innerHTML =
+      '<section class="cd-card"><div class="cd-card-heading"><div><h2>Abunəliklərim</h2><p>Aktiv xidmətlər, yenilənmələr və ödəniş tarixçəsi.</p></div></div><div class="cd-sub-filters"><label>Vəziyyət <select data-sub-filter><option value="">Hamısı</option><option value="active">Aktiv</option><option value="expiring">Bitmə vaxtı yaxınlaşır</option><option value="expired">Bitmiş</option><option value="suspended">Dayandırılmış</option><option value="cancelled">Ləğv edilmiş</option></select></label></div><div data-sub-results class="cd-sub-results" aria-live="polite"><div class="cd-skeleton"></div></div></section>';
+    const target = content.querySelector("[data-sub-results]");
+    try {
+      const { rows } = await api.request("customer/subscriptions");
+      if (token !== requestToken) return;
+      const select = content.querySelector("[data-sub-filter]");
+      const render = () => {
+        const selected = rows.filter(
+          (s) =>
+            !select.value ||
+            s.current_status === select.value ||
+            (select.value === "active" && s.current_status === "expiring"),
+        );
+        target.innerHTML = selected.length
+          ? selected
+              .map((s) => {
+                const days = Math.max(
+                  0,
+                  Math.ceil((Date.parse(s.expires_at) - Date.now()) / 86400000),
+                );
+                const img =
+                  window.DigioneRuntime?.asset(s.image) ||
+                  s.image ||
+                  "/assets/brands/digione-mark-light.png";
+                return `<article class="cd-sub-card"><div class="cd-sub-head"><img src="${esc(img)}" alt="" loading="lazy"><div><h3>${esc(s.name)}</h3><small>${esc(s.variant_name)}</small><span class="cd-sub-status" data-status="${esc(s.current_status)}">${statusNames[s.current_status]}</span>${s.current_status==="expired" && s.access_status==="suspended"?'<small>Giriş dayandırılıb</small>':""}</div></div><dl class="cd-sub-data"><div><dt>Başlanğıc</dt><dd>${date(s.started_at)}</dd></div><div><dt>Bitmə tarixi</dt><dd>${date(s.expires_at)}</dd></div><div><dt>Qalan müddət</dt><dd>${days} gün</dd></div><div><dt>Yenilənmə</dt><dd>${money(s.renewal_cents)}</dd></div></dl><div class="cd-sub-actions">${s.pending_order_id ? `<a class="cd-button cd-button--primary" href="/checkout?order=${esc(s.pending_order_id)}">Ödənişi tamamla</a>` : s.status === "active" ? `<a class="cd-button cd-button--primary" href="/checkout?renewal=${esc(s.id)}">Abunəliyi yenilə</a>` : '<a class="cd-button cd-button--soft" href="/support">Dəstəyə müraciət et</a>'}</div><details><summary>Abunəlik tarixçəsi (${s.history.length})</summary><ul>${s.history.map((h) => `<li><a href="/checkout?order=${esc(h.order_id)}">DGN-${esc(h.number)}</a><small>${date(h.starts_at)} — ${date(h.ends_at)}${h.refunded_at ? " · Geri ödənilib" : ""}</small></li>`).join("")}</ul></details></article>`;
+              })
+              .join("")
+          : empty(
+              "Abunəlik tapılmadı",
+              "Alınmış abunəlik məhsulları burada görünəcək.",
+              "clock",
+            );
+      };
+      select.onchange = render;
+      render();
+    } catch (e) {
+      if (token === requestToken)
+        target.innerHTML = empty(
+          "Abunəliklər yüklənmədi",
+          esc(e.message),
+          "clock",
+        );
+    }
+  }
   function profile(content) {
     const c = summary.customer;
     content.innerHTML = `<div class="cd-stats"><a href="/balance" class="cd-stat"><span>${icon("wallet-cards")}Cari balans</span><strong>${money(summary.walletBalanceCents)}</strong><small>Pulqabınıza keçin</small></a><a class="cd-stat" href="/bonuses"><span>${icon("gift")}Bonus balansı</span><strong>${summary.balance}<small> xal</small></strong><small>Bonus hesabınıza keçin</small></a><div class="cd-stat"><span>${icon("package-check")}Sifarişlər</span><strong>${summary.stats.orderCount}</strong><small>Ümumi sifariş sayı</small></div></div><div class="cd-profile-grid"><section class="cd-card"><div class="cd-card-heading"><h2>Şəxsi məlumatlar</h2>${icon("user-round-plus")}</div><div class="cd-photo">${window.DigioneAuth.avatarMarkup(c)}<div>${button(icon("camera") + "Şəkli dəyiş", "data-cd-photo", "cd-button--soft")}<input type="file" accept="image/png,image/jpeg,image/webp,image/avif" data-cd-photo-input hidden><small>PNG, JPG, WebP, AVIF · 8 MB-a qədər</small><p data-photo-status role="status"></p></div></div><form data-profile-form novalidate><div class="cd-form-grid">${field("name", "Ad və soyad", c.name, "text", 'required maxlength="120" autocomplete="name"')}${field("phone", "Telefon nömrəsi", c.phone, "tel", 'required maxlength="20" autocomplete="tel" placeholder="+994501234567"')}</div>${field("email", "E-poçt ünvanı", c.email, "email", 'required maxlength="254" autocomplete="email"')}<div class="cd-email-verification" data-email-verification>
@@ -308,15 +387,27 @@
     </div><p class="cd-help" data-email-verification-message role="status" aria-live="polite"></p><div data-email-password hidden>${field("currentPassword", "E-poçtu dəyişmək üçün cari şifrə", "", "password", 'autocomplete="current-password" maxlength="128"')}</div><div class="cd-registered">${icon("clock")}Qeydiyyat tarixi <span>${date(c.created_at)}</span></div><p class="cd-form-status" data-form-status hidden role="alert"></p><button type="submit" class="cd-button cd-button--primary">Dəyişiklikləri yadda saxla</button></form></section><section class="cd-card"><div class="cd-card-heading"><div><h2>Şifrəni dəyiş</h2><p>Hesabınızın təhlükəsizliyini qoruyun.</p></div>${icon("shield-check")}</div><form data-password-form novalidate>${field("currentPassword", "Cari şifrə", "", "password", 'required autocomplete="current-password" maxlength="128"')}${field("newPassword", "Yeni şifrə", "", "password", 'required minlength="14" maxlength="128" autocomplete="new-password"')}${field("confirmPassword", "Yeni şifrəni təkrarlayın", "", "password", 'required minlength="14" maxlength="128" autocomplete="new-password"')}<small class="cd-help">Ən azı 14 simvol. Dəyişiklikdən sonra digər giriş sessiyaları bağlanır.</small><p class="cd-form-status" data-form-status hidden role="alert"></p><button type="submit" class="cd-button cd-button--primary cd-full">Şifrəni yenilə</button></form></section></div>`;
     const form = content.querySelector("[data-profile-form]");
     const verifyButton = form.querySelector("[data-verify-email]");
-    const verifyMessage = form.querySelector("[data-email-verification-message]");
-    let cooldownUntil = 0, sending = false, countdownTimer;
+    const verifyMessage = form.querySelector(
+      "[data-email-verification-message]",
+    );
+    let cooldownUntil = 0,
+      sending = false,
+      countdownTimer;
     function updateVerifyButton() {
       clearTimeout(countdownTimer);
       if (!verifyButton?.isConnected) return;
-      const remaining = Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000));
-      const changed = form.elements.email.value.trim().toLowerCase() !== c.email;
+      const remaining = Math.max(
+        0,
+        Math.ceil((cooldownUntil - Date.now()) / 1000),
+      );
+      const changed =
+        form.elements.email.value.trim().toLowerCase() !== c.email;
       verifyButton.disabled = sending || changed || remaining > 0;
-      verifyButton.textContent = remaining ? `Yenidən göndər (${remaining} san.)` : cooldownUntil ? "Yenidən göndər" : "E-maili təsdiqlə";
+      verifyButton.textContent = remaining
+        ? `Yenidən göndər (${remaining} san.)`
+        : cooldownUntil
+          ? "Yenidən göndər"
+          : "E-maili təsdiqlə";
       if (remaining) countdownTimer = setTimeout(updateVerifyButton, 1000);
     }
     verifyButton?.addEventListener("click", async () => {
@@ -324,7 +415,10 @@
       updateVerifyButton();
       verifyMessage.textContent = "Məktub göndərilir…";
       try {
-        const result = await api.request("auth/customer/email-verification/send", { method: "POST" });
+        const result = await api.request(
+          "auth/customer/email-verification/send",
+          { method: "POST" },
+        );
         verifyMessage.textContent = result.message;
         if (result.verified) {
           await reloadSummary();
@@ -679,7 +773,11 @@
         secureRedirect();
         return;
       }
-      if (pagePath === "/profile" && state.tab === "legal") {
+      if (
+        pagePath === "/profile" &&
+        state.tab === "legal" &&
+        matchMedia("(min-width: 901px)").matches
+      ) {
         root.innerHTML =
           '<div class="lg-toolbar"><a href="/profile">← Şəxsi kabinet</a><button class="lg-button lg-secondary" type="button" data-cd-logout>Hesabdan çıxış</button></div><div data-legal-profile></div>';
         await window.DigioneLegal.profile(

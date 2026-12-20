@@ -1,4 +1,4 @@
-import { adminPath, api, esc, icon, date } from "./api.js?v=10a78a3e7a99";
+import { adminPath, api, esc, icon, date } from "./api.js?v=30c70c0169cd";
 
 const tabs = [
   ["overview", "Ümumi statistika"],

@@ -1,4 +1,4 @@
-import { api, esc, icon, money } from "./api.js?v=10a78a3e7a99";
+import { api, esc, icon, money } from "./api.js?v=30c70c0169cd";
 import {
   toast,
   empty,
@@ -6,8 +6,8 @@ import {
   wireFields,
   readFields,
   modal,
-} from "./ui.js?v=c7d6574ec37d";
-import { registerPageGuard } from "./workspace.js?v=409279213dfd";
+} from "./ui.js?v=bfeb11417de5";
+import { registerPageGuard } from "./workspace.js?v=a1fc5a866921";
 import { mountWidget } from "/streamer-assets/widget-renderer.js?v=admin-preview-20261210";
 import { defaults } from "/streamer-assets/shared.js?v=part2-20261209-r1";
 

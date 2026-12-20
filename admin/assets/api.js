@@ -1,5 +1,10 @@
-export const adminBase = typeof document !== "undefined" && document.documentElement.hasAttribute("data-admin-site") ? "" : "/admin";
-export const adminPath = (path = "") => (adminBase + (path ? "/" + path : "")) || "/";
+export const adminBase =
+  typeof document !== "undefined" &&
+  document.documentElement.hasAttribute("data-admin-site")
+    ? ""
+    : "/admin";
+export const adminPath = (path = "") =>
+  adminBase + (path ? "/" + path : "") || "/";
 let csrf = "";
 const apiUrl = (path) => window.DigioneRuntime?.api(path) || "/api/" + path;
 export async function api(path, options = {}, retried = false) {
@@ -32,7 +37,8 @@ export async function api(path, options = {}, retried = false) {
     return api(path, original, true);
   }
   if (body.csrf) csrf = body.csrf;
-  if (body.code === "MFA_ENROLL_REQUIRED") location.assign(adminPath("mfa-enroll"));
+  if (body.code === "MFA_ENROLL_REQUIRED")
+    location.assign(adminPath("mfa-enroll"));
   if (body.code === "MFA_LOGIN_REQUIRED") location.assign(adminPath("login"));
   if (!response.ok) {
     const error = new Error(body.error || "Sorğu tamamlanmadı.");
@@ -110,6 +116,14 @@ export const date = (value) =>
       })
     : "—";
 export const labels = {
+  yes: "Bəli",
+  no: "Xeyr",
+  day: "Gün",
+  week: "Həftə",
+  month: "Ay",
+  year: "İl",
+  expired: "Bitmiş",
+  suspended: "Dayandırılmış",
   auto: "Kateqoriyaya görə",
   required: "Tələb olunur",
   none: "Tələb olunmur",

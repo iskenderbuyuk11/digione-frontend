@@ -1,5 +1,5 @@
-import { adminPath, api, esc, icon, money, date } from "./api.js?v=10a78a3e7a99";
-import { toast } from "./ui.js?v=c7d6574ec37d";
+import { adminPath, api, esc, icon, money, date } from "./api.js?v=30c70c0169cd";
+import { toast } from "./ui.js?v=bfeb11417de5";
 import { isActivePrize, prizeProbability, wheelPrizeList } from "./wheel-prizes.js?v=289ff60e286a";
 
 export async function wheelPage(main, heading, canEdit, current = () => true) {

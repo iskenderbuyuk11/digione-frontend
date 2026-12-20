@@ -1,4 +1,4 @@
-import { api, esc, date } from "./api.js?v=10a78a3e7a99";
+import { api, esc, date } from "./api.js?v=30c70c0169cd";
 const rootApi = (p) =>
   window.DigioneRuntime?.api("admin/legal/" + p) || "/api/admin/legal/" + p;
 const statuses = {

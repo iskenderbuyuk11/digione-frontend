@@ -1,4 +1,4 @@
-import { adminPath, api, badge, date, esc, icon } from "./api.js?v=10a78a3e7a99";
+import { adminPath, api, badge, date, esc, icon } from "./api.js?v=30c70c0169cd";
 import {
   asset,
   confirm,
@@ -8,8 +8,8 @@ import {
   readFields,
   toast,
   wireFields,
-} from "./ui.js?v=c7d6574ec37d";
-import { enhanceRowActions } from "./workspace.js?v=409279213dfd";
+} from "./ui.js?v=bfeb11417de5";
+import { enhanceRowActions } from "./workspace.js?v=a1fc5a866921";
 
 const endpoint = (support, id) =>
   "admin/" +
