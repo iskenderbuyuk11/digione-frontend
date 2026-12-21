@@ -72,6 +72,7 @@
     instances.set(host, controller);
     let paymentChoice = "";
     let quote = null,
+      quotedBody = "",
       quoteGeneration = 0,
       quoteTimer;
     function totals() {
@@ -279,8 +280,12 @@
         if(!busy) submit.textContent = selected?.id==="wallet" ? `Təsdiqlə və balansdan ${money(quote.totalCents)} ödə →` : "Müqavilələri təsdiqlə və davam et →";
       }
     }
+    function validQuote(result) {
+      return Number.isSafeInteger(result?.totalCents) && result.totalCents > 0 && Array.isArray(result.paymentMethods);
+    }
     function scheduleQuote() {
       quote = null;
+      quotedBody = "";
       const generation = ++quoteGeneration;
       clearTimeout(quoteTimer);
       const status = host.querySelector("[data-quote-status]");
@@ -292,11 +297,15 @@
       if (submit) submit.disabled = true;
       quoteTimer = setTimeout(async () => {
         try {
+          const body = quoteBody();
           const result = await window.DigioneApi.request(
             "customer/checkout/quote",
-            { method: "POST", body: quoteBody() },
+            { method: "POST", body },
           );
           if (generation !== quoteGeneration || signal.aborted) return;
+          if (!validQuote(result)) throw new Error("Yekun qiymət alınmadı. Səhifəni yeniləyib yenidən cəhd edin.");
+          if (JSON.stringify(body) !== JSON.stringify(quoteBody())) { scheduleQuote(); return; }
+          quotedBody = JSON.stringify(body);
           quote = result;
           host.querySelector("[data-cart-coupon-note]").hidden = true;
           host.querySelector("[data-coupon-discount]")?.remove();
@@ -381,7 +390,7 @@
         ? ""
         : `0 və ya ${t.minimum > 0 ? t.minimum + "–" : "0–"}${t.maxBonus} aralığında tam bonus xalı daxil et.`;
       host.querySelector("[data-cart-total]").textContent = money(
-        t.current - t.spent,
+        checkout && quote ? quote.totalCents : t.current - t.spent,
       );
       const line = host.querySelector("[data-cart-bonus-line]");
       line.hidden = !t.spent;
@@ -538,6 +547,10 @@
         }
         const selected = quote.paymentMethods.find(m=>m.id===host.querySelector('[name="paymentMethod"]:checked')?.value);
         if(!selected || selected.available===false){syncPaymentState();return;}
+        const body = quoteBody();
+        if (JSON.stringify(body) !== quotedBody) { scheduleQuote(); return; }
+        // Capture exactly the server amount the customer saw and approved.
+        const approvedTotalCents = quote.totalCents;
         const t = totals(),
           error = host.querySelector("[data-checkout-error]");
         error.hidden = true;
@@ -548,6 +561,19 @@
         }
         setBusy(true);
         try {
+          if (selected.id==="wallet") {
+            const latestQuote = await window.DigioneApi.request(
+              "customer/checkout/quote",
+              { method:"POST", body },
+            );
+            if (!validQuote(latestQuote)) throw new Error("Yekun qiymət alınmadı. Səhifəni yeniləyib yenidən cəhd edin.");
+            if (latestQuote.totalCents !== approvedTotalCents) {
+              throw new Error("Yekun qiymət dəyişib. Məbləği yenidən yoxlayın.");
+            }
+            const latestWallet = latestQuote.paymentMethods.find(m => m.id === "wallet");
+            if (!latestWallet) throw new Error("Balansla ödəniş hazırda mövcud deyil.");
+            if (latestWallet.available === false) throw new Error(`Balans kifayət etmir: ${money(latestWallet.shortfallCents)}.`);
+          }
           const gameAccounts = Object.fromEntries(
             [
               ...new Set(
@@ -558,9 +584,9 @@
             ].map((game) => [game, window.DigioneGame.orderAccount(game)]),
           );
           await options.onSubmit({
-            ...quoteBody(),
+            ...body,
             paymentMethod: selected.id,
-            ...(selected.id==="wallet" ? {expectedTotalCents:quote.totalCents} : {}),
+            ...(selected.id==="wallet" ? {expectedTotalCents:approvedTotalCents} : {}),
             ...(Object.keys(gameAccounts).length
               ? {
                   gameAccounts,
