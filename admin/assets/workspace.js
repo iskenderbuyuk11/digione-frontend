@@ -115,7 +115,7 @@ const groups = [
     ],
   ],
   ["finance", "Maliyyə və ödənişlər", ["payments"]],
-  ["site-tests", "Sayt testləri", ["sandbox-payments", "demo-orders"]],
+  ["site-tests", "Sayt testləri", ["sandbox-gateway", "sandbox-payments", "demo-orders"]],
   [
     "marketing",
     "Mükafatlar və Marketinq",
