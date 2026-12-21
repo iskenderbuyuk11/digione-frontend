@@ -25,6 +25,22 @@
   const icon = (name) =>
     `<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg#${name}"></use></svg>`;
   const money = (cents) => shop.formatPrice(cents);
+  // Shared payment cards: only methods returned by the server can be selected.
+  function paymentCards(methods, pending = [], selected = "", name = "paymentMethod", formId = "") {
+    const details = {
+      wallet: ["wallet-cards", "Hesabındakı vəsaitlə dərhal ödə"],
+      manual: ["building-2", "Köçürmə məlumatları sifarişdən sonra göstəriləcək"],
+      sandbox: ["code-xml", "Yalnız sınaq · real vəsait tutulmur"],
+      giftcard: ["gift", ""],
+    };
+    const mark = (id) => `<span class="ct-pay-icon" aria-hidden="true">${icon(details[id]?.[0] || "wallet-cards")}</span>`;
+    const cards = methods.map(m => {
+      const unavailable = m.available === false;
+      return `<label class="ct-pay-card ct-pay-card--${esc(m.id)}${unavailable ? " is-unavailable" : ""}"><input type="radio" name="${esc(name)}" value="${esc(m.id)}" ${formId ? `form="${esc(formId)}"` : ""} ${m.id === selected && !unavailable ? "checked" : ""} ${unavailable ? "disabled" : ""}>${mark(m.id)}<span class="ct-pay-copy"><strong>${esc(m.name)}</strong><small>${esc(details[m.id]?.[1] || "Ödəniş provayderi")}</small>${m.id === "wallet" ? `<span class="ct-pay-balance"><small>Mövcud balans</small><b>${money(m.balanceCents)}</b></span>${unavailable ? `<span class="ct-pay-warning">${icon("info")} ${m.shortfallCents > 0 ? `Çatışmayan məbləğ: ${money(m.shortfallCents)}` : "Balans kifayət etmir"}</span>` : ""}` : unavailable ? '<span class="ct-pay-warning">Hazırda əlçatan deyil</span>' : ""}</span><span class="ct-pay-radio" aria-hidden="true">${icon("circle-check")}</span></label>`;
+    }).join("");
+    const inactive = pending.map(m => `<div class="ct-pay-card ct-pay-card--pending" aria-disabled="true">${mark(m.id)}<span class="ct-pay-copy"><strong>${esc(m.name)}</strong><small>${esc(m.message || "Bu ödəniş üsulu hazırda aktiv deyil.")}</small><span class="ct-pay-pending-label">${icon("lock-keyhole")} Hazırlanır</span></span><span class="ct-pay-radio" aria-hidden="true">${icon("lock-keyhole")}</span></div>`).join("");
+    return `<legend class="ct-pay-legend">Ödəniş üsulunu seç</legend><div class="ct-pay-grid">${cards}${inactive}</div>${!methods.some(m => m.available !== false) ? `<p class="ct-pay-empty">${icon("info")} Hazırda istifadə edə biləcəyin ödəniş üsulu yoxdur.</p>` : ""}${methods.some(m => m.id === "sandbox") ? '<p class="ct-sandbox-note"><strong>TEST REJİMİ</strong> · Pul tutulmur və real məhsul çatdırılmır.</p>' : ""}`;
+  }
   function image(product) {
     const value = String(product.image || "");
     return /^[a-z0-9-]+$/.test(value)
@@ -60,6 +76,7 @@
       gameLookup = [];
     };
     host.classList.add("ct-surface");
+    if (checkout) host.classList.add("ct-checkout-mode");
     const controller = {
       destroy() {
         abort.abort();
@@ -173,7 +190,7 @@
           money(t.current - t.spent) +
           "</strong>" +
           (checkout
-            ? '<button class="dg-primary" type="button" data-cart-mobile-submit>Davam et →</button>'
+          ? '<button class="dg-primary" type="button" data-cart-mobile-submit>Yekuna keç →</button>'
             : '<a class="dg-primary" href="/checkout">Sifarişə keç →</a>');
         host.append(bar);
         host.querySelectorAll("[data-cart-row]").forEach((row) => {
@@ -196,29 +213,12 @@
       }
       if (checkout) {
         const steps = host.querySelector(".ct-steps");
-        if (steps)
-          steps.innerHTML = [
-            "Sifariş məlumatları",
-            "Ödəniş üsulu",
-            "Müqavilələr",
-            "Ödəniş",
-            "Nəticə",
-          ]
-            .map(
-              (label, i) =>
-                '<span class="' +
-                (i === 0 ? "is-current" : "") +
-                '"><b>' +
-                String(i + 1).padStart(2, "0") +
-                "</b>" +
-                label +
-                "</span>",
-            )
-            .join("<i></i>");
+        if (steps) steps.innerHTML = `<span class="is-done"><b>${icon("circle-check")}</b>Səbət</span><i></i><span class="is-current" aria-current="step"><b>${icon("wallet-cards")}</b>Ödəniş</span><i></i><span><b>${icon("package-check")}</b>Təsdiq</span>`;
       }
       if (checkout) {
         const form = host.querySelector("[data-checkout-form]");
         if (form) {
+          form.id = "ct-checkout-form";
           const extension = document.createElement("div");
           extension.className = "ct-extension";
           extension.innerHTML = (features?.familyBonus?.canSpend && features.familyBonus.balance > 0
@@ -226,16 +226,28 @@
             : "") + (features?.gifts && (giftEligible(t.items) || giftEnabled)
             ? '<label class="ct-extension-check"><input name="giftEnabled" type="checkbox" '+(giftEnabled?"checked":"")+'> Hədiyyə et</label><fieldset data-gift-fields '+(giftEnabled?"":"hidden")+'><legend>Hədiyyə məlumatları</legend><label>Göndərmə üsulu<select name="giftMode"><option value="account" '+(giftMode==="account"?"selected":"")+'>DIGIONE hesab ID-si</option><option value="link" '+(giftMode==="link"?"selected":"")+'>Birdəfəlik hədiyyə linki</option></select></label><label data-gift-recipient '+(giftMode==="account"?"":"hidden")+'>Alıcının hesab ID-si<input name="giftRecipient" maxlength="36" value="'+esc(giftRecipient)+'" autocomplete="off"></label><label>Şəxsi mesaj<textarea name="giftMessage" maxlength="500" rows="3">'+esc(giftMessage)+'</textarea></label><label class="ct-extension-check"><input name="giftAnonymous" type="checkbox" '+(giftAnonymous?"checked":"")+'> Adımı gizlət</label><small>Hədiyyə yalnız ödəniş və çatdırılma təsdiqləndikdən sonra qəbul edilə bilər. Səbətdəki bütün məhsullar hədiyyə olacaq.</small></fieldset>'
             : "");
-          if(extension.innerHTML) form.querySelector(".ct-summary-lines").before(extension);
           const state = document.createElement("p");
           state.className = "ct-quote";
           state.dataset.quoteStatus = "";
           state.setAttribute("role", "status");
           form.querySelector(".ct-submit").before(state);
-          const methods = document.createElement("fieldset");
-          methods.className = "ct-methods";
-          methods.dataset.quoteMethods = "";
-          form.querySelector(".ct-submit").before(methods);
+          const paymentPanel = document.createElement("section");
+          paymentPanel.className = "ct-pay-panel";
+          paymentPanel.innerHTML = `<header class="ct-pay-heading"><span class="ct-pay-heading-icon">${icon("wallet-cards")}</span><div><h2>Ödəniş üsulu</h2><p>Sənə uyğun ödəniş üsulunu seç.</p></div><span class="ct-pay-secure">${icon("shield-check")} Təhlükəsiz ödəniş</span></header><fieldset class="ct-methods ct-pay-methods" data-quote-methods><legend class="ct-pay-legend">Ödəniş üsulunu seç</legend><p class="ct-pay-empty">Ödəniş üsulları yoxlanılır…</p></fieldset>`;
+          // Keep the checkout form and legal acceptance in the summary; radio
+          // inputs belong to that form via their explicit form attribute.
+          host.querySelector(".ct-items").after(paymentPanel);
+          const discounts = document.createElement("section");
+          discounts.className = "ct-discount-panel";
+          discounts.innerHTML = `<header><span class="ct-pay-heading-icon">${icon("badge-percent")}</span><div><h2>Promokod və bonuslar</h2><p>Alışına uyğun endirimlərdən istifadə et.</p></div></header>`;
+          const discountFields = document.createElement("div");
+          discountFields.className = "ct-discount-fields";
+          discountFields.append(form.querySelector(".ct-promo"), form.querySelector(".ct-bonus"));
+          discounts.append(discountFields);
+          if(extension.innerHTML) discounts.append(extension);
+          discounts.querySelectorAll("input, select, textarea").forEach(input=>input.setAttribute("form",form.id));
+          paymentPanel.after(discounts);
+          host.querySelector(".ct-benefit-strip")?.remove();
           form.querySelector(".ct-submit").textContent =
             "Müqavilələri təsdiqlə və davam et →";
           updateBonus(true);
@@ -250,7 +262,7 @@
       if(upsellDismissed||!window.DigioneApi)return;
       const box=document.createElement("section");
       box.className="ct-upsell";box.dataset.upsell="";
-      host.querySelector(".ct-items")?.after(box);
+      host.querySelector(checkout ? ".ct-discount-panel" : ".ct-items")?.after(box);
       try{
         const query=new URLSearchParams({items:entries().map(i=>i.id).join(","),gift:giftEnabled?"1":"0"});
         const {rows}=await window.DigioneApi.request("upsell?"+query,{signal});
@@ -272,12 +284,15 @@
     }
     function syncPaymentState(){
       const selected = quote?.paymentMethods.find(m=>m.id===paymentChoice);
+      const form = host.querySelector("[data-checkout-form]");
+      const ready = !busy && !!selected && selected.available !== false;
+      if(form) form.dataset.checkoutReady = String(ready);
       const note = host.querySelector(".ct-payment-note");
-      if(note)note.textContent = selected?.id==="wallet" ? selected.available===false ? `Balans kifayət etmir: ${money(selected.shortfallCents)}.` : "Təsdiqlədikdən sonra məbləğ real DIGIONE balansından tutulacaq." : selected?.id==="sandbox" ? "Bu sınaqdır: real ödəniş aparılmır." : "Bu addımda kartından pul çəkilmir. Ödəniş məlumatları sifariş yaradıldıqdan sonra göstərilir.";
+      if(note)note.textContent = !selected ? "Davam etmək üçün əlçatan ödəniş üsulunu seç." : selected.id==="wallet" ? selected.available===false ? `Balans kifayət etmir: ${money(selected.shortfallCents)}.` : "Təsdiqlədikdən sonra məbləğ real DIGIONE balansından tutulacaq." : selected.id==="sandbox" ? "Bu sınaqdır: real ödəniş aparılmır." : "Bu addımda kartından pul çəkilmir. Ödəniş məlumatları sifariş yaradıldıqdan sonra göstərilir.";
       const submit = host.querySelector("button.ct-submit");
       if(submit) {
-        submit.disabled = busy || !selected || selected.available===false;
-        if(!busy) submit.textContent = selected?.id==="wallet" ? `Təsdiqlə və balansdan ${money(quote.totalCents)} ödə →` : "Müqavilələri təsdiqlə və davam et →";
+        submit.disabled = !ready || form?.dataset.checkoutLegalLoading === "true";
+        if(!busy) submit.innerHTML = selected?.id==="wallet" ? `${icon("lock-keyhole")} ${money(quote.totalCents)} ödə ${icon("arrow-right")}` : selected?.id==="sandbox" ? `Test ödənişini tamamla ${icon("arrow-right")}` : `Təsdiqlə və davam et ${icon("arrow-right")}`;
       }
     }
     function validQuote(result) {
@@ -295,6 +310,10 @@
       }
       const submit = host.querySelector("button.ct-submit");
       if (submit) submit.disabled = true;
+      const form = host.querySelector("[data-checkout-form]");
+      if (form) form.dataset.checkoutReady = "false";
+      const methodField = host.querySelector("[data-quote-methods]");
+      if (methodField) methodField.disabled = true;
       quoteTimer = setTimeout(async () => {
         try {
           const body = quoteBody();
@@ -307,6 +326,27 @@
           if (JSON.stringify(body) !== JSON.stringify(quoteBody())) { scheduleQuote(); return; }
           quotedBody = JSON.stringify(body);
           quote = result;
+          if (Number.isSafeInteger(result.subtotalCents)) {
+            const saving = Math.max(0, totals().original - result.subtotalCents);
+            host.querySelector("[data-cart-subtotal]").textContent = money(result.subtotalCents + saving);
+            const productDiscount = host.querySelector("[data-product-discount]");
+            if (productDiscount) {
+              productDiscount.hidden = saving === 0;
+              productDiscount.querySelector("strong").textContent = "−" + money(saving);
+            }
+            const savings = host.querySelector("[data-cart-savings]");
+            if (savings) { savings.hidden = saving === 0; savings.querySelector("b").textContent = money(saving); }
+          }
+          for (const row of host.querySelectorAll("[data-cart-row]")) {
+            const item = result.items?.find(i => i.id === row.dataset.cartRow);
+            if (!item || !Number.isSafeInteger(item.unitCents)) continue;
+            const product = products.get(item.id), saved=Math.max(0,(product?.oldCents || item.unitCents)-item.unitCents);
+            row.querySelector(".ct-unit-price strong").textContent=money(item.unitCents);
+            row.querySelector(".ct-line-total strong").textContent=money(item.unitCents*item.quantity);
+            const before=row.querySelector(".ct-unit-price s"), saving=row.querySelector(".ct-line-total small");
+            if(before)before.hidden=saved===0;
+            if(saving){saving.hidden=saved===0;saving.textContent=money(saved*item.quantity)+" qənaət";}
+          }
           host.querySelector("[data-cart-coupon-note]").hidden = true;
           host.querySelector("[data-coupon-discount]")?.remove();
           if (result.discountCents - (result.loyaltyDiscountCents || 0) > 0) {
@@ -343,30 +383,11 @@
           if (mobileTotal) mobileTotal.textContent = money(result.totalCents);
           host.querySelector("[data-quote-status]").textContent =
             "Endirim və bonus daxil olmaqla yekun: " + money(result.totalCents);
-          const selected = result.paymentMethods.find(m=>m.id===paymentChoice) || result.paymentMethods.find(m=>m.available!==false) || result.paymentMethods[0];
+          const selected = result.paymentMethods.find(m=>m.id===paymentChoice && m.available!==false) || result.paymentMethods.find(m=>m.available!==false);
           paymentChoice = selected?.id || "";
-          const activeMethods = result.paymentMethods.length
-            ? result.paymentMethods.map(m=>`<label class="ct-payment-choice"><input type="radio" name="paymentMethod" value="${esc(m.id)}" ${m.id===paymentChoice?"checked":""}><span>${esc(m.name)}${m.id==="wallet"?`<small>Cari balans: ${money(m.balanceCents)}</small>${m.shortfallCents>0?`<small class="ct-wallet-shortfall">Çatışmayan məbləğ: ${money(m.shortfallCents)}</small>`:""}`:""}</span></label>`).join("")
-            : "<p>Hazırda aktiv ödəniş üsulu yoxdur. Sifariş qəbul edilmir.</p>";
-          const pendingMethods = (result.pendingPaymentMethods || [])
-            .map(
-              (m) =>
-                '<div class="ct-payment-pending" aria-label="' +
-                esc(m.name) +
-                ' — inteqrasiya gözləyir"><span class="ct-payment-pending__name">' +
-                esc(m.name) +
-                '</span><span class="ct-payment-pending__status">Hazırlanır</span><small>' +
-                esc(m.message) +
-                "</small></div>",
-            )
-            .join("");
           host.querySelector("[data-quote-methods]").innerHTML =
-            "<legend>Ödəniş üsulu</legend>" +
-            activeMethods +
-            (result.paymentMethods.some((m) => m.id === "sandbox")
-              ? '<p class="ct-sandbox-note"><strong>TEST REJİMİ</strong> · Simulyasiya edilir; kart məlumatı daxil edilmir və göndərilmir. Pul tutulmur, məhsul çatdırılmır.</p>'
-              : "") +
-            pendingMethods;
+            paymentCards(result.paymentMethods, result.pendingPaymentMethods || [], paymentChoice, "paymentMethod", "ct-checkout-form");
+          host.querySelector("[data-quote-methods]").disabled = false;
           syncPaymentState();
         } catch (e) {
           if (generation !== quoteGeneration || signal.aborted) return;
@@ -377,7 +398,7 @@
       }, 300);
     }
     function summaryMarkup(t) {
-      return `<div class="ct-summary-lines"><div><span>Məhsullar (${t.count} ədəd)</span><strong>${money(t.original)}</strong></div>${t.savings > 0 ? `<div class="ct-discount"><span>Məhsul endirimləri</span><strong>−${money(t.savings)}</strong></div>` : ""}<div data-cart-bonus-line ${t.spent ? "" : "hidden"}><span>Bonusla ödəniş</span><strong>−${money(t.spent)}</strong></div><div><span>Çatdırılma növü</span><span>Rəqəmsal</span></div></div><div class="ct-total"><span>İlkin yekun</span><strong data-cart-total>${money(t.current - t.spent)}</strong><small data-cart-coupon-note ${coupon.trim() ? "" : "hidden"}>Promokod endirimi sifariş zamanı hesablanacaq.</small></div>${t.savings > 0 ? `<div class="ct-savings">${icon("sparkles")}Bu səbətdə <b>${money(t.savings)}</b> qənaət edirsən.</div>` : ""}`;
+      return `<div class="ct-summary-lines"><div><span>Məhsullar (${t.count} ədəd)</span><strong data-cart-subtotal>${money(t.original)}</strong></div><div class="ct-discount" data-product-discount ${t.savings > 0 ? "" : "hidden"}><span>Məhsul endirimləri</span><strong>−${money(t.savings)}</strong></div><div data-cart-bonus-line ${t.spent ? "" : "hidden"}><span>Bonusla ödəniş</span><strong>−${money(t.spent)}</strong></div><div><span>Çatdırılma növü</span><span>Rəqəmsal</span></div></div><div class="ct-total"><span>İlkin yekun</span><strong data-cart-total>${money(t.current - t.spent)}</strong><small data-cart-coupon-note ${coupon.trim() ? "" : "hidden"}>Promokod endirimi sifariş zamanı hesablanacaq.</small></div><div class="ct-savings" data-cart-savings ${t.savings > 0 ? "" : "hidden"}>${icon("sparkles")}Bu səbətdə <b>${money(t.savings)}</b> qənaət edirsən.</div>`;
     }
     function updateBonus(showError = false) {
       const t = totals(),
@@ -395,7 +416,7 @@
       const line = host.querySelector("[data-cart-bonus-line]");
       line.hidden = !t.spent;
       line.querySelector("strong").textContent = "−" + money(t.spent);
-      host.querySelector("[data-cart-coupon-note]").hidden = !coupon.trim();
+      host.querySelector("[data-cart-coupon-note]").hidden = !!quote || !coupon.trim();
       return t.validBonus;
     }
     function setBusy(value) {
@@ -411,10 +432,8 @@
         }
       });
       const submit = host.querySelector("button.ct-submit");
-      if (submit)
-        submit.innerHTML = value
-          ? `${icon("clock")}Sifariş yaradılır…`
-          : `Sifariş yarat${icon("arrow-right")}`;
+      if (submit && value) submit.innerHTML = `<span class="ct-pay-spinner" aria-hidden="true"></span> Ödəniş işlənir…`;
+      if (checkout) syncPaymentState();
     }
     function removed(items, title) {
       const next = shop.getCart();
@@ -540,7 +559,7 @@
       async (event) => {
         if (!event.target.matches("[data-checkout-form]")) return;
         event.preventDefault();
-        if (busy || !options.onSubmit || !updateBonus(true)) return;
+        if (busy || event.target.dataset?.checkoutLegalLoading === "true" || !options.onSubmit || !updateBonus(true)) return;
         if (!quote || !quote.paymentMethods.length) {
           scheduleQuote();
           return;
@@ -628,6 +647,7 @@
   }
   window.DigioneCart = Object.freeze({
     mount,
+    paymentCards,
     unmount(host) {
       instances.get(host)?.destroy();
     },

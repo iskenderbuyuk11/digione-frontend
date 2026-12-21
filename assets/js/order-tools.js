@@ -11,7 +11,7 @@
     refund_pending: "Geri ödəniş gözlənilir",
     refunded: "Geri ödənildi",
   };
-  function decorate(host, order, refresh) {
+  function decorate(host, order, refresh, { showStatus = true } = {}) {
     host.querySelector(".dg-order-tools")?.remove();
     const tools = document.createElement("div");
     tools.className = "dg-order-tools";
@@ -94,7 +94,8 @@
     if (order.status === "pending")
       status.textContent +=
         " · Ödəniş serverdə təsdiqləndikdən sonra sifariş hazırlanacaq.";
-    host.prepend(status, tools);
+    if (showStatus) host.prepend(status, tools);
+    else host.prepend(tools);
   }
   window.DigioneOrderTools = Object.freeze({ decorate, labels });
 })();

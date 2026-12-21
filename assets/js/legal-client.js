@@ -592,6 +592,8 @@
       if (!submit) continue;
       submit.before(container);
       const disabled = submit.disabled;
+      const checkoutForm = form.matches("[data-checkout-form]");
+      if (checkoutForm) form.dataset.checkoutLegalLoading = "true";
       submit.disabled = true;
       mount(container, context, {
         idRequired:
@@ -602,7 +604,10 @@
         .then((r) => {
           if (r.enabled) old?.remove();
           else container.remove();
-          submit.disabled = disabled;
+          if (checkoutForm) {
+            delete form.dataset.checkoutLegalLoading;
+            submit.disabled = form.dataset.checkoutReady !== "true";
+          } else submit.disabled = disabled;
         })
         .catch((e) => {
           container.innerHTML =

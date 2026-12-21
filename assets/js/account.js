@@ -25,21 +25,9 @@
       timeStyle: "short",
       timeZone: "Asia/Baku",
     });
-  const labels = {
-    pending: "Gözləyir",
-    payment_confirmed: "Ödəniş təsdiqlənib",
-    preparing: "Hazırlanır",
-    delivering: "Çatdırılır",
-    failed: "Uğursuz oldu",
-    refund_pending: "Geri ödəniş gözlənilir",
-    completed: "Tamamlanıb",
-    cancelled: "Ləğv edilib",
-    refunded: "Geri qaytarılıb",
-    unpaid: "Ödənilməyib",
-    paid: "Ödənilib",
-  };
   const dedicatedAuth = ["/login", "/register"].includes(path);
-  let summary;
+  let summary, resultTimer, resultVersion = 0, lastResultKey = "", lastResultSignature = "";
+  const icon = name => `<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg#${name}"></use></svg>`;
   function error(message) {
     const node =
       root.querySelector("[data-account-error]") || document.createElement("p");
@@ -104,8 +92,8 @@
       }
       summary = await api.request("customer/summary");
       if (path === "/checkout") {
-        root.classList.add("ct-host");
-        root.innerHTML = `<div class="ct-page-heading"><div><span class="ct-eyebrow">SEÇİMLƏRİNƏ SON BİR BAXIŞ</span><h1>Sifarişi tamamla<span>.</span></h1><p>Məhsullarını yoxla, bonuslarını istifadə et və davam et.</p></div><a class="ct-text-link" href="/cart"><svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg#arrow-left"></use></svg>Səbətə qayıt</a></div><div data-account-content></div>`;
+        root.classList.add("ct-host", "ct-checkout-host");
+        root.innerHTML = `<div class="ct-page-heading ct-checkout-heading"><div><h1>Sifarişi tamamla<span>.</span></h1><p>Məhsullarını yoxla və ödəniş üsulunu seç.</p></div><a class="ct-text-link" href="/cart">${icon("arrow-left")} Səbətə qayıt</a></div><div data-account-content></div>`;
       } else
         root.innerHTML = `<div class="dg-account-top"><div><h1>Müştəri dəstəyi</h1><p>Müraciət göndərin və cavabları burada izləyin.</p></div><a class="dg-account-button dg-account-button--secondary" href="/profile">Şəxsi kabinet</a></div><div data-account-content style="margin-top:24px"></div>`;
       document.title =
@@ -301,17 +289,24 @@
     back.href = "/profile?tab=subscriptions";
     back.textContent = "Abunəliklərimə qayıt";
     const units = { day: "gün", week: "həftə", month: "ay", year: "il" };
-    content.innerHTML = `<section class="dg-account-panel"><h2>${esc(s.name)}</h2><p>Yenilənmə müddəti: ${s.duration} ${units[s.duration_unit]}</p><p>Cari bitmə tarixi: ${date(s.expires_at)}</p><div class="dg-account-total">${money(s.renewal_cents)}</div><fieldset class="dg-renew-payments"><legend>Ödəniş üsulu</legend><label><input type="radio" name="renewPayment" value="wallet" ${summary.walletBalanceCents>=s.renewal_cents||!summary.manualPayments?"checked":""}> DIGIONE balansı ilə ödə <small>Cari balans: ${money(summary.walletBalanceCents)}</small>${summary.walletBalanceCents<s.renewal_cents?`<small class="ct-wallet-shortfall">Çatışmayan məbləğ: ${money(s.renewal_cents-summary.walletBalanceCents)}</small>`:""}</label>${summary.manualPayments?`<label><input type="radio" name="renewPayment" value="manual" ${summary.walletBalanceCents<s.renewal_cents?"checked":""}> Bank köçürməsi</label>`:""}</fieldset><p data-renew-error role="alert"></p><button type="button" class="dg-account-button" data-renew-confirm>Sifarişi yarat və ödənişə keç</button></section>`;
+    const methods = [{id:"wallet",name:"DIGIONE balansı ilə ödə",balanceCents:summary.walletBalanceCents,available:summary.walletBalanceCents>=s.renewal_cents,shortfallCents:Math.max(0,s.renewal_cents-summary.walletBalanceCents)}, ...(summary.manualPayments ? [{id:"manual",name:"Bank köçürməsi"}] : [])];
+    const selected = methods.find(m=>m.available!==false)?.id || "";
+    content.innerHTML = `<section class="ct-renew-panel"><h2>${esc(s.name)}</h2><p>Yenilənmə müddəti: ${s.duration} ${units[s.duration_unit]}</p><p>Cari bitmə tarixi: ${date(s.expires_at)}</p><div class="ct-total"><span>Yenilənmə məbləği</span><strong>${money(s.renewal_cents)}</strong></div><div class="ct-pay-panel"><header class="ct-pay-heading"><span class="ct-pay-heading-icon">${icon("wallet-cards")}</span><div><h2>Ödəniş üsulu</h2><p>Abunəliyini yeniləmək üçün seç.</p></div></header><fieldset class="ct-pay-methods">${window.DigioneCart.paymentCards(methods,[],selected,"renewPayment")}</fieldset></div><p data-renew-error role="alert" hidden></p><button type="button" class="ct-result-btn ct-result-primary" data-renew-confirm>Təsdiqlə və davam et ${icon("arrow-right")}</button></section>`;
     const b = content.querySelector("[data-renew-confirm]");
-    let key = crypto.randomUUID(), lastMethod = "";
+    let busy = false;
     const selectedMethod = () => content.querySelector('[name="renewPayment"]:checked')?.value;
-    const update = () => {b.disabled=selectedMethod()==="wallet" && summary.walletBalanceCents<s.renewal_cents;};
+    const update = () => {const method=selectedMethod();b.disabled=busy || !method || (method==="wallet" && summary.walletBalanceCents<s.renewal_cents);if(!busy)b.innerHTML=method==="wallet"?`${icon("lock-keyhole")} ${money(s.renewal_cents)} ödə`: `Təsdiqlə və davam et ${icon("arrow-right")}`;};
     content.querySelectorAll('[name="renewPayment"]').forEach(el=>el.addEventListener("change",update));update();
     b.onclick = async () => {
       const method=selectedMethod();
-      if(method==="wallet" && summary.walletBalanceCents<s.renewal_cents)return;
-      if(lastMethod && method!==lastMethod)key=crypto.randomUUID();lastMethod=method;
-      b.disabled = true;
+      if(busy || !method || (method==="wallet" && summary.walletBalanceCents<s.renewal_cents))return;
+      const storageKey = "digione-pending-renewal:" + summary.customer.id + ":" + s.id + ":" + method;
+      let key = crypto.randomUUID();
+      try { key=sessionStorage.getItem(storageKey)||key;sessionStorage.setItem(storageKey,key); } catch {}
+      busy = true;update();
+      const fields=content.querySelector(".ct-pay-methods");fields.disabled=true;
+      b.innerHTML='<span class="ct-pay-spinner" aria-hidden="true"></span> Ödəniş işlənir…';
+      const errorNode=content.querySelector("[data-renew-error]");errorNode.hidden=true;
       try {
         const { order } = await api.request("customer/orders", {
           method: "POST",
@@ -322,44 +317,85 @@
           "",
           "/checkout?order=" + encodeURIComponent(order.id),
         );
+        try { sessionStorage.removeItem(storageKey); } catch {}
         await openOrder(order.id);
       } catch (e) {
-        content.querySelector("[data-renew-error]").textContent = e.message;
-        b.disabled = false;
+        errorNode.textContent = e.message;errorNode.hidden=false;
+        busy=false;fields.disabled=false;update();
       }
     };
   }
-  async function openOrder(id) {
+  function resultContent() {
+    root.classList.add("ct-result-mode");
+    root.querySelector(".ct-page-heading").hidden = true;
+    const content=root.querySelector("[data-account-content]");
+    content.classList.remove("ct-checkout-mode", "ct-surface");
+    return content;
+  }
+  function bindResult(content, retry, focus = true) {
+    content.querySelector("[data-result-refresh]")?.addEventListener("click", retry);
+    if(focus) content.querySelector("[data-result-heading]")?.focus({preventScroll:true});
+  }
+  function scheduleStatus(id, delay=15000) {
+    clearTimeout(resultTimer);
+    resultTimer=setTimeout(()=>{
+      if(new URLSearchParams(location.search).get("order")!==id || !root.isConnected)return;
+      if(document.visibilityState==="hidden") {scheduleStatus(id,delay);return;}
+      openOrder(id,{background:true});
+    },delay);
+  }
+  async function openOrder(id, { background = false } = {}) {
+    clearTimeout(resultTimer);
+    const version = ++resultVersion, content=resultContent(), ui=window.DigioneCheckoutResult;
+    if(!background) {
+      document.title="Ödəniş yoxlanılır — Digione.az";
+      content.innerHTML=ui.statusMarkup("checking");
+      window.scrollTo({top:0,behavior:"instant"});
+    }
     try {
-      const o = await api.request("customer/orders/" + id);
-      if(o.payment_method==="wallet")document.dispatchEvent(new Event("digione:auth-change"));
-      const content = root.querySelector("[data-account-content]");
-      content.innerHTML = `<section class="dg-account-panel" data-order-result="${esc(o.payment_status)}"><h2>DGN-${o.number}</h2><p>${labels[o.status]} · ${labels[o.payment_status]} · ${date(o.created_at)}</p><p>Ödəniş üsulu: ${o.payment_method==="wallet"?"DIGIONE balansı":o.payment_method==="manual"?"Bank köçürməsi":"Ödəniş provayderi"}</p>${o.items.map((i) => `<div class="dg-account-line"><span>${esc(i.name)} · ${i.quantity} ədəd${i.game_account?.playerId ? `<small class="pg-order-account">PUBG Mobile ID: ${esc(i.game_account.playerId)} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><strong>${money(i.unit_cents * i.quantity)}</strong></div>`).join("")}<div class="dg-account-total">${money(o.total_cents)}</div>${o.payment_status === "unpaid" ? `<h3>Ödəniş məlumatları</h3><p>${esc(summary.paymentInstructions || "Ödəniş üsulunun təlimatları hələ əlavə edilməyib. Dəstək bölməsinə müraciət et.")}</p><small>Ödəniş serverdə yoxlandıqdan sonra status yenilənəcək.</small>` : ""}${o.codes?.length ? "<h3>Məhsul kodların</h3>" + o.codes.map((c) => `<div class="dg-account-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><br><code>${esc(c.code)}</code></div>`).join("") : ""}<h3 style="margin-top:26px">Sifariş tarixçəsi</h3>${o.history.map((h) => `<div class="dg-account-line"><span>${esc(labels[h.status] || h.status)}<br><small>${esc(h.note)}</small></span><small>${date(h.created_at)}</small></div>`).join("")}<div style="margin-top:25px"><a class="dg-account-button dg-account-button--secondary" href="/profile?tab=orders">Sifarişlərimə qayıt</a></div></section>`;
-        if(o.gift){
-          const panel=content.querySelector("[data-order-result]");
-          const giftLink=document.createElement("a");
-          giftLink.className="dg-account-button dg-account-button--secondary";
-          giftLink.href="/profile?tab=gifts";
-          giftLink.textContent="Hədiyyəni idarə et";
-          panel.append(giftLink);
-        }
-        window.DigioneOrderTools?.decorate(content, o, () => openOrder(id));
+      // GET reads the authenticated customer's order; query parameters never
+      // decide the payment result and cannot start another payment.
+      const o = await api.request("customer/orders/" + encodeURIComponent(id));
+      if(version!==resultVersion)return;
+      const state=ui.stateFor(o), key=o.id+":"+state;
+      const signature=JSON.stringify([key,o.status,o.payment_status,o.updated_at,o.history?.length,o.codes?.length]);
+      if(!background || signature!==lastResultSignature) {
+        content.innerHTML=ui.orderMarkup(o,{instructions:summary.paymentInstructions,celebrate:state==="paid"&&key!==lastResultKey});
+        document.title=content.querySelector("[data-result-heading]").textContent+" — Digione.az";
+        bindResult(content,()=>openOrder(id),!background);
+        window.DigioneOrderTools?.decorate(content.querySelector("[data-result-tools]"),o,()=>openOrder(id),{showStatus:false});
+        if(o.payment_method==="wallet"&&o.payment_status==="paid"&&key!==lastResultKey)document.dispatchEvent(new Event("digione:auth-change"));
+        lastResultKey=key;lastResultSignature=signature;
+      }
+      if(state==="pending" || state==="refund_pending" || (state==="paid" && o.status!=="completed")) {
+        scheduleStatus(id);
+      }
     } catch (e) {
-      error(e.message);
+      if(version!==resultVersion)return;
+      if(background){scheduleStatus(id,30000);return;}
+      content.innerHTML=ui.statusMarkup("error",e.message);
+      document.title="Status yoxlanıla bilmədi — Digione.az";
+      bindResult(content,()=>openOrder(id));
     }
   }
 
   async function openSandboxPayment(id) {
+    clearTimeout(resultTimer);
+    const version=++resultVersion, content=resultContent(),ui=window.DigioneCheckoutResult;
+    content.innerHTML=ui.statusMarkup("checking");
     try {
-      const { testPayment: payment } = await api.request(
-        "customer/sandbox-payments/" + encodeURIComponent(id),
-      );
-      const content = root.querySelector("[data-account-content]");
-      content.innerHTML = `<section class="dg-account-panel dg-sandbox-result" data-order-result="test_succeeded"><span class="dg-sandbox-banner">TEST ÖDƏNİŞİ · YALNIZ SİMULYASİYA</span><h2>${esc(payment.number)}</h2><h3>Sınaq uğurla tamamlandı</h3><p>Bu real ödəniş deyil. Kart məlumatı daxil edilməyib və göndərilməyib; heç bir məbləğ tutulmayıb. Bu sınaq məhsul çatdırmır və real sifarişlərin ödəniş statusuna təsir etmir.</p>${payment.items.map((item) => `<div class="dg-account-line"><span>${esc(item.name)}${item.variantName ? ` · ${esc(item.variantName)}` : ""} · ${item.quantity} ədəd</span><strong>${money(item.unitCents * item.quantity)}</strong></div>`).join("")}<div class="dg-account-total">Test məbləği: ${money(payment.totalCents)}</div><p><small>Admin panelində “Test ödənişləri” bölməsindən TST nömrəsi ilə baxa bilərsiniz.</small></p><div style="margin-top:25px"><a class="dg-account-button dg-account-button--secondary" href="/profile?tab=orders">Profilə qayıt</a></div></section>`;
-    } catch (e) {
-      error(e.message);
+      const { testPayment: payment } = await api.request("customer/sandbox-payments/" + encodeURIComponent(id));
+      if(version!==resultVersion)return;
+      content.innerHTML=ui.sandboxMarkup(payment);
+      bindResult(content,()=>openSandboxPayment(id));
+      document.title=content.querySelector("[data-result-heading]").textContent+" — Digione.az";
+    } catch(e) {
+      if(version!==resultVersion)return;
+      content.innerHTML=ui.statusMarkup("error",e.message);
+      bindResult(content,()=>openSandboxPayment(id));
     }
   }
+  window.addEventListener("pagehide",()=>{clearTimeout(resultTimer);resultVersion++;});
 
   load();
 })();
