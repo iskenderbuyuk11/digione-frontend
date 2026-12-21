@@ -235,7 +235,7 @@ async function render() {
       );
     } else if (module.id === "developer-access") {
       const { developerAccessPage } =
-        await import("./developer-access.js?v=74356f822032");
+        await import("./developer-access.js?v=f4f6ebe0a9e8");
       await developerAccessPage(
         main,
         heading(module, "", "Texniki rejim və developer giriş icazələri."),
