@@ -70,6 +70,7 @@
       },
     };
     instances.set(host, controller);
+    let paymentChoice = "";
     let quote = null,
       quoteGeneration = 0,
       quoteTimer;
@@ -268,6 +269,16 @@
         ...(giftEnabled ? {gift:{mode:giftMode,recipientId:giftMode==="account"?giftRecipient.trim():undefined,message:giftMessage,anonymous:giftAnonymous}} : {}),
       };
     }
+    function syncPaymentState(){
+      const selected = quote?.paymentMethods.find(m=>m.id===paymentChoice);
+      const note = host.querySelector(".ct-payment-note");
+      if(note)note.textContent = selected?.id==="wallet" ? selected.available===false ? `Balans kifayət etmir: ${money(selected.shortfallCents)}.` : "Təsdiqlədikdən sonra məbləğ real DIGIONE balansından tutulacaq." : selected?.id==="sandbox" ? "Bu sınaqdır: real ödəniş aparılmır." : "Bu addımda kartından pul çəkilmir. Ödəniş məlumatları sifariş yaradıldıqdan sonra göstərilir.";
+      const submit = host.querySelector("button.ct-submit");
+      if(submit) {
+        submit.disabled = busy || !selected || selected.available===false;
+        if(!busy) submit.textContent = selected?.id==="wallet" ? `Təsdiqlə və balansdan ${money(quote.totalCents)} ödə →` : "Müqavilələri təsdiqlə və davam et →";
+      }
+    }
     function scheduleQuote() {
       quote = null;
       const generation = ++quoteGeneration;
@@ -323,19 +334,10 @@
           if (mobileTotal) mobileTotal.textContent = money(result.totalCents);
           host.querySelector("[data-quote-status]").textContent =
             "Endirim və bonus daxil olmaqla yekun: " + money(result.totalCents);
+          const selected = result.paymentMethods.find(m=>m.id===paymentChoice) || result.paymentMethods.find(m=>m.available!==false) || result.paymentMethods[0];
+          paymentChoice = selected?.id || "";
           const activeMethods = result.paymentMethods.length
-            ? result.paymentMethods
-                .map(
-                  (m, i) =>
-                    '<label><input type="radio" name="paymentMethod" value="' +
-                    esc(m.id) +
-                    '" ' +
-                    (i === 0 ? "checked" : "") +
-                    "> " +
-                    esc(m.name) +
-                    "</label>",
-                )
-                .join("")
+            ? result.paymentMethods.map(m=>`<label class="ct-payment-choice"><input type="radio" name="paymentMethod" value="${esc(m.id)}" ${m.id===paymentChoice?"checked":""}><span>${esc(m.name)}${m.id==="wallet"?`<small>Cari balans: ${money(m.balanceCents)}</small>${m.shortfallCents>0?`<small class="ct-wallet-shortfall">Çatışmayan məbləğ: ${money(m.shortfallCents)}</small>`:""}`:""}</span></label>`).join("")
             : "<p>Hazırda aktiv ödəniş üsulu yoxdur. Sifariş qəbul edilmir.</p>";
           const pendingMethods = (result.pendingPaymentMethods || [])
             .map(
@@ -356,14 +358,7 @@
               ? '<p class="ct-sandbox-note"><strong>TEST REJİMİ</strong> · Simulyasiya edilir; kart məlumatı daxil edilmir və göndərilmir. Pul tutulmur, məhsul çatdırılmır.</p>'
               : "") +
             pendingMethods;
-          const paymentNote = host.querySelector(".ct-payment-note");
-          if (paymentNote)
-            paymentNote.textContent = result.paymentMethods.some(
-              (m) => m.id === "sandbox",
-            )
-              ? "Bu sınaqdır: real ödəniş, sifariş və məhsul çatdırılması aparılmır."
-              : "Bu addımda kartından pul çəkilmir. Ödəniş məlumatları sifariş yaradıldıqdan sonra göstərilir.";
-          submit.disabled = !result.paymentMethods.length;
+          syncPaymentState();
         } catch (e) {
           if (generation !== quoteGeneration || signal.aborted) return;
           const n = host.querySelector("[data-quote-status]");
@@ -503,6 +498,7 @@
       "input",
       (event) => {
         const name=event.target.name;
+        if(name==="paymentMethod"){paymentChoice=event.target.value;syncPaymentState();return;}
         if(name==="familyBonus")familyBonus=event.target.value;
         if(name==="giftEnabled"){giftEnabled=event.target.checked;host.querySelector("[data-gift-fields]").hidden=!giftEnabled;renderUpsell();}
         if(name==="giftMode"){giftMode=event.target.value;host.querySelector("[data-gift-recipient]").hidden=giftMode!=="account";}
@@ -540,6 +536,8 @@
           scheduleQuote();
           return;
         }
+        const selected = quote.paymentMethods.find(m=>m.id===host.querySelector('[name="paymentMethod"]:checked')?.value);
+        if(!selected || selected.available===false){syncPaymentState();return;}
         const t = totals(),
           error = host.querySelector("[data-checkout-error]");
         error.hidden = true;
@@ -561,8 +559,8 @@
           );
           await options.onSubmit({
             ...quoteBody(),
-            paymentMethod:
-              host.querySelector('[name="paymentMethod"]:checked')?.value || "",
+            paymentMethod: selected.id,
+            ...(selected.id==="wallet" ? {expectedTotalCents:quote.totalCents} : {}),
             ...(Object.keys(gameAccounts).length
               ? {
                   gameAccounts,
@@ -579,6 +577,7 @@
         } finally {
           if (!signal.aborted) {
             setBusy(false);
+            if (selected.id==="wallet") scheduleQuote();
             if (snapshot !== JSON.stringify(shop.getCart())) render();
           }
         }

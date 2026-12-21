@@ -2948,3 +2948,7 @@ small {
 .a-fields [data-field^="subscription"][hidden] {
   display: none !important;
 }
+.a-wallet-summary { display: grid; gap: 5px; padding: 14px; background: rgba(255, 215, 0, .055); border: 1px solid rgba(255, 215, 0, .2); border-radius: 12px; margin: 12px 0; min-width: 0; overflow-wrap: anywhere; }
+.a-wallet-summary h2, .a-wallet-summary strong[data-wallet-preview] { font-size: 22px; margin: 0; color: #e8b300; }
+.a-wallet-summary small, .a-wallet-summary span { font-size: 12px; }
+[data-wallet-validation] { color: #dd6767; }

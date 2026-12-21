@@ -301,15 +301,21 @@
     back.href = "/profile?tab=subscriptions";
     back.textContent = "Abunəliklərimə qayıt";
     const units = { day: "gün", week: "həftə", month: "ay", year: "il" };
-    content.innerHTML = `<section class="dg-account-panel"><h2>${esc(s.name)}</h2><p>Yenilənmə müddəti: ${s.duration} ${units[s.duration_unit]}</p><p>Cari bitmə tarixi: ${date(s.expires_at)}</p><div class="dg-account-total">${money(s.renewal_cents)}</div><p>Ödəniş üsulu: bank köçürməsi. Ödəniş məlumatları sifariş yaradıldıqdan sonra göstərilir.</p><p data-renew-error role="alert"></p><button type="button" class="dg-account-button" data-renew-confirm>Sifarişi yarat və ödənişə keç</button></section>`;
+    content.innerHTML = `<section class="dg-account-panel"><h2>${esc(s.name)}</h2><p>Yenilənmə müddəti: ${s.duration} ${units[s.duration_unit]}</p><p>Cari bitmə tarixi: ${date(s.expires_at)}</p><div class="dg-account-total">${money(s.renewal_cents)}</div><fieldset class="dg-renew-payments"><legend>Ödəniş üsulu</legend><label><input type="radio" name="renewPayment" value="wallet" ${summary.walletBalanceCents>=s.renewal_cents||!summary.manualPayments?"checked":""}> DIGIONE balansı ilə ödə <small>Cari balans: ${money(summary.walletBalanceCents)}</small>${summary.walletBalanceCents<s.renewal_cents?`<small class="ct-wallet-shortfall">Çatışmayan məbləğ: ${money(s.renewal_cents-summary.walletBalanceCents)}</small>`:""}</label>${summary.manualPayments?`<label><input type="radio" name="renewPayment" value="manual" ${summary.walletBalanceCents<s.renewal_cents?"checked":""}> Bank köçürməsi</label>`:""}</fieldset><p data-renew-error role="alert"></p><button type="button" class="dg-account-button" data-renew-confirm>Sifarişi yarat və ödənişə keç</button></section>`;
     const b = content.querySelector("[data-renew-confirm]");
-    const key = crypto.randomUUID();
+    let key = crypto.randomUUID(), lastMethod = "";
+    const selectedMethod = () => content.querySelector('[name="renewPayment"]:checked')?.value;
+    const update = () => {b.disabled=selectedMethod()==="wallet" && summary.walletBalanceCents<s.renewal_cents;};
+    content.querySelectorAll('[name="renewPayment"]').forEach(el=>el.addEventListener("change",update));update();
     b.onclick = async () => {
+      const method=selectedMethod();
+      if(method==="wallet" && summary.walletBalanceCents<s.renewal_cents)return;
+      if(lastMethod && method!==lastMethod)key=crypto.randomUUID();lastMethod=method;
       b.disabled = true;
       try {
         const { order } = await api.request("customer/orders", {
           method: "POST",
-          body: { renewalSubscriptionId: s.id, idempotencyKey: key },
+          body: { renewalSubscriptionId: s.id, idempotencyKey: key, paymentMethod:method, ...(method==="wallet"?{expectedTotalCents:Number(s.renewal_cents)}:{}) },
         });
         history.replaceState(
           null,
@@ -326,8 +332,9 @@
   async function openOrder(id) {
     try {
       const o = await api.request("customer/orders/" + id);
+      if(o.payment_method==="wallet")document.dispatchEvent(new Event("digione:auth-change"));
       const content = root.querySelector("[data-account-content]");
-      content.innerHTML = `<section class="dg-account-panel" data-order-result="${esc(o.payment_status)}"><h2>DGN-${o.number}</h2><p>${labels[o.status]} · ${labels[o.payment_status]} · ${date(o.created_at)}</p>${o.items.map((i) => `<div class="dg-account-line"><span>${esc(i.name)} · ${i.quantity} ədəd${i.game_account?.playerId ? `<small class="pg-order-account">PUBG Mobile ID: ${esc(i.game_account.playerId)} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><strong>${money(i.unit_cents * i.quantity)}</strong></div>`).join("")}<div class="dg-account-total">${money(o.total_cents)}</div>${o.payment_status === "unpaid" ? `<h3>Ödəniş məlumatları</h3><p>${esc(summary.paymentInstructions || "Ödəniş üsulunun təlimatları hələ əlavə edilməyib. Dəstək bölməsinə müraciət et.")}</p><small>Ödəniş serverdə yoxlandıqdan sonra status yenilənəcək.</small>` : ""}${o.codes?.length ? "<h3>Məhsul kodların</h3>" + o.codes.map((c) => `<div class="dg-account-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><br><code>${esc(c.code)}</code></div>`).join("") : ""}<h3 style="margin-top:26px">Sifariş tarixçəsi</h3>${o.history.map((h) => `<div class="dg-account-line"><span>${esc(labels[h.status] || h.status)}<br><small>${esc(h.note)}</small></span><small>${date(h.created_at)}</small></div>`).join("")}<div style="margin-top:25px"><a class="dg-account-button dg-account-button--secondary" href="/profile?tab=orders">Sifarişlərimə qayıt</a></div></section>`;
+      content.innerHTML = `<section class="dg-account-panel" data-order-result="${esc(o.payment_status)}"><h2>DGN-${o.number}</h2><p>${labels[o.status]} · ${labels[o.payment_status]} · ${date(o.created_at)}</p><p>Ödəniş üsulu: ${o.payment_method==="wallet"?"DIGIONE balansı":o.payment_method==="manual"?"Bank köçürməsi":"Ödəniş provayderi"}</p>${o.items.map((i) => `<div class="dg-account-line"><span>${esc(i.name)} · ${i.quantity} ədəd${i.game_account?.playerId ? `<small class="pg-order-account">PUBG Mobile ID: ${esc(i.game_account.playerId)} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><strong>${money(i.unit_cents * i.quantity)}</strong></div>`).join("")}<div class="dg-account-total">${money(o.total_cents)}</div>${o.payment_status === "unpaid" ? `<h3>Ödəniş məlumatları</h3><p>${esc(summary.paymentInstructions || "Ödəniş üsulunun təlimatları hələ əlavə edilməyib. Dəstək bölməsinə müraciət et.")}</p><small>Ödəniş serverdə yoxlandıqdan sonra status yenilənəcək.</small>` : ""}${o.codes?.length ? "<h3>Məhsul kodların</h3>" + o.codes.map((c) => `<div class="dg-account-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><br><code>${esc(c.code)}</code></div>`).join("") : ""}<h3 style="margin-top:26px">Sifariş tarixçəsi</h3>${o.history.map((h) => `<div class="dg-account-line"><span>${esc(labels[h.status] || h.status)}<br><small>${esc(h.note)}</small></span><small>${date(h.created_at)}</small></div>`).join("")}<div style="margin-top:25px"><a class="dg-account-button dg-account-button--secondary" href="/profile?tab=orders">Sifarişlərimə qayıt</a></div></section>`;
         if(o.gift){
           const panel=content.querySelector("[data-order-result]");
           const giftLink=document.createElement("a");

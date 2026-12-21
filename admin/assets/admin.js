@@ -497,7 +497,7 @@ function tableColumns(module) {
     return ["Sifariş", "Provayder / istinad", "Məbləğ", "Status", "Tarix"];
 
   if (module.id === "customers")
-    return ["Müştəri", "Telefon", "Alış məbləği", "Sifariş", "Bonus", "Status"];
+    return ["Müştəri", "Telefon", "Alış məbləği", "Sifariş", "Pul balansı", "Bonus", "Status"];
   if (module.id === "audit")
     return ["Administrator", "Əməliyyat", "Bölmə", "Qeyd", "Tarix"];
   if (module.id === "notifications")
@@ -570,7 +570,7 @@ function rowCells(module, row) {
     case "payments":
       return [
         link("DGN-" + d.number, route("orders", d.order_id)),
-        `${esc(d.provider)}<small>${esc(d.reference)}</small>`,
+        `${esc(({wallet:"DIGIONE balansı",wallet_refund:"Balansa geri ödəniş"})[d.provider]||d.provider)}<small>${esc(d.reference)}</small>`,
         money(d.amount_cents),
         badge(d.status),
         date(d.verified_at),
@@ -581,6 +581,7 @@ function rowCells(module, row) {
         esc(d.phone || "—"),
         money(d.spending),
         d.order_count,
+        money(d.wallet_balance_cents),
         `${d.bonus_balance} xal`,
         badge(d.active),
       ];
@@ -623,7 +624,7 @@ function rowActions(module, row) {
   if (module.id === "payments")
     return ico("eye", "payment-order", "Sifarişə bax");
   if (module.id === "orders") return ico("eye", "detail", "Sifarişə bax");
-  if (module.id === "customers") return ico("eye", "detail", "Müştəriyə bax");
+  if (module.id === "customers") return ico("eye", "detail", "Müştəriyə bax")+(canEditWallet()?ico("wallet-cards","wallet-edit","Balansı redaktə et"):"");
   return (
     ico("eye", "edit", "Bax və ya redaktə et") +
     (allowed(module.id, "create")
@@ -1022,7 +1023,7 @@ async function orderPage(id, version) {
       `<a class="a-button" href="${route("orders")}" data-route>Sifarişlərə qayıt</a>`,
       `${date(o.created_at)} · Ödəniş və sifariş statusları ayrıca saxlanılır.`,
     ) +
-    `<div class="a-detail-grid">${panel("Sifariş məlumatları", `<div class="a-detail-row"><span>Müştəri</span><strong>${esc(o.customer_name)}</strong></div><div class="a-detail-row"><span>E-poçt</span><strong>${esc(o.customer_email)}</strong></div><div class="a-detail-row"><span>Telefon</span><strong>${esc(o.customer_phone || "—")}</strong></div><div class="a-detail-row"><span>Sifariş statusu</span>${badge(o.status)}</div><div class="a-detail-row"><span>Ödəniş statusu</span>${badge(o.payment_status)}</div><div class="a-detail-row"><span>Ödəniş üsulu</span><strong>${esc(labels[o.payment_method] || o.payment_method)}</strong></div><div class="a-detail-row"><span>Yekun</span><strong>${money(o.total_cents)}</strong></div><div class="a-detail-row"><span>Bonus istifadəsi</span><strong>${o.bonus_spent} xal</strong></div><div class="a-heading-actions" style="margin-top:20px">${allowed("payments", "update") && ["unpaid", "failed"].includes(o.payment_status) ? `<button class="a-button" type="button" data-order-payment="${o.id}">${icon("wallet-cards")}Ödənişi qeyd et</button>` : ""}${allowed("payments", "update") && o.payment_status === "paid" ? `<button class="a-button" type="button" data-order-refund="${o.id}">Real geriödəməni qeyd et</button>` : ""}</div>`)}${panel(
+    `<div class="a-detail-grid">${panel("Sifariş məlumatları", `<div class="a-detail-row"><span>Müştəri</span><strong>${esc(o.customer_name)}</strong></div><div class="a-detail-row"><span>E-poçt</span><strong>${esc(o.customer_email)}</strong></div><div class="a-detail-row"><span>Telefon</span><strong>${esc(o.customer_phone || "—")}</strong></div><div class="a-detail-row"><span>Sifariş statusu</span>${badge(o.status)}</div><div class="a-detail-row"><span>Ödəniş statusu</span>${badge(o.payment_status)}</div><div class="a-detail-row"><span>Ödəniş üsulu</span><strong>${esc(o.payment_method==="wallet"?"DIGIONE balansı":labels[o.payment_method] || o.payment_method)}</strong></div><div class="a-detail-row"><span>Yekun</span><strong>${money(o.total_cents)}</strong></div><div class="a-detail-row"><span>Bonus istifadəsi</span><strong>${o.bonus_spent} xal</strong></div><div class="a-heading-actions" style="margin-top:20px">${allowed("payments", "update") && o.payment_method!=="wallet" && ["unpaid", "failed"].includes(o.payment_status) ? `<button class="a-button" type="button" data-order-payment="${o.id}">${icon("wallet-cards")}Ödənişi qeyd et</button>` : ""}${allowed("payments", "update") && o.payment_status === "paid" ? `<button class="a-button" type="button" data-order-refund="${o.id}" data-payment-method="${esc(o.payment_method)}">${o.payment_method==="wallet"?"Balansa geri qaytar":"Real geriödəməni qeyd et"}</button>` : ""}</div>`)}${panel(
       "Məhsullar",
       simpleList(
         o.items,
@@ -1044,14 +1045,14 @@ async function orderPage(id, version) {
     }
   };
 }
-async function paymentDialog(orderId = "", refund = false) {
+async function paymentDialog(orderId = "", refund = false, wallet = false) {
   return modal(
-    refund ? "Real geriödəməni qeydə al" : "Manual ödənişi təsdiqlə",
-    `<p>${refund ? "Bu əməliyyat pul köçürmür. Əvvəlcə bankda real geriödəməni edin, sonra istinadını qeydə alın." : "Yalnız real ödənişi bank və ya provayderdə yoxladıqdan sonra təsdiqləyin. Bu əməliyyat pul çəkmir."}</p><label>Sifariş ID-si<input data-payment-order value="${esc(orderId)}" ${orderId ? "readonly" : ""}></label><label>Bank / provayder istinadı<input data-payment-reference maxlength="200"></label><label><input type="checkbox" data-payment-confirmed> Real əməliyyatı yoxlamışam və təsdiq edirəm.</label>`,
+    refund ? (wallet?"Balansa geri qaytar":"Geri ödənişi təsdiqlə") : "Manual ödənişi təsdiqlə",
+    `<p>${refund ? wallet ? "Məbləğ müştərinin DIGIONE pul balansına qaytarılacaq. Bank köçürməsi tələb olunmur." : "Balansla ödənilmiş sifarişlər balansa qaytarılır. Bank ödənişləri üçün əvvəlcə provayderdə geri ödənişi həyata keçirin." : "Yalnız real ödənişi bank və ya provayderdə yoxladıqdan sonra təsdiqləyin. Bu əməliyyat pul çəkmir."}</p><label>Sifariş ID-si<input data-payment-order value="${esc(orderId)}" ${orderId ? "readonly" : ""}></label><label>${wallet?"Geri ödənişin səbəbi":refund?"Səbəb / bank istinadı":"Bank / provayder istinadı"}<input data-payment-reference maxlength="200"></label><label><input type="checkbox" data-payment-confirmed> Real əməliyyatı yoxlamışam və təsdiq edirəm.</label>`,
     [
       { label: "Ləğv et" },
       {
-        label: refund ? "Geriödəməni qeyd et" : "Ödənişi təsdiqlə",
+        label: refund ? wallet?"Balansa qaytar":"Geri ödənişi təsdiqlə" : "Ödənişi təsdiqlə",
         style: "a-button--primary",
         run: async (d) => {
           await api("admin/payments/" + (refund ? "refund" : "confirm"), {
@@ -1151,11 +1152,41 @@ async function rolesDialog(refresh) {
   }
   show();
 }
+function canEditWallet(){return allowed("customers","update")&&allowed("payments","update");}
+function walletHistoryTable(rows){
+  if(!rows?.length)return "<p>Balans əməliyyatı yoxdur.</p>";
+  return `<div class="a-table-wrap"><table class="a-table"><thead><tr><th>Əməliyyat / ID</th><th>Tarix</th><th>Əvvəlki balans</th><th>Məbləğ</th><th>Yeni balans</th><th>Sifariş</th><th>Administrator</th><th>Səbəb</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(({admin_add:"Vəsait əlavə et",admin_subtract:"Vəsait çıx",admin_set:"Balansı təyin et",order_payment:"Sifariş ödənişi",order_refund:"Geri ödəniş"})[r.operation_type]||r.reason)}<small>${esc(r.id)}</small></td><td>${date(r.created_at)}</td><td>${money(r.balance_before_cents)}</td><td>${Number(r.amount_cents)>0?"+":""}${money(r.amount_cents)}</td><td>${money(r.balance_after_cents)}</td><td>${r.order_number?`DGN-${esc(r.order_number)}`:"—"}</td><td>${esc(r.admin_name||"Sistem")}</td><td>${esc(r.admin_reason||"—")}</td></tr>`).join("")}</tbody></table></div>`;
+}
+async function walletDialog(id){
+  if(!canEditWallet())return;
+  const d=await api("admin/customers/"+encodeURIComponent(id));
+  const before=Number(d.walletBalanceCents), requestId=crypto.randomUUID();
+  const getAmount=dialog=>{
+    const raw=dialog.querySelector("[data-wallet-amount]").value.trim();
+    if(!/^\d+(?:[.,]\d{1,2})?$/.test(raw))return NaN;
+    const parts=raw.replace(",",".").split(".");
+    return Number(parts[0])*100+Number((parts[1]||"").padEnd(2,"0"));
+  };
+  const getValues=dialog=>{
+    const action=dialog.querySelector("[data-wallet-action]").value, amountCents=getAmount(dialog);
+    const after=action==="add"?before+amountCents:action==="subtract"?before-amountCents:amountCents;
+    return {action,amountCents,after,reason:dialog.querySelector("[data-wallet-reason]").value.trim()};
+  };
+  const valid=v=>Number.isSafeInteger(v.amountCents)&&v.amountCents>=0&&v.after>=0&&v.after<=2147483647&&v.after!==before&&v.reason.length>=3&&v.reason.length<=1000;
+  const pending=modal("Balansı redaktə et",`<div class="a-wallet-summary"><strong>${esc(d.name)}</strong><small>ID: ${esc(d.id)}</small><span>Cari pul balansı</span><h2>${money(before)}</h2></div><label>Əməliyyat<select data-wallet-action><option value="add">Balansa vəsait əlavə et</option><option value="subtract">Balansdan vəsait çıx</option><option value="set">Balansı müəyyən məbləğə təyin et</option></select></label><label>Məbləğ (AZN)<input type="text" inputmode="decimal" placeholder="0.00" data-wallet-amount maxlength="12"></label><label>Səbəb (yalnız heyət görür)<textarea data-wallet-reason required minlength="3" maxlength="1000" rows="3"></textarea></label><div class="a-wallet-summary"><span>Əməliyyatdan sonrakı balans</span><strong data-wallet-preview>${money(before)}</strong><small data-wallet-validation role="status"></small></div><p class="a-note">Bu, real pul balansına dəyişiklik edir. Bonus balansına təsir etmir və satış gəliri yaratmır.</p>`,[{label:"Ləğv et"},{label:"Təsdiqlə",style:"a-button--primary",run:async dialog=>{
+    const v=getValues(dialog);if(!valid(v))throw new Error("Məbləği və səbəbi yoxlayın.");
+    const response=await api("admin/customers/"+encodeURIComponent(id)+"/wallet",{method:"POST",body:{action:v.action,amountCents:v.amountCents,expectedBalanceCents:before,reason:v.reason,requestId}});
+    toast("Pul balansı yeniləndi: "+money(response.walletBalanceCents));render();
+  }}]);
+  const dialog=document.querySelector("[data-dialog]");
+  const preview=()=>{const v=getValues(dialog);dialog.querySelector("[data-wallet-preview]").textContent=Number.isSafeInteger(v.after)&&v.after>=0?money(v.after):"—";dialog.querySelector("[data-wallet-validation]").textContent=v.after<0?"Balans mənfi ola bilməz.":"";dialog.querySelector('[data-modal-action="1"]').disabled=!valid(v);};
+  for(const el of dialog.querySelectorAll("[data-wallet-action],[data-wallet-amount],[data-wallet-reason]")){el.addEventListener("input",preview);el.addEventListener("change",preview);}preview();return pending;
+}
 async function customerDialog(row) {
   const d = await api("admin/customers/" + row.id);
   return modal(
     "Müştəri məlumatları",
-    `<h3>${esc(d.name)}</h3><p>${esc(d.email)} · ${esc(d.phone || "")}</p><p>${badge(d.active)}</p><div class="a-heading-actions"><button type="button" class="a-button" data-customer-block data-customer-id="${d.id}">${d.active ? "Hesabı blokla" : "Bloku aç"}</button>${allowed("bonus", "update") ? `<button type="button" class="a-button" data-customer-bonus data-customer-id="${d.id}">Bonus düzəlişi</button>` : ""}</div><h3 style="margin-top:25px">Sifariş tarixçəsi</h3>${simpleList(d.orders, (o) => `<span>${link("DGN-" + o.number, route("orders", o.id))}<small>${labels[o.status]}</small></span><strong>${money(o.total_cents)}</strong>`)}<h3 style="margin-top:25px">Bonus tarixçəsi</h3>${simpleList(d.ledger, (l) => `<span>${esc(l.reason)}<small>${date(l.created_at)}</small></span><b>${l.amount} xal</b>`)}`,
+    `<h3>${esc(d.name)}</h3><p>${esc(d.email)} · ${esc(d.phone || "")}</p><p>${badge(d.active)} · Pul balansı: <strong>${money(d.walletBalanceCents)}</strong></p><div class="a-heading-actions">${canEditWallet()?`<button type="button" class="a-button" data-customer-wallet="${esc(d.id)}">Balansı redaktə et</button>`:""}<button type="button" class="a-button" data-customer-block data-customer-id="${d.id}">${d.active ? "Hesabı blokla" : "Bloku aç"}</button>${allowed("bonus", "update") ? `<button type="button" class="a-button" data-customer-bonus data-customer-id="${d.id}">Bonus düzəlişi</button>` : ""}</div><h3 style="margin-top:25px">Sifariş tarixçəsi</h3>${simpleList(d.orders, (o) => `<span>${link("DGN-" + o.number, route("orders", o.id))}<small>${labels[o.status]}</small></span><strong>${money(o.total_cents)}</strong>`)}<h3 style="margin-top:25px">Bonus tarixçəsi</h3>${simpleList(d.ledger, (l) => `<span>${esc(l.reason)}<small>${date(l.created_at)}</small></span><b>${l.amount} xal</b>`)}${d.walletLedger?`<h3 style="margin-top:25px">Pul balansı tarixçəsi</h3>${walletHistoryTable(d.walletLedger)}`:""}`,
     [{ label: "Bağla" }],
   ).then(() => {});
 }
@@ -1503,6 +1534,9 @@ async function rowAction(action, id) {
           [{ label: "Bağla" }],
         );
       break;
+    case "wallet-edit":
+      await walletDialog(id);
+      break;
     case "payment-order":
       navigate(route("orders", row.order_id));
       break;
@@ -1548,7 +1582,7 @@ document.addEventListener("click", async (e) => {
     const payment = e.target.closest("[data-order-payment]");
     if (payment) return paymentDialog(payment.dataset.orderPayment);
     const refund = e.target.closest("[data-order-refund]");
-    if (refund) return paymentDialog(refund.dataset.orderRefund, true);
+    if (refund) return paymentDialog(refund.dataset.orderRefund, true, refund.dataset.paymentMethod === "wallet");
     const notify = e.target.closest("[data-order-notify]");
     if (notify)
       return modal(
@@ -1611,6 +1645,8 @@ document.addEventListener("click", async (e) => {
         ],
       );
     }
+    const wallet=e.target.closest("[data-customer-wallet]");
+    if(wallet)return walletDialog(wallet.dataset.customerWallet);
     const bonus = e.target.closest("[data-customer-bonus]");
     if (bonus) {
       const customer = state.rows.find(

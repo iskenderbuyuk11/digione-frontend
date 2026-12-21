@@ -45,6 +45,8 @@
     manual: "Bank köçürməsi",
     configured: "Ödəniş provayderi",
     manual_refund: "Geriödəmə",
+    wallet: "DIGIONE balansı",
+    wallet_refund: "Balansa geriödəmə",
   };
   const types = {
     order: ["Sifariş", "package-check"],
@@ -265,13 +267,7 @@
           : "Real əməliyyatlarınız bu bölmədə görünəcək.",
         "wallet-cards",
       );
-    return `<div class="cd-table-wrap"><table><thead><tr><th>Əməliyyat</th><th>Tarix</th><th>Məbləğ</th><th>Status</th></tr></thead><tbody>${rows
-      .slice(0, 10)
-      .map(
-        (r) =>
-          `<tr><td><strong>${simulation ? "Demo balans artırma" : esc(r.reason)}</strong><small>${simulation ? "Test · " + (r.method === "card" ? "Bank kartı" : "Elektron pulqabı") : "Hesab əməliyyatı"}</small></td><td>${date(r.date || r.created_at)}</td><td class="cd-positive">${(r.amount || r.amount_cents) > 0 ? "+" : ""}${money(r.amount || r.amount_cents)}</td><td>${simulation ? '<span class="cd-demo-tag">DEMO</span>' : badge("completed")}</td></tr>`,
-      )
-      .join("")}</tbody></table></div>`;
+    return `<div class="cd-table-wrap"><table><thead><tr><th>Əməliyyat / tarix</th><th>Məbləğ</th>${simulation?"":"<th>Əvvəlki balans</th><th>Yeni balans</th>"}<th>Status</th></tr></thead><tbody>${rows.slice(0,simulation?10:100).map(r=>`<tr><td><strong>${simulation?"Demo balans artırma":esc(r.reason)}</strong><small>${date(r.date||r.created_at)}${!simulation&&r.order_number?` · DGN-${esc(r.order_number)}`:""}</small>${!simulation?`<small>ID: ${esc(r.id)}</small>`:""}</td><td class="${Number(r.amount||r.amount_cents)>0?"cd-positive":""}">${Number(r.amount||r.amount_cents)>0?"+":""}${money(r.amount||r.amount_cents)}</td>${simulation?"":`<td>${money(r.balance_before_cents)}</td><td>${money(r.balance_after_cents)}</td>`}<td>${simulation?'<span class="cd-demo-tag">DEMO</span>':badge("completed")}</td></tr>`).join("")}</tbody></table></div>`;
   }
   function shell() {
     document.title = "Şəxsi kabinet — Digione.az";
@@ -648,7 +644,7 @@
     }
   }
   function orderRows(rows) {
-    return `<div class="cd-table-wrap cd-card"><table><thead><tr><th>Məhsul / sifariş</th><th>Tarix</th><th>Məbləğ</th><th>Status</th><th></th></tr></thead><tbody>${rows.map((o) => `<tr><td><div class="cd-product-mini"><img src="${esc(window.DigioneRuntime?.asset(o.items[0]?.image) || o.items[0]?.image || "/assets/brands/digione-mark-light.png?v=20261206")}" alt="" width="46" height="46"><div><strong>${esc(o.items[0]?.name || "Rəqəmsal məhsul")}</strong><small>DGN-${esc(o.number)}${o.items.length > 1 ? " · " + o.items.length + " məhsul" : ""}</small></div></div></td><td>${date(o.created_at)}</td><td><strong>${money(o.total_cents)}</strong></td><td>${badge(o.status)}</td><td>${button(icon("eye") + "Ətraflı bax", `data-cd-order="${esc(o.id)}"`, "cd-button--soft")}</td></tr>`).join("")}</tbody></table></div>`;
+    return `<div class="cd-table-wrap cd-card"><table><thead><tr><th>Məhsul / sifariş</th><th>Tarix</th><th>Məbləğ</th><th>Status</th><th></th></tr></thead><tbody>${rows.map((o) => `<tr><td><div class="cd-product-mini"><img src="${esc(window.DigioneRuntime?.asset(o.items[0]?.image) || o.items[0]?.image || "/assets/brands/digione-mark-light.png?v=20261206")}" alt="" width="46" height="46"><div><strong>${esc(o.items[0]?.name || "Rəqəmsal məhsul")}</strong><small>DGN-${esc(o.number)}${o.items.length > 1 ? " · " + o.items.length + " məhsul" : ""}</small><small>${esc(methods[o.payment_method]||"Ödəniş provayderi")}</small></div></div></td><td>${date(o.created_at)}</td><td><strong>${money(o.total_cents)}</strong></td><td>${badge(o.status)}</td><td>${button(icon("eye") + "Ətraflı bax", `data-cd-order="${esc(o.id)}"`, "cd-button--soft")}</td></tr>`).join("")}</tbody></table></div>`;
   }
   function paymentRows(rows) {
     return `<div class="cd-table-wrap cd-card"><table><thead><tr><th>Əməliyyat / tarix</th><th>Ödəniş üsulu</th><th>Məbləğ</th><th>Növ</th><th>Status</th></tr></thead><tbody>${rows.map((p) => `<tr><td><strong>${esc(p.reference)}</strong><small>${date(p.verified_at)} · DGN-${esc(p.number)}</small></td><td>${esc(methods[p.provider] || p.provider)}</td><td><strong>${money(p.amount_cents)}</strong></td><td>${p.status === "refunded" ? "Geriödəmə" : "Sifariş ödənişi"}</td><td>${badge(p.status)}</td></tr>`).join("")}</tbody></table></div>`;
@@ -663,7 +659,7 @@
     try {
       const o = await api.request("customer/orders/" + id);
       if (version !== detailToken || !dialog.open) return;
-      dialog.innerHTML = `<div class="cd-dialog-heading"><div><span class="cd-eyebrow">SİFARİŞ</span><h2>DGN-${esc(o.number)}</h2><small>${date(o.created_at)}</small></div>${button(icon("x"), 'data-cd-close aria-label="Pəncərəni bağla"', "cd-button--soft")}</div><div class="cd-order-status">${badge(o.status)}${badge(o.payment_status)}</div><div class="cd-order-items">${o.items.map((i) => `<div><span><strong>${esc(i.name)}</strong><small>${i.quantity} ədəd · ${money(i.unit_cents)}</small>${i.game_account?.playerId ? `<small class="pg-order-account">Oyunçu ID: ${esc(i.game_account.playerId)}${i.game_account.serverId ? " · Server: " + esc(i.game_account.serverId) : ""} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><b>${money(i.unit_cents * i.quantity)}</b></div>`).join("")}</div><div class="cd-order-total"><span>Yekun məbləğ</span><strong>${money(o.total_cents)}</strong></div>${o.payment_status === "unpaid" ? `<div class="cd-order-instructions"><h3>Ödəniş məlumatı</h3><p>${esc(summary.paymentInstructions || "Ödəniş təlimatları üçün dəstək bölməsinə müraciət edin.")}</p></div>` : ""}${o.codes?.length ? `<h3>Məhsul kodlarınız</h3>${o.codes.map((c) => `<div class="cd-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><code>${esc(c.code)}</code></div>`).join("")}` : ""}<h3>Sifariş tarixçəsi</h3><ol class="cd-order-history">${o.history.map((h) => `<li><strong>${esc(labels[h.status] || h.status)}</strong><small>${date(h.created_at)}</small><p>${esc(h.note)}</p></li>`).join("")}</ol>`;
+      dialog.innerHTML = `<div class="cd-dialog-heading"><div><span class="cd-eyebrow">SİFARİŞ</span><h2>DGN-${esc(o.number)}</h2><small>${date(o.created_at)}</small></div>${button(icon("x"), 'data-cd-close aria-label="Pəncərəni bağla"', "cd-button--soft")}</div><div class="cd-order-status">${badge(o.status)}${badge(o.payment_status)}<small>${esc(methods[o.payment_method]||"Ödəniş provayderi")}</small></div><div class="cd-order-items">${o.items.map((i) => `<div><span><strong>${esc(i.name)}</strong><small>${i.quantity} ədəd · ${money(i.unit_cents)}</small>${i.game_account?.playerId ? `<small class="pg-order-account">Oyunçu ID: ${esc(i.game_account.playerId)}${i.game_account.serverId ? " · Server: " + esc(i.game_account.serverId) : ""} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><b>${money(i.unit_cents * i.quantity)}</b></div>`).join("")}</div><div class="cd-order-total"><span>Yekun məbləğ</span><strong>${money(o.total_cents)}</strong></div>${o.payment_status === "unpaid" ? `<div class="cd-order-instructions"><h3>Ödəniş məlumatı</h3><p>${esc(summary.paymentInstructions || "Ödəniş təlimatları üçün dəstək bölməsinə müraciət edin.")}</p></div>` : ""}${o.codes?.length ? `<h3>Məhsul kodlarınız</h3>${o.codes.map((c) => `<div class="cd-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><code>${esc(c.code)}</code></div>`).join("")}` : ""}<h3>Sifariş tarixçəsi</h3><ol class="cd-order-history">${o.history.map((h) => `<li><strong>${esc(labels[h.status] || h.status)}</strong><small>${date(h.created_at)}</small><p>${esc(h.note)}</p></li>`).join("")}</ol>`;
       if(o.gift){
         const giftLink=document.createElement("a");
         giftLink.className="cd-button cd-button--soft";

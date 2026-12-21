@@ -1108,3 +1108,10 @@ dialog .ct-summary {
 .ct-upsell article img{width:54px;height:54px;object-fit:cover;border-radius:8px}
 .ct-upsell article strong,.ct-upsell article span{display:block;overflow-wrap:anywhere;font-size:13px}
 .ct-upsell article span{margin-top:4px;color:var(--ct-ink);font-size:11px}
+.ct-payment-choice { align-items: flex-start; gap: 10px; min-width: 0; }
+.ct-payment-choice span { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.ct-payment-choice small { display: block; color: var(--muted, #aaa); font-size: 12px; line-height: 1.4; }
+.ct-payment-choice .ct-wallet-shortfall, .ct-wallet-shortfall { color: #ff9b89; }
+.dg-renew-payments { border: 1px solid #3a3930; border-radius: 12px; padding: 12px; margin: 16px 0; min-width: 0; }
+.dg-renew-payments label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 0; }
+.dg-renew-payments small { flex-basis: 100%; padding-left: 24px; color: #aaa; }
