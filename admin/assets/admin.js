@@ -26,7 +26,7 @@ import {
   navigation,
   commandPalette,
   enhanceRowActions,
-} from "./workspace.js?v=ad677a228e31";
+} from "./workspace.js?v=9d15dbadecec";
 import { settingsPage, canLeave } from "./settings.js?v=1c0a2108d137";
 import { renderDashboardPro } from "./dashboard-pro.js?v=d34b45d63597";
 const visibleMeta = (meta) => ({
@@ -235,7 +235,7 @@ async function render() {
       );
     } else if (module.id === "developer-access") {
       const { developerAccessPage } =
-        await import("./developer-access.js?v=f4f6ebe0a9e8");
+        await import("./developer-access.js?v=74356f822032");
       await developerAccessPage(
         main,
         heading(module, "", "Texniki rejim və developer giriş icazələri."),
@@ -255,9 +255,6 @@ async function render() {
           ),
         () => version === loadVersion,
       );
-    } else if (module.id === "sandbox-gateway") {
-      const { sandboxPage } = await import("./sandbox-management.js?v=398369610910");
-      if(version===loadVersion) await sandboxPage(main,heading(module),()=>version===loadVersion,toast);
     } else if (["families","family-bonuses","gifts","upsell","telegram-catalog","telegram-orders"].includes(module.id)) {
       const { extensionsPage } = await import("./extensions-management.js?v=d3ebe28415b3");
       if(version !== loadVersion) return;

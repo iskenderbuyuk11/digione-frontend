@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const production = document.documentElement.dataset.sandbox !== "true" && [
+  const production = [
     "digione.az",
     "www.digione.az",
     "api.digione.az",
@@ -31,7 +31,7 @@
     const checkMaintenance = () =>
       fetch(apiOrigin + "/api/maintenance/status", {
         cache: "no-store",
-        credentials: document.documentElement.dataset.sandbox === "true" ? "same-origin" : "omit",
+        credentials: "omit",
         signal: AbortSignal.timeout(5000),
       })
         .then((r) => (r.ok ? r.json() : null))

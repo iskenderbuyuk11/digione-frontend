@@ -352,7 +352,7 @@
           host.querySelector("[data-quote-methods]").innerHTML =
             "<legend>Ödəniş üsulu</legend>" +
             activeMethods +
-            (document.documentElement.dataset.sandbox === "true" ? '<p class="ct-sandbox-note"><strong>SANDBOX</strong> · Sifariş, test stoku və bonuslar ayrı mühitdə emal edilir.</p>' : result.paymentMethods.some((m) => m.id === "sandbox")
+            (result.paymentMethods.some((m) => m.id === "sandbox")
               ? '<p class="ct-sandbox-note"><strong>TEST REJİMİ</strong> · Simulyasiya edilir; kart məlumatı daxil edilmir və göndərilmir. Pul tutulmur, məhsul çatdırılmır.</p>'
               : "") +
             pendingMethods;
@@ -361,7 +361,7 @@
             paymentNote.textContent = result.paymentMethods.some(
               (m) => m.id === "sandbox",
             )
-              ? (document.documentElement.dataset.sandbox === "true" ? "Real pul tutulmur. Test sifarişi adi satış prosesindən keçir." : "Bu sınaqdır: real ödəniş, sifariş və məhsul çatdırılması aparılmır.")
+              ? "Bu sınaqdır: real ödəniş, sifariş və məhsul çatdırılması aparılmır."
               : "Bu addımda kartından pul çəkilmir. Ödəniş məlumatları sifariş yaradıldıqdan sonra göstərilir.";
           submit.disabled = !result.paymentMethods.length;
         } catch (e) {

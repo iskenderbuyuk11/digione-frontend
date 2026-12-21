@@ -2,7 +2,7 @@
   "use strict";
   const section = document.querySelector("[data-discount-section]");
   if (!section) return;
-  const storageKey = document.documentElement.dataset.sandbox === "true" ? "digione-test-shop-v1" : "digione-shop-v1";
+  const storageKey = "digione-shop-v1";
   // Keep ₼ and comma decimals even in browsers without Azerbaijani locale data.
   const money = new Intl.NumberFormat("en-US", {
     minimumFractionDigits: 2,

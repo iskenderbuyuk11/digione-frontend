@@ -40,8 +40,6 @@
   };
   const dedicatedAuth = ["/login", "/register"].includes(path);
   let summary;
-  const sandbox = document.documentElement.dataset.sandbox === "true";
-  let gatewayPolls=0, gatewayTimer;
   function error(message) {
     const node =
       root.querySelector("[data-account-error]") || document.createElement("p");
@@ -221,27 +219,27 @@
           fingerprint = nextFingerprint;
           try {
             const saved = JSON.parse(
-              sessionStorage.getItem((sandbox ? "digione-test-pending-order" : "digione-pending-order")) || "null",
+              sessionStorage.getItem("digione-pending-order") || "null",
             );
             key =
               saved?.fingerprint === fingerprint
                 ? saved.key
                 : crypto.randomUUID();
             sessionStorage.setItem(
-              (sandbox ? "digione-test-pending-order" : "digione-pending-order"),
+              "digione-pending-order",
               JSON.stringify({ fingerprint, key }),
             );
           } catch {
             key = crypto.randomUUID();
           }
         }
-        if (payload.paymentMethod === "sandbox" && !sandbox) {
+        if (payload.paymentMethod === "sandbox") {
           const simulated = await api.request("customer/sandbox-payments", {
             method: "POST",
             body: { ...payload, idempotencyKey: key },
           });
           try {
-            sessionStorage.removeItem((sandbox ? "digione-test-pending-order" : "digione-pending-order"));
+            sessionStorage.removeItem("digione-pending-order");
           } catch {}
           controller.destroy();
           const remaining = window.DigioneShop.getCart();
@@ -264,7 +262,7 @@
           body: { ...payload, idempotencyKey: key },
         });
         try {
-          sessionStorage.removeItem((sandbox ? "digione-test-pending-order" : "digione-pending-order"));
+          sessionStorage.removeItem("digione-pending-order");
         } catch {}
         controller.destroy();
         const remaining = window.DigioneShop.getCart();
@@ -303,7 +301,7 @@
     back.href = "/profile?tab=subscriptions";
     back.textContent = "Abunəliklərimə qayıt";
     const units = { day: "gün", week: "həftə", month: "ay", year: "il" };
-    content.innerHTML = `<section class="dg-account-panel"><h2>${esc(s.name)}</h2><p>Yenilənmə müddəti: ${s.duration} ${units[s.duration_unit]}</p><p>Cari bitmə tarixi: ${date(s.expires_at)}</p><div class="dg-account-total">${money(s.renewal_cents)}</div><p>${sandbox?"Ödəniş üsulu: DIGIONE Sandbox. Sintetik ödəniş sessiyası açılacaq.":"Ödəniş üsulu: bank köçürməsi. Ödəniş məlumatları sifariş yaradıldıqdan sonra göstərilir."}</p><p data-renew-error role="alert"></p><button type="button" class="dg-account-button" data-renew-confirm>Sifarişi yarat və ödənişə keç</button></section>`;
+    content.innerHTML = `<section class="dg-account-panel"><h2>${esc(s.name)}</h2><p>Yenilənmə müddəti: ${s.duration} ${units[s.duration_unit]}</p><p>Cari bitmə tarixi: ${date(s.expires_at)}</p><div class="dg-account-total">${money(s.renewal_cents)}</div><p>Ödəniş üsulu: bank köçürməsi. Ödəniş məlumatları sifariş yaradıldıqdan sonra göstərilir.</p><p data-renew-error role="alert"></p><button type="button" class="dg-account-button" data-renew-confirm>Sifarişi yarat və ödənişə keç</button></section>`;
     const b = content.querySelector("[data-renew-confirm]");
     const key = crypto.randomUUID();
     b.onclick = async () => {
@@ -326,11 +324,9 @@
     };
   }
   async function openOrder(id) {
-    clearTimeout(gatewayTimer);
     try {
       const o = await api.request("customer/orders/" + id);
       const content = root.querySelector("[data-account-content]");
-      if (sandbox && o.payment_method === "sandbox" && o.payment_status === "unpaid" && o.status === "pending") return openGateway(o, content);
       content.innerHTML = `<section class="dg-account-panel" data-order-result="${esc(o.payment_status)}"><h2>DGN-${o.number}</h2><p>${labels[o.status]} · ${labels[o.payment_status]} · ${date(o.created_at)}</p>${o.items.map((i) => `<div class="dg-account-line"><span>${esc(i.name)} · ${i.quantity} ədəd${i.game_account?.playerId ? `<small class="pg-order-account">PUBG Mobile ID: ${esc(i.game_account.playerId)} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><strong>${money(i.unit_cents * i.quantity)}</strong></div>`).join("")}<div class="dg-account-total">${money(o.total_cents)}</div>${o.payment_status === "unpaid" ? `<h3>Ödəniş məlumatları</h3><p>${esc(summary.paymentInstructions || "Ödəniş üsulunun təlimatları hələ əlavə edilməyib. Dəstək bölməsinə müraciət et.")}</p><small>Ödəniş serverdə yoxlandıqdan sonra status yenilənəcək.</small>` : ""}${o.codes?.length ? "<h3>Məhsul kodların</h3>" + o.codes.map((c) => `<div class="dg-account-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><br><code>${esc(c.code)}</code></div>`).join("") : ""}<h3 style="margin-top:26px">Sifariş tarixçəsi</h3>${o.history.map((h) => `<div class="dg-account-line"><span>${esc(labels[h.status] || h.status)}<br><small>${esc(h.note)}</small></span><small>${date(h.created_at)}</small></div>`).join("")}<div style="margin-top:25px"><a class="dg-account-button dg-account-button--secondary" href="/profile?tab=orders">Sifarişlərimə qayıt</a></div></section>`;
         if(o.gift){
           const panel=content.querySelector("[data-order-result]");
@@ -344,33 +340,6 @@
     } catch (e) {
       error(e.message);
     }
-  }
-
-  async function openGateway(order, content) {
-    const endpoint="customer/sandbox-gateway/"+encodeURIComponent(order.id);
-    const state=await api.request(endpoint);
-    const statuses={created:"Ödəniş gözlənilir",pending:"Webhook gözlənilir",paid:"Ödənilib",declined:"İmtina edildi",cancelled:"Ləğv edildi",expired:"Müddət bitdi",refunded:"Geri qaytarıldı"};
-    const names={success:"Uğurlu ödəniş",declined:"Bank imtinası",insufficient:"Kifayət etməyən balans",invalidCard:"Yanlış kart",secureFailure:"3D Secure xətası",pending:"Gözləmədə",delayed:"Gecikmiş ödəniş",cancelled:"Ləğv",expired:"Müddəti bitmiş",replay:"Təkrarlanan webhook",delayedWebhook:"Gecikmiş webhook",invalidSignature:"Yanlış imza",providerError:"API xətası",unavailable:"Provayder əlçatmazdır",stockShortage:"Stok çatışmazlığı"};
-    const developerTest = sandbox && location.hostname === "digione.az";
-    const resolving = state.canResolvePending === true;
-    const choices = resolving ? ["success", "declined", "cancelled", "expired"] : state.scenarios;
-    content.innerHTML=`<section class="dg-account-panel dg-sandbox-gateway"><span class="dg-sandbox-banner">SANDBOX · REAL PUL TUTULMUR</span><h2>${developerTest?"Test ödənişi":"DIGIONE Sandbox"}</h2><p>DGN-${esc(order.number)} · ${esc(statuses[state.status]||state.status)}</p><div class="dg-account-total">${money(order.total_cents)}</div><p>${developerTest?"Ödəniş nəticəsini seç. Sifariş eyni satış servislərində test məlumatları ilə emal ediləcək.":"Yalnız əvvəlcədən müəyyən edilmiş sintetik test kartı. Real kart məlumatı daxil edilmir və serverə göndərilmir."}</p>${(state.status==="created"||resolving)&&state.enabled?`<form data-gateway-form>${developerTest||resolving?"":`<div class="dg-sandbox-card"><label>Kart nömrəsi <output>4242 4242 4242 4242</output></label><label>Kart sahibi <output>DIGIONE TEST</output></label><div><label>Bitmə tarixi <output>12/39</output></label><label>CVV <output>123</output></label></div></div>`}<label>Test ssenarisi<select name="scenario">${choices.map(v=>`<option value="${esc(v)}" ${v===state.defaultScenario?"selected":""}>${esc(names[v]||v)}</option>`).join("")}</select></label>${developerTest||resolving?"":`<label class="dg-sandbox-check"><input type="checkbox" name="secure" required> 3D Secure test təsdiqi</label>`}<p data-gateway-error role="alert"></p><button class="dg-account-button" type="submit">Ödənişi tamamla</button> <button class="dg-account-button dg-account-button--secondary" type="button" data-cancel>Ləğv et</button></form>`:`<p>${state.enabled?"Statusu yeniləyərək webhook nəticəsini yoxla.":"Gateway deaktivdir."}</p><button class="dg-account-button" data-refresh>Statusu yenilə</button>`}<p><small>Transaction ID: ${esc(state.transaction_id)}<br>Session ID: ${esc(state.id)}</small></p><a href="/profile?tab=orders">Sifarişlərimə qayıt</a></section>`;
-    const form=content.querySelector("[data-gateway-form]");
-    const submit=async scenario=>{
-      for(const b of form.querySelectorAll("button"))b.disabled=true;
-      try{
-        await api.request(endpoint,{method:"POST",body:{scenario,testCard:"synthetic_visa",secureConfirmed:true}});
-        await openOrder(order.id);
-      }catch(e){form.querySelector("[data-gateway-error]").textContent=e.message;for(const b of form.querySelectorAll("button"))b.disabled=false;}
-    };
-    if(form){
-      form.onsubmit=e=>{e.preventDefault();submit(form.elements.scenario.value);};
-      form.querySelector("[data-cancel]").onclick=()=>submit("cancelled");
-    }
-    content.querySelector("[data-refresh]")?.addEventListener("click",()=>{gatewayPolls=0;openOrder(order.id);});
-    if(state.status==="pending" && !resolving && gatewayPolls++<45)gatewayTimer=setTimeout(()=>{
-      if(new URLSearchParams(location.search).get("order")===order.id && !document.hidden)openOrder(order.id);
-    },3000);
   }
 
   async function openSandboxPayment(id) {

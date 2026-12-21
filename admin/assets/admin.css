@@ -2948,14 +2948,3 @@ small {
 .a-fields [data-field^="subscription"][hidden] {
   display: none !important;
 }
-/* Isolated sandbox management layout. */
-.a-sandbox-panel {margin-bottom:18px;padding:clamp(14px,2.5vw,24px);min-width:0;}
-.a-sandbox-panel h2,.a-sandbox-panel h3 {margin:0 0 14px;}
-.a-sandbox-panel [data-sandbox-config] {display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));align-items:end;gap:12px;margin:18px 0;}
-.a-sandbox-panel [data-sandbox-config] label {display:flex;flex-direction:column;gap:7px;color:var(--a-muted);}
-.a-sandbox-panel [data-sandbox-config] label:first-child {flex-direction:row;align-items:center;align-self:center;}
-.a-sandbox-panel input[type=number],.a-sandbox-panel select {min-width:0;width:100%;padding:10px;border:1px solid var(--a-line);border-radius:9px;background:var(--a-surface);color:inherit;}
-.a-sandbox-panel .a-table-wrap {overflow-x:auto;max-width:100%;}
-.a-sandbox-panel [data-sandbox-detail] {margin-top:20px;min-width:0;overflow-wrap:anywhere;}
-.a-sandbox-panel [data-actions] {display:flex;flex-wrap:wrap;gap:7px;}
-.a-sandbox-panel p>a {display:inline-block;margin:4px;color:var(--a-accent);}

@@ -1635,16 +1635,3 @@
 .cx-code{display:block;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;background:#0003;border-radius:8px;margin-top:5px}
 .cx-filter{max-width:250px;margin:16px 0}
 @media(max-width:640px){.cx-grid{grid-template-columns:minmax(0,1fr)}.cx-card{padding:14px}.cx-list li{align-items:flex-start}.cx-actions{width:100%}}
-/* Dedicated SANDBOX checkout; no effect on ordinary checkout. */
-.dg-sandbox-gateway {max-width:620px;margin:0 auto;padding:clamp(16px,4vw,32px);}
-.dg-sandbox-gateway .dg-sandbox-card {background:linear-gradient(145deg,#242424,#101010);border:1px solid #746317;border-radius:18px;padding:22px;color:#fff;display:grid;gap:16px;margin:20px 0;}
-.dg-sandbox-gateway .dg-sandbox-card label {display:grid;gap:6px;color:#ccc;font-size:13px;}
-.dg-sandbox-gateway .dg-sandbox-card output {color:#fff;font-size:clamp(15px,4vw,21px);letter-spacing:.05em;font-weight:650;}
-.dg-sandbox-gateway .dg-sandbox-card>div {display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-.dg-sandbox-gateway select {display:block;width:100%;padding:12px;margin:8px 0 16px;border:1px solid #8886;border-radius:8px;background:#202020;color:#fff;}
-.dg-sandbox-gateway .dg-sandbox-check {display:flex;align-items:center;gap:10px;margin:12px 0;}
-.dg-sandbox-gateway [data-gateway-error] {color:#ef7777;}
-.dg-sandbox-gateway small {overflow-wrap:anywhere;}
-.dg-sandbox-gateway button {margin:4px 0;}
-html[data-sandbox=true] body::before {content:"SANDBOX · TEST MÜHİTİ";display:block;background:#ffd600;color:#101010;text-align:center;padding:7px;font:700 12px/1.4 system-ui;letter-spacing:.06em;}
-@media(max-width:420px){.dg-sandbox-gateway form>button{width:100%;}}
