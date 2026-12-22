@@ -62,7 +62,7 @@
     ["payments", "Ödənişlərim", "wallet-cards"],
     ["notifications", "Bildirişlər", "mail"],
     ["rewards", "Mükafatlarım", "trophy"],
-    ["subscriptions", "Abunəliklər", "clock"],
+    ["subscriptions", "Abunəliklərim", "clock"],
     ["family", "Ailəm", "user-round-plus"],
     ["gifts", "Hədiyyələrim", "gift"],
     ["game-accounts", "Oyun hesablarım", "gamepad-2"],
@@ -281,6 +281,26 @@
     );
     renderTab();
   }
+  const sections = {
+    legal: ["Hesabım", "Qəbul etdiyiniz sənədlər və şəxsi məlumat seçimləriniz."],
+    orders: ["Alış-veriş", "Sifarişlərinizi izləyin və məhsul kodlarına baxın."],
+    payments: ["Alış-veriş", "Ödəniş və geriödəmə tarixçəniz."],
+    subscriptions: ["Xidmətlərim", "Xidmətlərin müddətini izləyin və abunəlikləri yeniləyin."],
+    family: ["Hesabım", "Ailə üzvlərinizlə birlikdə bonus toplayın."],
+    gifts: ["Alış-veriş", "Göndərdiyiniz və aldığınız hədiyyələri idarə edin."],
+  };
+  function sectionView(host, type) {
+    const [, title, glyph] = tabs.find(([id]) => id === type);
+    const [group, description] = sections[type];
+    host.innerHTML = `<section class="cd-hub" aria-labelledby="cd-section-name">
+      <header class="cd-hero">
+        <div><span>${icon(glyph)}${group}</span><h1 id="cd-section-name">${title}</h1><p>${description}</p></div>
+        <svg class="cd-art" aria-hidden="true" viewBox="0 0 200 144"><use href="/assets/icons/account-art.svg#${type}"></use></svg>
+      </header>
+      <div class="cd-stage"></div>
+    </section>`;
+    return host.querySelector(".cd-stage");
+  }
   function renderTab() {
     if (!tabs.some((t) => t[0] === state.tab)) state.tab = "profile";
     token++;
@@ -289,7 +309,9 @@
     root.dataset.mobileHome = String(
       !new URLSearchParams(location.search).has("tab"),
     );
-    const content = root.querySelector("[data-cd-content]");
+    const host = root.querySelector("[data-cd-content]");
+    const content = sections[state.tab] ? sectionView(host, state.tab) : host;
+    root.querySelector(".cd-page-heading").hidden = !!sections[state.tab];
     root.querySelectorAll("[data-cd-tab]").forEach((n) => {
       if (n.dataset.cdTab === state.tab) n.setAttribute("aria-current", "page");
       else n.removeAttribute("aria-current");
@@ -347,49 +369,58 @@
       suspended: "Dayandırılıb",
       cancelled: "Ləğv edilib",
     };
-    content.innerHTML =
-      '<section class="cd-card"><div class="cd-card-heading"><div><h2>Abunəliklərim</h2><p>Aktiv xidmətlər, yenilənmələr və ödəniş tarixçəsi.</p></div></div><div class="cd-sub-filters"><label>Vəziyyət <select data-sub-filter><option value="">Hamısı</option><option value="active">Aktiv</option><option value="expiring">Bitmə vaxtı yaxınlaşır</option><option value="expired">Bitmiş</option><option value="suspended">Dayandırılmış</option><option value="cancelled">Ləğv edilmiş</option></select></label></div><div data-sub-results class="cd-sub-results" aria-live="polite"><div class="cd-skeleton"></div></div></section>';
+    content.innerHTML = `<div class="cd-bar">
+      <h2>${icon("layers-2")}Xidmətlər <span data-sub-count></span></h2>
+      <label>Vəziyyət<select data-sub-filter>
+        <option value="">Hamısı</option>
+        ${Object.entries(statusNames).map(([key, name]) => `<option value="${key}">${name}</option>`).join("")}
+      </select></label>
+    </div><div data-sub-results class="cd-passes" aria-live="polite"><div class="cd-skeleton"></div></div>`;
     const target = content.querySelector("[data-sub-results]");
     try {
       const { rows } = await api.request("customer/subscriptions");
       if (token !== requestToken) return;
       const select = content.querySelector("[data-sub-filter]");
       const render = () => {
-        const selected = rows.filter(
-          (s) =>
-            !select.value ||
-            s.current_status === select.value ||
-            (select.value === "active" && s.current_status === "expiring"),
-        );
-        target.innerHTML = selected.length
-          ? selected
-              .map((s) => {
-                const days = Math.max(
-                  0,
-                  Math.ceil((Date.parse(s.expires_at) - Date.now()) / 86400000),
-                );
-                const img =
-                  window.DigioneRuntime?.asset(s.image) ||
-                  s.image ||
-                  "/assets/brands/digione-mark-light.png";
-                return `<article class="cd-sub-card"><div class="cd-sub-head"><img src="${esc(img)}" alt="" loading="lazy"><div><h3>${esc(s.name)}</h3><small>${esc(s.variant_name)}</small><span class="cd-sub-status" data-status="${esc(s.current_status)}">${statusNames[s.current_status]}</span>${s.current_status === "expired" && s.access_status === "suspended" ? "<small>Giriş dayandırılıb</small>" : ""}</div></div><dl class="cd-sub-data"><div><dt>Başlanğıc</dt><dd>${date(s.started_at)}</dd></div><div><dt>Bitmə tarixi</dt><dd>${date(s.expires_at)}</dd></div><div><dt>Qalan müddət</dt><dd>${days} gün</dd></div><div><dt>Yenilənmə</dt><dd>${money(s.renewal_cents)}</dd></div></dl><div class="cd-sub-actions">${s.pending_order_id ? `<a class="cd-button cd-button--primary" href="/checkout?order=${esc(s.pending_order_id)}">Ödənişi tamamla</a>` : s.status === "active" ? `<a class="cd-button cd-button--primary" href="/checkout?renewal=${esc(s.id)}">Abunəliyi yenilə</a>` : '<a class="cd-button cd-button--soft" href="/support">Dəstəyə müraciət et</a>'}</div><details><summary>Abunəlik tarixçəsi (${s.history.length})</summary><ul>${s.history.map((h) => `<li><a href="/checkout?order=${esc(h.order_id)}">DGN-${esc(h.number)}</a><small>${date(h.starts_at)} — ${date(h.ends_at)}${h.refunded_at ? " · Geri ödənilib" : ""}</small></li>`).join("")}</ul></details></article>`;
-              })
-              .join("")
-          : empty(
-              "Abunəlik tapılmadı",
-              "Alınmış abunəlik məhsulları burada görünəcək.",
-              "clock",
-            );
+        const selected = rows.filter(s => !select.value || s.current_status === select.value ||
+          (select.value === "active" && s.current_status === "expiring"));
+        content.querySelector("[data-sub-count]").textContent = selected.length;
+        target.innerHTML = selected.length ? selected.map(s => {
+          const end = Date.parse(s.expires_at);
+          const duration = end - Date.parse(s.started_at);
+          const left = Math.max(0, end - Date.now());
+          const days = Math.ceil(left / 86400000);
+          const live = ["active","expiring"].includes(s.current_status);
+          const history = s.history.map(h => `<li>
+            <a href="/checkout?order=${esc(h.order_id)}">DGN-${esc(h.number)} ${icon("arrow-up-right")}</a>
+            <small>${date(h.starts_at)} — ${date(h.ends_at)}${h.refunded_at ? " · Geri ödənilib" : ""}</small>
+          </li>`).join("");
+          return `<article class="cd-surface cd-pass">
+            <div class="cd-pass-head">${thumbnail(s.image)}<div><h3>${esc(s.name)}</h3>
+              ${s.variant_name ? `<small>${esc(s.variant_name)}</small>` : ""}</div>
+              ${statusTag(s.current_status, statusNames[s.current_status])}</div>
+            ${live ? `<div class="cd-term"><span>${icon("clock")}Qalan müddət</span><b>${days} gün</b></div>
+              <progress aria-label="Qalan müddət" max="100" value="${duration > 0 ? Math.min(100, left / duration * 100) : 0}"></progress>` : ""}
+            ${s.current_status === "expired" && s.access_status === "suspended" ? "<p>Giriş dayandırılıb</p>" : ""}
+            <dl><div><dt>Başlanğıc</dt><dd>${date(s.started_at)}</dd></div><div><dt>Bitmə tarixi</dt><dd>${date(s.expires_at)}</dd></div></dl>
+            <div class="cd-renew">
+              ${s.renewal_cents != null ? `<div><small>Yenilənmə</small><b>${money(s.renewal_cents)}</b></div>` : ""}
+              ${s.pending_order_id ? `<a class="cd-button cd-button--primary" href="/checkout?order=${esc(s.pending_order_id)}">Ödənişi tamamla ${icon("arrow-right")}</a>` :
+              s.status === "active" ? `<a class="cd-button cd-button--primary" href="/checkout?renewal=${esc(s.id)}">Abunəliyi yenilə ${icon("arrow-right")}</a>` :
+              '<a class="cd-button cd-button--soft" href="/support">Dəstəyə müraciət et</a>'}
+            </div>
+            <details><summary>${icon("history")}Abunəlik tarixçəsi (${s.history.length}) ${icon("chevron-down")}</summary>
+              ${history ? `<ul>${history}</ul>` : "<p>Hələ yenilənmə yoxdur.</p>"}
+            </details>
+          </article>`;
+        }).join("") : empty("Abunəlik tapılmadı", rows.length ? "Başqa vəziyyət seçin." : "Aldığınız abunəliklər burada görünəcək.", "clock");
       };
       select.onchange = render;
       render();
     } catch (e) {
-      if (token === requestToken)
-        target.innerHTML = empty(
-          "Abunəliklər yüklənmədi",
-          esc(e.message),
-          "clock",
-        );
+      if (token !== requestToken) return;
+      target.innerHTML = empty("Abunəliklər yüklənmədi", esc(e.message), "clock") + button("Yenidən yoxla", "data-sub-retry");
+      target.querySelector("[data-sub-retry]").onclick = () => subscriptions(content, requestToken);
     }
   }
   const frames = [
@@ -706,11 +737,6 @@
     };
   }
   function listing(content, type) {
-    const titles = {
-      orders: ["Sifarişlərim", "Alışlarınızın gedişatını izləyin."],
-      payments: ["Ödənişlərim", "Bütün təsdiqlənmiş əməliyyatlarınız."],
-      notifications: ["Bildirişlər", "Hesabınızdakı yenilikləri izləyin."],
-    };
     const f = state.filters[type] || {};
     const statuses =
       type === "orders"
@@ -728,18 +754,27 @@
         : type === "payments"
           ? ["paid", "refunded"]
           : ["unread", "read"];
-    content.innerHTML = `<div class="cd-section-heading"><div><h2>${titles[type][0]}</h2><p>${titles[type][1]}</p></div>${type === "notifications" ? button(icon("badge-check") + "Hamısını oxunmuş et", "data-read-all", "cd-button--soft") : ""}</div><div data-payment-stats></div><form class="cd-filters" data-list-filters><div>${type === "orders" ? `<label class="cd-filter-search">Sifariş axtarışı<input type="search" name="q" value="${esc(f.q || "")}" placeholder="Sifariş nömrəsi və ya məhsul adı"></label>` : ""}<label>Status<select name="status"><option value="">Hamısı</option>${statuses.map((s) => `<option value="${s}" ${f.status === s ? "selected" : ""}>${esc(labels[s] || { unread: "Oxunmamış", read: "Oxunmuş" }[s])}</option>`).join("")}</select></label>${
-      type === "notifications"
-        ? `<label>Bildiriş növü<select name="type"><option value="">Bütün növlər</option>${Object.entries(
-            types,
-          )
-            .map(
-              ([id, [label]]) =>
-                `<option value="${id}" ${f.type === id ? "selected" : ""}>${label}</option>`,
-            )
-            .join("")}</select></label>`
-        : `<label>Başlanğıc<input type="date" name="from" value="${esc(f.from || "")}"></label><label>Son<input type="date" name="to" value="${esc(f.to || "")}"></label>`
-    }<button class="cd-button cd-button--soft" type="submit">${icon("sliders-horizontal")}Tətbiq et</button></div></form><div data-list-results><div class="cd-skeleton"></div></div>`;
+    const notifications = type === "notifications";
+    content.innerHTML = `${notifications ? `<div class="cd-section-heading"><div><h2>Bildirişlər</h2><p>Hesabınızdakı yenilikləri izləyin.</p></div>
+      ${button(icon("badge-check") + "Hamısını oxunmuş et", "data-read-all", "cd-button--soft")}</div>` : ""}
+      ${type === "payments" ? "<div data-payment-stats></div>" : ""}
+      <form class="cd-filters" data-list-filters><div>
+        ${type === "orders" ? `<label class="cd-filter-search">Sifariş axtarışı<input type="search" name="q" value="${esc(f.q || "")}" placeholder="Sifariş nömrəsi və ya məhsul"></label>` : ""}
+        <label>Status<select name="status"><option value="">Hamısı</option>
+          ${statuses.map(s => `<option value="${s}" ${f.status === s ? "selected" : ""}>${esc(labels[s] || { unread: "Oxunmamış", read: "Oxunmuş" }[s])}</option>`).join("")}
+        </select></label>
+        ${notifications ? `<label>Bildiriş növü<select name="type"><option value="">Bütün növlər</option>
+          ${Object.entries(types).map(([id,[label]]) => `<option value="${id}" ${f.type === id ? "selected" : ""}>${label}</option>`).join("")}
+        </select></label>` : `<label>Başlanğıc<input type="date" name="from" value="${esc(f.from || "")}"></label>
+          <label>Son tarix<input type="date" name="to" value="${esc(f.to || "")}"></label>`}
+        <button class="cd-button ${notifications ? "cd-button--soft" : "cd-button--primary"}" type="submit">${icon("sliders-horizontal")}Tətbiq et</button>
+        ${notifications ? "" : button("Sıfırla", "data-reset-filters", "cd-button--soft")}
+      </div></form><div data-list-results aria-live="polite"><div class="cd-skeleton"></div></div>`;
+    content.querySelector("[data-reset-filters]")?.addEventListener("click", () => {
+      state.filters[type] = {};
+      state.pages[type] = 1;
+      listing(content, type);
+    });
     content.querySelector("[data-list-filters]").onsubmit = (e) => {
       e.preventDefault();
       state.filters[type] = Object.fromEntries(new FormData(e.currentTarget));
@@ -788,7 +823,12 @@
       }
       if (type === "payments")
         root.querySelector("[data-payment-stats]").innerHTML =
-          `<div class="cd-stats"><div class="cd-stat"><span>Ümumi ödəniş</span><strong>${money(data.totals.paid)}</strong></div><div class="cd-stat"><span>Geriödəmələr</span><strong>${money(data.totals.refunded)}</strong></div><div class="cd-stat"><span>Əməliyyat sayı</span><strong>${data.totals.count}</strong></div></div>`;
+          `<div class="cd-finance">${[
+            ["wallet-cards", "Ümumi ödəniş", money(data.totals.paid)],
+            ["arrow-down", "Geriödəmələr", money(data.totals.refunded)],
+            ["history", "Əməliyyat sayı", data.totals.count],
+          ].map(([glyph, label, value]) => `<div class="cd-surface"><span class="cd-tile">${icon(glyph)}</span>
+            <div><small>${label}</small><strong>${esc(value)}</strong></div></div>`).join("")}</div>`;
       if (type === "notifications") {
         state.unread = data.unread;
         const b = root.querySelector("[data-sidebar-unread]");
@@ -805,7 +845,7 @@
           `<div class="cd-pagination"><span>${data.total} nəticə</span><div>${button(icon("chevron-left"), `data-cd-page="${state.pages[type] - 1}" aria-label="Əvvəlki səhifə" ${state.pages[type] <= 1 ? "disabled" : ""}`, "cd-button--soft")}<span>${state.pages[type]}</span>${button(icon("chevron-right"), `data-cd-page="${state.pages[type] + 1}" aria-label="Növbəti səhifə" ${state.pages[type] * data.limit >= data.total ? "disabled" : ""}`, "cd-button--soft")}</div></div>`
         : empty(
             type === "orders"
-              ? "Hələ sifarişiniz yoxdur"
+              ? (Object.values(state.filters.orders || {}).some(Boolean) ? "Uyğun sifariş tapılmadı" : "Hələ sifarişiniz yoxdur")
               : type === "payments"
                 ? "Ödəniş əməliyyatı tapılmadı"
                 : "Bütün yeniliklər buraya gələcək",
@@ -827,11 +867,43 @@
         button("Yenidən yoxla", "data-cd-retry", "cd-button--soft");
     }
   }
+  function thumbnail(path) {
+    const src = window.DigioneRuntime?.asset(path) || path || "/assets/brands/digione-mark-light.png";
+    return `<img loading="lazy" width="58" height="58" alt="" src="${esc(src)}">`;
+  }
+  function statusTag(status, label = labels[status]) {
+    const glyph = ["paid","completed","active"].includes(status) ? "circle-check" :
+      ["cancelled","failed","expired","suspended"].includes(status) ? "x" :
+      status === "refunded" ? "arrow-down" : "clock";
+    return `<span class="cd-tag" data-state="${esc(status)}">${icon(glyph)}${esc(label || status)}</span>`;
+  }
+  function detailButton(id) {
+    return button("Ətraflı " + icon("chevron-right"), `data-cd-order="${esc(id)}"`, "cd-button--soft");
+  }
   function orderRows(rows) {
-    return `<div class="cd-table-wrap cd-card"><table><thead><tr><th>Məhsul / sifariş</th><th>Tarix</th><th>Məbləğ</th><th>Status</th><th></th></tr></thead><tbody>${rows.map((o) => `<tr><td><div class="cd-product-mini"><img src="${esc(window.DigioneRuntime?.asset(o.items[0]?.image) || o.items[0]?.image || "/assets/brands/digione-mark-light.png?v=20261206")}" alt="" width="46" height="46"><div><strong>${esc(o.items[0]?.name || "Rəqəmsal məhsul")}</strong><small>DGN-${esc(o.number)}${o.items.length > 1 ? " · " + o.items.length + " məhsul" : ""}</small><small>${esc(methods[o.payment_method]||"Ödəniş provayderi")}</small></div></div></td><td>${date(o.created_at)}</td><td><strong>${money(o.total_cents)}</strong></td><td>${badge(o.status)}</td><td>${button(icon("eye") + "Ətraflı bax", `data-cd-order="${esc(o.id)}"`, "cd-button--soft")}</td></tr>`).join("")}</tbody></table></div>`;
+    return `<div class="cd-records">${rows.map(o => `<article class="cd-surface cd-purchase">
+      <div class="cd-record-head">${thumbnail(o.items[0]?.image)}
+        <div><small>DGN-${esc(o.number)} · ${date(o.created_at)}</small>
+          <h3>${esc(o.items[0]?.name || "Rəqəmsal məhsul")}</h3>
+          <small>${esc(methods[o.payment_method] || "Ödəniş provayderi")} · ${o.items.reduce((sum, item) => sum + Number(item.quantity), 0)} ədəd</small>
+        </div>
+      </div>
+      ${statusTag(o.status)}
+      <strong>${money(o.total_cents)}</strong>
+      ${detailButton(o.id)}
+    </article>`).join("")}</div>`;
   }
   function paymentRows(rows) {
-    return `<div class="cd-table-wrap cd-card"><table><thead><tr><th>Əməliyyat / tarix</th><th>Ödəniş üsulu</th><th>Məbləğ</th><th>Növ</th><th>Status</th></tr></thead><tbody>${rows.map((p) => `<tr><td><strong>${esc(p.reference)}</strong><small>${date(p.verified_at)} · DGN-${esc(p.number)}</small></td><td>${esc(methods[p.provider] || p.provider)}</td><td><strong>${money(p.amount_cents)}</strong></td><td>${p.status === "refunded" ? "Geriödəmə" : "Sifariş ödənişi"}</td><td>${badge(p.status)}</td></tr>`).join("")}</tbody></table></div>`;
+    return `<div class="cd-records">${rows.map(p => `<article class="cd-surface cd-payment">
+      <div class="cd-record-head"><span class="cd-tile">${icon(p.status === "refunded" ? "arrow-down" : "arrow-up-right")}</span>
+        <div><small>DGN-${esc(p.number)} · ${date(p.verified_at)}</small>
+          <h3>${esc(methods[p.provider] || p.provider)}</h3><small>${esc(p.reference)}</small>
+        </div>
+      </div>
+      ${statusTag(p.status)}
+      <strong>${money(p.amount_cents)}</strong>
+      ${detailButton(p.order_id)}
+    </article>`).join("")}</div>`;
   }
   function notificationRows(rows) {
     return `<div class="cd-notification-list">${rows.map((n) => `<article class="cd-inbox-card ${n.read_at ? "" : "is-unread"}"><span class="cd-inbox-icon">${icon(types[n.type]?.[1] || "mail")}</span><div><div class="cd-inbox-meta"><span>${types[n.type]?.[0] || "Sistem"}</span><small>${date(n.created_at)}</small><b>${n.read_at ? "Oxunub" : "Oxunmayıb"}</b></div><h3>${esc(n.title)}</h3><p>${esc(n.message)}</p></div><div class="cd-inbox-actions">${!n.read_at ? button(icon("badge-check"), `data-cd-read="${esc(n.id)}" aria-label="Oxunmuş kimi işarələ"`, "cd-button--soft") : ""}${button(icon("trash-2"), `data-cd-delete="${esc(n.id)}" aria-label="Bildirişi sil"`, "cd-button--soft")}</div></article>`).join("")}</div>`;
@@ -843,7 +915,7 @@
     try {
       const o = await api.request("customer/orders/" + id);
       if (version !== detailToken || !dialog.open) return;
-      dialog.innerHTML = `<div class="cd-dialog-heading"><div><span class="cd-eyebrow">SİFARİŞ</span><h2>DGN-${esc(o.number)}</h2><small>${date(o.created_at)}</small></div>${button(icon("x"), 'data-cd-close aria-label="Pəncərəni bağla"', "cd-button--soft")}</div><div class="cd-order-status">${badge(o.status)}${badge(o.payment_status)}<small>${esc(methods[o.payment_method]||"Ödəniş provayderi")}</small></div><div class="cd-order-items">${o.items.map((i) => `<div><span><strong>${esc(i.name)}</strong><small>${i.quantity} ədəd · ${money(i.unit_cents)}</small>${i.game_account?.playerId ? `<small class="pg-order-account">Oyunçu ID: ${esc(i.game_account.playerId)}${i.game_account.serverId ? " · Server: " + esc(i.game_account.serverId) : ""} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><b>${money(i.unit_cents * i.quantity)}</b></div>`).join("")}</div><div class="cd-order-total"><span>Yekun məbləğ</span><strong>${money(o.total_cents)}</strong></div>${o.payment_status === "unpaid" ? `<div class="cd-order-instructions"><h3>Ödəniş məlumatı</h3><p>${esc(summary.paymentInstructions || "Ödəniş təlimatları üçün dəstək bölməsinə müraciət edin.")}</p></div>` : ""}${o.codes?.length ? `<h3>Məhsul kodlarınız</h3>${o.codes.map((c) => `<div class="cd-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><code>${esc(c.code)}</code></div>`).join("")}` : ""}<h3>Sifariş tarixçəsi</h3><ol class="cd-order-history">${o.history.map((h) => `<li><strong>${esc(labels[h.status] || h.status)}</strong><small>${date(h.created_at)}</small><p>${esc(h.note)}</p></li>`).join("")}</ol>`;
+      dialog.innerHTML = `<div class="cd-dialog-heading"><div><span class="cd-eyebrow">${icon("package-check")} SİFARİŞ</span><h2>DGN-${esc(o.number)}</h2><small>${date(o.created_at)}</small></div>${button(icon("x"), 'data-cd-close aria-label="Pəncərəni bağla"', "cd-button--soft")}</div><div class="cd-order-status">${badge(o.status)}${badge(o.payment_status)}<small>${esc(methods[o.payment_method]||"Ödəniş provayderi")}</small></div><div class="cd-order-items">${o.items.map((i) => `<div><span><strong>${esc(i.name)}</strong><small>${i.quantity} ədəd · ${money(i.unit_cents)}</small>${i.game_account?.playerId ? `<small class="pg-order-account">Oyunçu ID: ${esc(i.game_account.playerId)}${i.game_account.serverId ? " · Server: " + esc(i.game_account.serverId) : ""} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><b>${money(i.unit_cents * i.quantity)}</b></div>`).join("")}</div><div class="cd-order-total"><span>Yekun məbləğ</span><strong>${money(o.total_cents)}</strong></div>${o.payment_status === "unpaid" ? `<div class="cd-order-instructions"><h3>Ödəniş məlumatı</h3><p>${esc(summary.paymentInstructions || "Ödəniş təlimatları üçün dəstək bölməsinə müraciət edin.")}</p></div>` : ""}${o.codes?.length ? `<h3>Məhsul kodlarınız</h3>${o.codes.map((c) => `<div class="cd-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><code>${esc(c.code)}</code></div>`).join("")}` : ""}<h3 class="cd-history-title">${icon("history")} Sifariş tarixçəsi</h3><ol class="cd-order-history">${o.history.map((h) => `<li><strong>${esc(labels[h.status] || h.status)}</strong><small>${date(h.created_at)}</small><p>${esc(h.note)}</p></li>`).join("")}</ol>`;
       if(o.gift){
         const giftLink=document.createElement("a");
         giftLink.className="cd-button cd-button--soft";
@@ -949,7 +1021,7 @@
     (e) => {
       if (
         e.target instanceof HTMLImageElement &&
-        e.target.closest(".cd-product-mini") &&
+        e.target.closest(".cd-purchase, .cd-pass") &&
         !e.target.dataset.fallback
       ) {
         e.target.dataset.fallback = "true";
@@ -968,19 +1040,21 @@
     root.classList.add("cd-host");
     root.innerHTML = '<div class="cd-skeleton"></div>';
     try {
-      if (!(await api.session())) {
+      const session = await api.session();
+      if (!session) {
         secureRedirect();
         return;
       }
       if (
         pagePath === "/profile" &&
         state.tab === "legal" &&
-        matchMedia("(min-width: 901px)").matches
+        session.legalOnly
       ) {
+        root.classList.add("cd-profile-host");
         root.innerHTML =
           '<div class="lg-toolbar"><a href="/profile">← Şəxsi kabinet</a><button class="lg-button lg-secondary" type="button" data-cd-logout>Hesabdan çıxış</button></div><div data-legal-profile></div>';
         await window.DigioneLegal.profile(
-          root.querySelector("[data-legal-profile]"),
+          sectionView(root.querySelector("[data-legal-profile]"), "legal"),
         );
         return;
       }

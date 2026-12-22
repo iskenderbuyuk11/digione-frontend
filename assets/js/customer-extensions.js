@@ -69,14 +69,21 @@
       .trim()
       .split(/[=#]/)
       .pop();
+  const icon = name => `<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg?v=leaderboard#${name}"></use></svg>`;
+  const actions = {
+    invite: "user-round-plus", revoke: "x", remove: "log-out", owner: "medal",
+    copy: "copy", codes: "eye", close: "trash-2", "claim-id": "gift",
+    prev: "chevron-left", next: "chevron-right", retry: "history",
+  };
   const button = (label, action, id = "") =>
-    '<button type="button" class="dg-secondary cx-button" data-cx-action="' +
-    esc(action) +
-    '" data-id="' +
-    esc(id) +
-    '">' +
-    esc(label) +
-    "</button>";
+    `<button type="button" class="cd-button ${["invite","claim-id"].includes(action) ? "cd-button--primary" : "cd-button--soft"}"
+      data-cx-action="${action}" data-id="${esc(id)}">${icon(actions[action])}${esc(label)}</button>`;
+  const heading = (glyph, label) => `<h2>${icon(glyph)}${label}</h2>`;
+  const shareLink = (label, kind, token) => {
+    const url = link(kind, token);
+    return `<div class="cx-share"><label>${label}<input readonly value="${esc(url)}"></label>
+      ${button("Kopyala", "copy", url)}</div>`;
+  };
   function mount(host, kind, customerId) {
     const abort = new AbortController(),
       { signal } = abort;
@@ -87,14 +94,8 @@
       page = 1;
     const path =
       "customer/extensions/" + (kind === "family" ? "family" : "gifts");
-    host.innerHTML =
-      '<section class="cx-panel"><header><h2>' +
-      (kind === "family" ? "Ailəm" : "Hədiyyələrim") +
-      "</h2><p>" +
-      (kind === "family"
-        ? "Birlikdə alış et, ortaq bonus qazan."
-        : "Göndərdiyin və qəbul etdiyin rəqəmsal hədiyyələr.") +
-      '</p></header><p class="cx-feedback" role="status"></p><div data-cx-content>Yüklənir…</div></section>';
+    host.innerHTML = `<section class="cx-panel"><p class="cx-feedback" role="status"></p>
+      <div data-cx-content><div class="cd-skeleton"></div></div></section>`;
     const target = host.querySelector("[data-cx-content]"),
       notice = host.querySelector(".cx-feedback");
     const feedback = (message, error = false) => {
@@ -105,181 +106,92 @@
       const f = data.family,
         enabled = data.enabled,
         bonus = data.bonus || {};
-      if (!f)
-        return (
-          '<div class="cx-grid">' +
-          (enabled
-            ? '<form class="cx-card" data-cx-form="create"><h3>Ailə yarat</h3><label>Ailə adı<input name="name" required minlength="3" maxlength="60" placeholder="Ailənizin adı"></label><button class="dg-primary">Ailə yarat</button></form><form class="cx-card" data-cx-form="join"><h3>Ailəyə qoşul</h3><label>Dəvət kodu və ya linki<input name="token" required value="' +
-              esc(readInvite("family")) +
-              '" autocomplete="off"></label><button class="dg-primary">Qoşul</button></form>'
-            : "<p>Ailə xidməti hazırda deaktivdir.</p>") +
-          "</div>"
-        );
-      return (
-        '<div class="cx-grid"><article class="cx-card cx-balance"><span>Ortaq bonus balansı</span><strong>' +
-        esc(f.balance_points) +
-        " xal</strong><small>" +
-        esc(bonus.enabled ? bonus.earnPercent : 0) +
-        "% alış bonusu · " +
-        (bonus.spendRole === "all"
-          ? "Bütün üzvlər istifadə edə bilər"
-          : "Yalnız ailə sahibi istifadə edə bilər") +
-        "</small>" +
-        (f.debt_points
-          ? "<small>Geri ödəniş düzəlişi: " +
-            esc(f.debt_points) +
-            " xal</small>"
-          : "") +
-        '</article><article class="cx-card"><h3>' +
-        esc(f.name) +
-        "</h3><small>" +
-        esc(f.id) +
-        "</small><p>" +
-        esc(data.members.length) +
-        " üzv · " +
-        (f.active && enabled ? "Aktiv" : "Deaktiv") +
-        "</p>" +
-        (data.isOwner && enabled && f.active
-          ? button("Dəvət yarat", "invite") + button("Dəvəti ləğv et", "revoke")
-          : "") +
-        (invite
-          ? '<label>48 saat · birdəfəlik dəvət<input readonly value="' +
-            esc(link("family", invite)) +
-            '"></label>' +
-            button("Linki kopyala", "copy", link("family", invite))
-          : "") +
-        '</article></div><article class="cx-card"><h3>Ailə üzvləri</h3><ul class="cx-list">' +
-        data.members
-          .map(
-            (m) =>
-              "<li><div><strong>" +
-              esc(m.name) +
-              "</strong><small>" +
-              date(m.joined_at) +
-              (m.id === f.owner_id ? " · Sahib" : "") +
-              '</small></div><div class="cx-actions">' +
-              (m.id !== f.owner_id && (data.isOwner || m.id === customerId)
-                ? button(
-                    m.id === customerId ? "Ailədən çıx" : "Sil",
-                    "remove",
-                    m.id,
-                  )
-                : "") +
-              (data.isOwner && m.id !== f.owner_id && f.active
-                ? button("Sahibliyi ötür", "owner", m.id)
-                : "") +
-              "</div></li>",
-          )
-          .join("") +
-        "</ul>" +
-        (data.isOwner &&
-        data.members.length === 1 &&
-        !f.balance_points &&
-        !f.debt_points
-          ? button("Ailəni bağla", "close")
-          : "") +
-        '</article><article class="cx-card"><h3>Bonus tarixçəsi</h3>' +
-        (data.ledger.length
-          ? '<ul class="cx-list">' +
-            data.ledger
-              .map(
-                (l) =>
-                  "<li><div><strong>" +
-                  esc(kinds[l.kind] || l.kind) +
-                  "</strong><small>" +
-                  esc(l.name || "") +
-                  " · " +
-                  date(l.created_at) +
-                  (l.number ? " · DGN-" + esc(l.number) : "") +
-                  '</small></div><div><b class="' +
-                  (l.amount > 0 ? "cx-positive" : "") +
-                  '">' +
-                  (l.amount > 0 ? "+" : "") +
-                  esc(l.amount) +
-                  " xal</b><small>Balans: " +
-                  esc(l.balance_after) +
-                  "</small></div></li>",
-              )
-              .join("") +
-            "</ul>"
-          : "<p>Bonus əməliyyatı yoxdur.</p>") +
-        "</article>"
-      );
+      if (!f) {
+        if (!enabled) return `<div class="cd-empty">${icon("lock-keyhole")}<h3>Ailə xidməti hazırda deaktivdir.</h3></div>`;
+        return `<div class="cx-grid cx-start">
+          <form class="cd-surface" data-cx-form="create">
+            <span class="cd-tile">${icon("house")}</span><h2>Ailə yarat</h2>
+            <p>Ailənizə ad verin, sonra üzvləri dəvət edin.</p>
+            <label>Ailə adı<input name="name" required minlength="3" maxlength="60" placeholder="Ailənizin adı"></label>
+            <button class="cd-button cd-button--primary">${icon("plus")}Ailə yarat</button>
+          </form>
+          <form class="cd-surface" data-cx-form="join">
+            <span class="cd-tile">${icon("user-round-plus")}</span><h2>Ailəyə qoşul</h2>
+            <p>Ailə sahibinin göndərdiyi dəvəti daxil edin.</p>
+            <label>Dəvət kodu və ya linki<input name="token" required value="${esc(readInvite("family"))}" autocomplete="off" placeholder="Dəvəti buraya yapışdırın"></label>
+            <button class="cd-button cd-button--soft">Qoşul ${icon("arrow-right")}</button>
+          </form>
+        </div>`;
+      }
+      const manage = data.isOwner && enabled && f.active;
+      return `<div class="cx-grid">
+        <article class="cd-surface cx-balance">
+          ${heading("coins", "Ortaq bonus balansı")}<strong>${esc(f.balance_points)} <small>xal</small></strong>
+          <span>${icon("badge-percent")}${bonus.enabled ? esc(bonus.earnPercent) + "% alış bonusu" : "Bonus toplama deaktivdir"}</span>
+          <p>${bonus.spendRole === "all" ? "Bütün üzvlər istifadə edə bilər." : "Yalnız ailə sahibi istifadə edə bilər."}</p>
+          ${f.debt_points ? `<small>Geri ödəniş düzəlişi · ${esc(f.debt_points)} xal</small>` : ""}
+        </article>
+        <article class="cd-surface cx-family">
+          ${heading("house",esc(f.name))}
+          <small>ID · ${esc(f.id)}</small>
+          <p>${data.members.length} üzv · ${f.active && enabled ? "Aktiv" : "Deaktiv"}</p>
+          ${manage ? `<div class="cx-actions">${button("Dəvət yarat","invite")}${button("Dəvəti ləğv et","revoke")}</div>` : ""}
+          ${manage && invite ? shareLink("48 saatlıq birdəfəlik dəvət","family",invite) : ""}
+        </article>
+        <article class="cd-surface">
+          ${heading("user-round-plus","Ailə üzvləri")}
+          <ul class="cx-list">${data.members.map(m => `<li>
+            <div class="cx-person"><span class="cd-tile">${esc(Array.from(m.name || "?")[0].toLocaleUpperCase("az"))}</span>
+              <div><strong>${esc(m.name)}${m.id === customerId ? " (siz)" : ""}</strong>
+              <small>${m.id === f.owner_id ? "Sahib" : "Üzv"} · ${date(m.joined_at)}</small></div>
+            </div>
+            ${m.id !== f.owner_id && (data.isOwner || m.id === customerId) ? `<div class="cx-actions">
+              ${data.isOwner && f.active ? button("Sahibliyi ötür","owner",m.id) : ""}
+              ${button(m.id === customerId ? "Ailədən çıx" : "Sil","remove",m.id)}
+            </div>` : ""}
+          </li>`).join("")}</ul>
+          ${data.isOwner && data.members.length === 1 && !f.balance_points && !f.debt_points ? button("Ailəni bağla","close") : ""}
+        </article>
+        <article class="cd-surface">
+          ${heading("history","Bonus tarixçəsi")}
+          ${data.ledger.length ? `<ul class="cx-list">${data.ledger.map(l => `<li>
+            <div><strong>${esc(kinds[l.kind] || l.kind)}</strong>
+              <small>${l.name ? esc(l.name) + " · " : ""}${date(l.created_at)}${l.number ? " · DGN-" + esc(l.number) : ""}</small></div>
+            <div class="cx-amount"><b class="${l.amount > 0 ? "cx-positive" : ""}">${l.amount > 0 ? "+" : ""}${esc(l.amount)} xal</b><small>Balans · ${esc(l.balance_after)}</small></div>
+          </li>`).join("")}</ul>` : "<p>Bonus əməliyyatı yoxdur.</p>"}
+        </article>
+      </div>`;
     }
     function giftView(data) {
-      const rows = data.rows.filter(
-        (g) =>
-          filter === "all" || filter === g.direction || filter === g.status,
-      );
-      return (
-        '<form class="cx-card cx-gift-claim" data-cx-form="claim"><h3>Hədiyyə qəbul et</h3><label>Hədiyyə linki və ya kodu<input name="token" required value="' +
-        esc(readInvite("gift")) +
-        '" autocomplete="off"></label><button class="dg-primary">Qəbul et</button></form><label class="cx-filter">Göstər <select data-cx-filter>' +
-        Object.entries({
-          all: "Hamısı",
-          sent: "Göndərilən",
-          received: "Alınan",
-          ...statuses,
-        })
-          .map(
-            ([k, v]) =>
-              '<option value="' +
-              esc(k) +
-              '" ' +
-              (filter === k ? "selected" : "") +
-              ">" +
-              esc(v) +
-              "</option>",
-          )
-          .join("") +
-        '</select></label><div class="cx-grid">' +
-        (rows.length
-          ? rows
-              .map(
-                (g) =>
-                  '<article class="cx-card"><div class="cx-gift-head"><strong>DGN-' +
-                  esc(g.number) +
-                  '</strong><span class="cx-tag">' +
-                  esc(statuses[g.status] || g.status) +
-                  "</span></div><h3>" +
-                  esc(
-                    (g.items || [])
-                      .map((i) => i.name + " × " + i.quantity)
-                      .join(", "),
-                  ) +
-                  "</h3><small>" +
-                  esc(
-                    g.direction === "sent"
-                      ? "Göndərilən"
-                      : "Göndərən: " + g.senderName,
-                  ) +
-                  " · " +
-                  date(g.created_at) +
-                  "</small>" +
-                  (g.message
-                    ? '<p class="cx-message">' + esc(g.message) + "</p>"
-                    : "") +
-                  (g.token
-                    ? '<label>Birdəfəlik hədiyyə linki<input readonly value="' +
-                      esc(link("gift", g.token)) +
-                      '"></label>' +
-                      button("Linki kopyala", "copy", link("gift", g.token))
-                    : "") +
-                  (g.direction === "received" && g.status === "ready"
-                    ? button("Hədiyyəni qəbul et", "claim-id", g.id)
-                    : "") +
-                  (g.direction === "received" && g.status === "claimed"
-                    ? button("Kodlara bax", "codes", g.id) +
-                      '<div data-cx-codes="' +
-                      esc(g.id) +
-                      '"></div>'
-                    : "") +
-                  "</article>",
-              )
-              .join("")
-          : "<p>Bu kateqoriyada hədiyyə yoxdur.</p>") +
-        "</div>"
-      );
+      const filters = {all:"Hamısı", sent:"Göndərilən", received:"Alınan", ...statuses};
+      return `<form class="cd-surface cx-claim" data-cx-form="claim">
+        <span class="cd-tile">${icon("gift")}</span>
+        <label>Hədiyyə qəbul et<input name="token" required value="${esc(readInvite("gift"))}" placeholder="Hədiyyə linki və ya kodu" autocomplete="off"></label>
+        <button class="cd-button cd-button--primary">Qəbul et ${icon("arrow-right")}</button>
+      </form>
+      <div class="cd-bar">${heading("history","Hədiyyə tarixçəsi")}
+        <label>Göstər<select data-cx-filter>${Object.entries(filters).map(([k,v]) =>
+          `<option value="${k}" ${filter === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+      </div>
+      <div class="cx-grid">${data.rows.length ? data.rows.map(g => {
+        const sent = g.direction === "sent";
+        return `<article class="cd-surface cx-gift">
+          <div class="cx-gift-head">
+            <strong>${icon(sent ? "arrow-up-right" : "arrow-down")}${sent ? "Göndərilən" : "Alınan"}</strong>
+            <span class="cd-tag" data-state="${esc(g.status)}">${esc(statuses[g.status] || g.status)}</span>
+          </div>
+          <div class="cd-record-head">
+            <span class="cd-tile">${icon("gift")}</span>
+            <div><h3>${esc((g.items || []).map(i => i.name + " × " + i.quantity).join(", "))}</h3>
+              <small>DGN-${esc(g.number)} · ${date(g.created_at)}</small></div>
+          </div>
+          ${sent ? "" : `<p>Göndərən · ${esc(g.senderName)}</p>`}
+          ${g.message ? `<blockquote>${icon("quote")}${esc(g.message)}</blockquote>` : ""}
+          ${g.token ? shareLink("Birdəfəlik hədiyyə linki","gift",g.token) : ""}
+          ${!sent && g.status === "ready" ? button("Hədiyyəni qəbul et","claim-id",g.id) : ""}
+          ${!sent && g.status === "claimed" ? button("Kodlara bax","codes",g.id) + `<div data-cx-codes="${esc(g.id)}"></div>` : ""}
+        </article>`;
+      }).join("") : `<div class="cd-empty">${icon("gift")}<h3>Bu kateqoriyada hədiyyə yoxdur.</h3></div>`}</div>`;
     }
     const draw = () => {
       if (!signal.aborted && model) {
@@ -298,28 +210,34 @@
           );
       }
     };
-    async function load() {
+    async function load(nextPage = page, nextFilter = filter) {
       model = await api.request(
-        path + "?" + new URLSearchParams({ page, filter }),
+        path + "?" + new URLSearchParams({ page: nextPage, filter: nextFilter }),
         { signal },
       );
+      page = nextPage;
+      filter = nextFilter;
       draw();
     }
     async function run(action) {
       if (busy || signal.aborted) return;
       busy = true;
       target.setAttribute("aria-busy", "true");
-      target.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      target.querySelectorAll("button, select").forEach((b) => (b.disabled = true));
       try {
         await action();
       } catch (e) {
-        if (!signal.aborted) feedback(e.message || "Əməliyyat alınmadı.", true);
+        if (signal.aborted) return;
+        feedback(e.message || "Əməliyyat alınmadı.", true);
+        const select = target.querySelector("[data-cx-filter]");
+        if (select) select.value = filter;
+        if (!model) target.innerHTML = button("Yenidən yoxla", "retry");
       } finally {
         busy = false;
         if (!signal.aborted) {
           target.removeAttribute("aria-busy");
           target
-            .querySelectorAll("button")
+            .querySelectorAll("button, select")
             .forEach((b) => (b.disabled = false));
         }
       }
@@ -375,9 +293,8 @@
       "change",
       (event) => {
         if (event.target.matches("[data-cx-filter]")) {
-          filter = event.target.value;
-          page = 1;
-          run(load);
+          const nextFilter = event.target.value;
+          run(() => load(1, nextFilter));
         }
       },
       { signal },
@@ -390,9 +307,9 @@
         const id = b.dataset.id,
           action = b.dataset.cxAction;
         run(async () => {
+          if (action === "retry") { feedback(""); return load(); }
           if (action === "prev" || action === "next") {
-            page += action === "prev" ? -1 : 1;
-            await load();
+            await load(page + (action === "prev" ? -1 : 1));
             return;
           }
           if (action === "copy") {
@@ -433,8 +350,10 @@
             invite = "";
             await mutate("/owner/" + id, "PATCH", {}, "Sahib dəyişdirildi.");
           }
-          if (action === "close")
+          if (action === "close") {
+            invite = "";
             await mutate("", "DELETE", undefined, "Ailə bağlandı.");
+          }
           if (action === "claim-id")
             await mutate("/claim", "POST", { id }, "Hədiyyə qəbul edildi.");
           if (action === "codes") {

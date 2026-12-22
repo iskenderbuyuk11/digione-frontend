@@ -515,7 +515,56 @@
     container.innerHTML = '<div class="lg-skeleton"></div>';
     try {
       const d = await request("me" + (streamer ? "?audience=streamer" : ""));
-      container.innerHTML = `<section class="lg-profile"><h2>Müqavilələr və məxfilik</h2><p>Qəbul tarixçəniz, cari sənədlər və məxfilik seçimləriniz.</p>${d.requirements.items.some((i) => !i.accepted) ? '<button type="button" class="lg-button" data-lg-update>Yenilənmiş sənədlərə bax</button>' : ""}<div class="lg-table-wrap"><table><thead><tr><th>Sənəd</th><th>Versiya</th><th>Qəbul tarixi</th><th>Əməliyyat</th></tr></thead><tbody>${d.items.map((i) => `<tr><td><button type="button" data-legal-read="${esc(i.slug)}" data-legal-version="${i.version_id}">${esc(i.title)}</button><small>${esc(names[i.kind] || i.kind)}</small></td><td>${esc(i.version)}</td><td>${new Date(i.accepted_at).toLocaleString("az-AZ")}</td><td>${esc(i.operation_id || names[i.context] || i.context)}</td></tr>`).join("") || '<tr><td colspan="4">Hələ qəbul qeydi yoxdur.</td></tr>'}</tbody></table></div><button class="lg-button lg-secondary" type="button" data-cookie-preferences>Cookie seçimləri</button>${streamer ? "" : `<h3>Marketinq bildirişləri</h3><label class="lg-check"><input type="checkbox" data-profile-marketing ${d.preferences?.allowed ? "checked" : ""}><span>Kampaniya və yeniliklər barədə məktub almaq istəyirəm.</span></label><p><button type="button" data-legal-read="email-notification-policy">Bildiriş siyasəti</button></p><h3>Məlumat hüquqları üzrə müraciət</h3><p>Müraciət hesabınıza bağlanır. Silinmə və saxlama öhdəlikləri fərdi araşdırılır.</p><form data-rights-form><label>Müraciətin növü<select name="kind"><option value="access">Məlumatlarımın əldə edilməsi</option><option value="rectification">Düzəliş</option><option value="erasure">Silinmə</option><option value="objection">Etiraz / emalın məhdudlaşdırılması</option></select></label><label>İzah<textarea name="message" required minlength="10" maxlength="4000" rows="4"></textarea></label><button class="lg-button">Müraciət göndər</button></form><div>${d.requests.map((r) => `<p><b>${esc(names[r.kind] || r.kind)}</b> · ${esc(names[r.status] || r.status)} · ${new Date(r.created_at).toLocaleDateString("az-AZ")}<br>${esc(r.response)}</p>`).join("")}</div>`}</section>`;
+      const update = d.requirements.items.some(i => !i.accepted);
+      const cookies = '<button class="lg-button lg-secondary" type="button" data-cookie-preferences>Cookie seçimləri</button>';
+      const review = update ? '<button type="button" class="lg-button" data-lg-update>Yenilənmiş sənədlərə bax</button>' : "";
+      container.innerHTML = streamer ? `<section class="lg-profile"><h2>Müqavilələr və məxfilik</h2>
+        <p>Qəbul tarixçəniz, cari sənədlər və məxfilik seçimləriniz.</p>${review}
+        <div class="lg-table-wrap"><table><thead><tr><th>Sənəd</th><th>Versiya</th><th>Qəbul tarixi</th><th>Əməliyyat</th></tr></thead><tbody>${d.items.map((i) => `<tr><td><button type="button" data-legal-read="${esc(i.slug)}" data-legal-version="${i.version_id}">${esc(i.title)}</button><small>${esc(names[i.kind] || i.kind)}</small></td><td>${esc(i.version)}</td><td>${new Date(i.accepted_at).toLocaleString("az-AZ")}</td><td>${esc(i.operation_id || names[i.context] || i.context)}</td></tr>`).join("") || '<tr><td colspan="4">Hələ qəbul qeydi yoxdur.</td></tr>'}</tbody></table></div>${cookies}</section>` :
+        `<div class="cd-privacy">
+          <section class="cd-surface cd-documents">
+            <h2>${icon("file-check")}Qəbul tarixçəsi <span>${d.items.length}</span></h2>
+            ${review}
+            ${d.items.length ? `<ul>${d.items.map(i => `<li>
+              <button type="button" data-legal-read="${esc(i.slug)}" data-legal-version="${esc(i.version_id)}">
+                <span class="cd-tile">${icon("file-text")}</span>
+                <span><b>${esc(i.title)}</b>
+                  <small>${esc(names[i.kind] || i.kind)} · Versiya ${esc(i.version)}</small>
+                  <small>${new Date(i.accepted_at).toLocaleString("az-AZ",{timeZone:"Asia/Baku"})} · ${esc(i.operation_id || names[i.context] || i.context)}</small>
+                </span>${icon("chevron-right")}
+              </button>
+            </li>`).join("")}</ul>` : "<p>Hələ qəbul qeydi yoxdur.</p>"}
+            <a class="cd-button cd-button--soft" href="/legal">Bütün hüquqi sənədlər ${icon("arrow-up-right")}</a>
+          </section>
+          <div class="cd-privacy-side">
+            <section class="cd-surface">
+              <h2>${icon("sliders-horizontal")}Məxfilik seçimləri</h2>
+              <label class="cd-consent"><input type="checkbox" data-profile-marketing ${d.preferences?.allowed ? "checked" : ""}>
+                <span>Kampaniya və yeniliklər barədə e-poçt almaq istəyirəm.</span>
+              </label>
+              <div class="cd-privacy-actions">${cookies}<button type="button" class="lg-button lg-secondary" data-legal-read="email-notification-policy">Bildiriş siyasəti</button></div>
+            </section>
+            <section class="cd-surface">
+              <h2>${icon("lock-keyhole")}Məlumat hüquqları</h2>
+              <details><summary>${icon("send")}Yeni müraciət ${icon("chevron-down")}</summary>
+                <p>Müraciət hesabınıza bağlanır. Silinmə və saxlama öhdəlikləri fərdi araşdırılır.</p>
+                <form data-rights-form>
+                  <label>Müraciətin növü<select name="kind">
+                    <option value="access">Məlumatlarımın əldə edilməsi</option>
+                    <option value="rectification">Düzəliş</option>
+                    <option value="erasure">Silinmə</option>
+                    <option value="objection">Etiraz / emalın məhdudlaşdırılması</option>
+                  </select></label>
+                  <label>İzah<textarea name="message" required minlength="10" maxlength="4000" rows="4" placeholder="Ən azı 10 simvol"></textarea></label>
+                  <button class="cd-button cd-button--primary">Müraciət göndər</button>
+                </form>
+              </details>
+              ${d.requests.map(r => `<article><strong>${esc(names[r.kind] || r.kind)}</strong>
+                <small>${esc(names[r.status] || r.status)} · ${new Date(r.created_at).toLocaleDateString("az-AZ")}</small>
+                <p>${esc(r.response)}</p></article>`).join("")}
+            </section>
+          </div>
+        </div>`;
       container
         .querySelector("[data-lg-update]")
         ?.addEventListener("click", async () => {
@@ -530,6 +579,7 @@
         .querySelector("[data-profile-marketing]")
         ?.addEventListener("change", async (e) => {
           const allowed = e.target.checked;
+          e.target.disabled = true;
           try {
             const notice = allowed
               ? (await request("documents")).items.find(
@@ -552,6 +602,8 @@
           } catch (err) {
             e.target.checked = !allowed;
             toast(err.message);
+          } finally {
+            e.target.disabled = false;
           }
         });
       container
