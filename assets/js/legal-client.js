@@ -579,6 +579,33 @@
       container.textContent = e.message;
     }
   }
+  function footerTraderMarkup(company) {
+    if (!company) return "";
+    const present = value => typeof value === "string" && value.trim();
+    const copyButton = (label, value) =>
+      `<button type="button" data-lg-requisite-copy="${esc(value)}" aria-label="${label} kopyala" title="${label} kopyala">${icon("copy")}</button>`;
+    const extra = [
+      ["Hüquqi status", company.status, "file-text", false],
+      ["Ünvan", company.address, "map-pin", true],
+      ["E-poçt", company.email, "mail", true],
+      ["Telefon", company.phone, "phone", true],
+    ].filter(([, value]) => present(value));
+    return `<section class="lg-footer-trader" aria-label="Satıcı rekvizitləri">
+      <h4>Rekvizitlər</h4>
+      <div class="lg-trader-identity">
+        ${present(company.legalName) ? `<span class="lg-trader-name">${esc(company.legalName)}</span>` : ""}
+        ${present(company.taxId) ? `<div class="lg-trader-tax"><span>VÖEN <strong>${esc(company.taxId)}</strong></span>${copyButton("VÖEN", company.taxId)}</div>` : ""}
+      </div>
+      <details class="lg-trader-details">
+        <summary>Ətraflı rekvizitlər ${icon("chevron-down")}</summary>
+        ${extra.length ? `<dl>${extra.map(([label, value, glyph, copy]) =>
+          `<div><dt>${icon(glyph)}${label}</dt><dd><span>${esc(value)}</span>${copy ? copyButton(label, value) : ""}</dd></div>`
+        ).join("")}</dl>` : ""}
+        <a href="/legal#sahibkar">Tam rekvizitlər ${icon("arrow-up-right")}</a>
+      </details>
+      <p data-lg-copy-status role="status"></p>
+    </section>`;
+  }
   function enhance() {
     for (const form of document.querySelectorAll(
       "form[data-checkout-form],form[data-demo-form],form[data-qb-details]",
@@ -638,13 +665,7 @@
         .map(([s, t]) => `<a href="/legal/${s}">${t}</a>`)
         .join(
           "",
-        )}<a href="/legal">Bütün hüquqi sənədlər</a><button type="button" data-cookie-preferences>Cookie seçimləri</button></nav>${company ? `<section class="lg-footer-trader" aria-label="Satıcı rekvizitləri"><h4>Rekvizitlər</h4>${company.status ? `<p class="lg-trader-status">${esc(company.status)}</p>` : ""}<dl>${[
-          ["Ad və soyad", company.legalName, "user-round", false],
-          ["VÖEN", company.taxId, "file-text", true],
-          ["Ünvan", company.address, "map-pin", true],
-          ["E-poçt", company.email, "mail", true],
-          ["Telefon", company.phone, "phone", true],
-        ].filter(([,value]) => typeof value === "string" && value.trim()).map(([label,value,glyph,copy]) => `<div><dt>${icon(glyph)}<span>${label}</span></dt><dd>${esc(value)}</dd>${copy ? `<button type="button" data-lg-requisite-copy="${esc(value)}" aria-label="${label} kopyala">${icon("copy")}</button>` : ""}</div>`).join("")}</dl><p data-lg-copy-status role="status"></p><a href="/legal#sahibkar">Tam rekvizitlər ${icon("arrow-up-right")}</a></section>` : ""}`;
+        )}<a href="/legal">Bütün hüquqi sənədlər</a><button type="button" data-cookie-preferences>Cookie seçimləri</button></nav>${footerTraderMarkup(company)}`;
       const grid = footer.querySelector(".dc-footer-grid");
       if (grid) {
         col.classList.add("lg-footer--column");
@@ -725,8 +746,17 @@
       try {
         await navigator.clipboard.writeText(copy.dataset.lgRequisiteCopy);
         status.textContent = "Kopyalandı.";
+        status.removeAttribute("data-error");
+        copy.innerHTML = icon("circle-check");
+        copy.dataset.copied = "true";
+        clearTimeout(copy.copyFeedbackTimer);
+        copy.copyFeedbackTimer = setTimeout(() => {
+          copy.innerHTML = icon("copy");
+          delete copy.dataset.copied;
+        }, 1600);
       } catch {
         status.textContent = "Kopyalama mümkün olmadı. Mətni seçib kopyalayın.";
+        status.dataset.error = "true";
       }
       return;
     }

@@ -1197,20 +1197,6 @@
   .lg-cookie-icon { width: 40px; height: 40px; flex-basis: 40px; border-radius: 12px; }
   .lg-admin .lg-toolbar > select { flex-basis: 100%; width: 100%; }
 }
-.lg-footer .lg-footer-trader {
-  margin-top: 15px;
-  padding-top: 11px;
-  border-top: 1px solid var(--lg-border);
-  overflow-wrap: anywhere;
-  font-size: 12px;
-}
-.lg-footer-trader h4 { margin: 0 0 7px; font-size: 13px; }
-.lg-footer-trader dl { display: grid; gap: 3px; margin: 0 0 6px; line-height: 1.5; }
-.lg-footer-trader dl div { display: flex; flex-wrap: wrap; gap: 0 6px; }
-.lg-footer-trader dt { color: var(--lg-muted); }
-.lg-footer-trader dd { margin: 0; font-weight: 650; }
-.lg-footer .lg-footer-trader a { display: inline-block; width: auto; text-decoration: underline; }
-
 .lg-admin-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1270,28 +1256,70 @@
   .lg-trader-stats strong { font-size: 12px; }
 }
 
-.lg-footer .lg-footer-trader {margin-top:20px;padding-top:16px;font-size:13px;min-width:0;}
-.lg-footer-trader h4 {font-size:15px;font-weight:750;margin:0 0 5px;}
-.lg-trader-status {font-size:12px;color:var(--lg-muted);margin:0 0 12px;}
-.lg-footer-trader dl {display:grid;gap:11px;}
-.lg-footer-trader dl div {display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:start;gap:8px;}
-.lg-footer-trader dl div > svg {margin-top:2px;color:var(--lg-muted);}
-.lg-footer-trader svg {width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.65;flex:none;}
-.lg-footer-trader dt {font-size:11px;line-height:1.4;}
-.lg-footer-trader dd {font-size:13px;line-height:1.45;font-weight:550;overflow-wrap:anywhere;}
-.lg-footer .lg-footer-trader [data-lg-requisite-copy] {display:grid;place-items:center;min-width:32px;min-height:32px;border:1px solid var(--lg-border);border-radius:7px;padding:4px;color:inherit;background:transparent;cursor:pointer;}
-.lg-footer .lg-footer-trader [data-lg-requisite-copy]:hover {border-color:#c5a60c;}
-.lg-footer-trader [data-lg-copy-status] {font-size:12px;margin:8px 0;color:var(--lg-muted);}
-.lg-footer-trader [data-lg-copy-status]:empty{display:none;}
-.lg-footer .lg-footer-trader a {display:inline-flex;gap:6px;align-items:center;margin-top:8px;text-decoration:none;}
-@media(max-width:600px){.lg-footer .lg-footer-trader [data-lg-requisite-copy]{min-height:40px;min-width:40px;}}
-
-.lg-footer-trader dl div {grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;}
-.lg-footer-trader dt {display:flex;align-items:center;gap:7px;grid-column:1;}
-.lg-footer-trader dd {grid-column:1;padding-left:22px;}
-.lg-footer-trader dl div button {grid-column:2;grid-row:1 / span 2;align-self:center;}
-/* Legal details occupy enough space instead of wrapping every word in a sixth narrow column. */
-@media(min-width:1200px){
-  .dc-footer-grid:has(> .lg-footer--column){grid-template-columns:1.15fr repeat(4,minmax(0,.85fr)) minmax(200px,1.3fr);gap:clamp(14px,1.6vw,24px);}
+/* Compact legal identity; the complete address and contacts expand on demand. */
+.lg-footer .lg-footer-trader {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--lg-border);
+  min-width: 0;
+  font-size: 12px;
 }
-.lg-footer--column .lg-trader-status,.lg-footer--column [data-lg-copy-status]{font-size:12px;}
+.lg-footer-trader h4 { margin: 0 0 6px; font-size: 13px; font-weight: 750; }
+.lg-trader-identity { display: grid; gap: 2px; min-width: 0; }
+.lg-trader-name { font-weight: 600; color: var(--lg-text); line-height: 1.45; overflow-wrap: anywhere; }
+.lg-trader-tax { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; color: var(--lg-muted); min-width: 0; line-height: 1.4; }
+.lg-trader-tax > span { min-width: 0; overflow-wrap: anywhere; }
+.lg-trader-tax strong { color: var(--lg-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.lg-footer-trader svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; flex: none; }
+.lg-footer .lg-footer-trader [data-lg-requisite-copy] {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  min-height: 26px;
+  border-radius: 5px;
+  padding: 0;
+  color: var(--lg-muted);
+  background: transparent;
+  cursor: pointer;
+}
+.lg-footer .lg-footer-trader [data-lg-requisite-copy]:is(:hover,[data-copied]) { color: #d3b63b; }
+.lg-trader-details { margin-top: 2px; min-width: 0; }
+.lg-trader-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-height: 29px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 12px;
+  color: var(--lg-muted);
+  font-weight: 600;
+}
+.lg-trader-details summary::-webkit-details-marker { display: none; }
+.lg-trader-details summary:hover { color: var(--lg-text); }
+.lg-trader-details[open] summary svg { transform: rotate(180deg); }
+.lg-trader-details dl { margin: 7px 0; display: grid; gap: 7px; min-width: 0; }
+.lg-trader-details dl > div { min-width: 0; }
+.lg-trader-details dt { display: flex; align-items: center; gap: 5px; color: var(--lg-muted); font-size: 11px; }
+.lg-trader-details dd { margin: 0; display: flex; align-items: center; gap: 5px; min-width: 0; font-weight: 550; color: var(--lg-text); line-height: 1.4; }
+.lg-trader-details dd span { min-width: 0; overflow-wrap: anywhere; }
+.lg-footer .lg-trader-details a { display: inline-flex; gap: 4px; align-items: center; margin: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+.lg-footer-trader :is(summary,button,a):focus-visible { outline: 2px solid #c5a60c; outline-offset: 2px; border-radius: 4px; }
+.lg-footer-trader [data-lg-copy-status]:not([data-error]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; padding: 0; }
+.lg-footer-trader [data-lg-copy-status][data-error] { font-size: 11px; line-height: 1.4; margin: 4px 0; }
+.lg-footer--column nav { gap: 8px; }
+.lg-footer--column h3 { margin-bottom: 12px; }
+@media(min-width:1200px){
+  .dc-footer-grid:has(> .lg-footer--column){grid-template-columns:1.15fr repeat(4,minmax(0,.85fr)) minmax(184px,1.2fr);gap:clamp(14px,1.6vw,24px);}
+}
+@media(max-width:600px){
+  .dc-footer-grid > .lg-footer--column { padding: 16px 0; }
+  .lg-footer--column nav { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px 12px; }
+  .lg-footer--column nav > :is(a,button) { text-align: left; overflow-wrap: anywhere; }
+  .lg-footer .lg-footer-trader { margin-top: 11px; padding-top: 10px; }
+  .lg-trader-identity { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; }
+  .lg-footer .lg-footer-trader [data-lg-requisite-copy] { width: 34px; min-height: 34px; }
+  .lg-trader-details summary { min-height: 36px; }
+}
