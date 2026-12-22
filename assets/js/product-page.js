@@ -17,28 +17,47 @@
           "'": "&#39;",
         })[c],
     );
-  const money = (v) => shop.formatPrice(Math.round(Number(v) * 100));
+  const cents = (v) => Math.round(Number(v) * 100);
+  const money = (v) => shop.formatPrice(cents(v));
+  const fallback = "/assets/brands/digione-mark-light.png";
   function image(v) {
     if (/^[a-z0-9-]+$/.test(v || ""))
       return "/assets/images/products/" + v + "-800.webp";
     try {
-      const url = new URL(
-        v || "/assets/brands/digione-mark-light.png",
-        location.origin,
-      );
-      return ["http:", "https:"].includes(url.protocol)
-        ? url.href
-        : "/assets/brands/digione-mark-light.png";
+      const u = new URL(v || fallback, location.origin);
+      return ["http:", "https:"].includes(u.protocol) ? u.href : fallback;
     } catch {
-      return "/assets/brands/digione-mark-light.png";
+      return fallback;
     }
   }
+  function responsiveImage(url) {
+    if (!/^\/assets\/images\/products\/[a-z0-9-]+-800\.webp$/.test(url))
+      return "";
+    return [400, 800, 1200]
+      .map((n) => url.replace(/-800\.webp$/, "-" + n + ".webp") + " " + n + "w")
+      .join(", ");
+  }
+  function localUrl(v) {
+    try {
+      const u = new URL(v, location.origin);
+      return u.origin === location.origin ? u.pathname + u.search : "#";
+    } catch {
+      return "#";
+    }
+  }
+  const recentKey = "digione-pd-recent-v1";
   let data,
     product,
     selected = null,
     lookup,
     busy = false,
-    unavailable = false;
+    unavailable = false,
+    gallery = [],
+    galleryIndex = 0,
+    loadVersion = 0,
+    observer,
+    feedbackTimer,
+    touchStart;
   const current = () => selected || product;
   const cartKey = () =>
     product.id + (selected?.sku ? "::" + encodeURIComponent(selected.sku) : "");
@@ -47,136 +66,423 @@
     product.deliveryTime ||
     (product.delivery === "automatic"
       ? "Ödəniş təsdiqindən sonra"
-      : "Operator tərəfindən · müddəti dəqiqləşdir");
+      : "Operator tərəfindən");
+  const duration = () =>
+    product.isSubscription === "yes" && Number(product.subscriptionDuration) > 0
+      ? product.subscriptionDuration +
+        " " +
+        ({ day: "gün", week: "həftə", month: "ay", year: "il" }[
+          product.subscriptionUnit
+        ] || "")
+      : "";
+  const q = (selector) => root.querySelector(selector);
   function chooseStoredSku() {
-    // Legacy SKUs remain intact in cart/order storage; there is no variant selector.
     const variants = product.variants || [],
       requested = new URLSearchParams(location.search).get("variant");
     selected =
       variants.find((v) => v.sku === requested) ||
-      variants.find((v) => Number(v.price) === Number(product.price)) ||
+      variants.find(
+        (v) => v.inStock && Number(v.price) === Number(product.price),
+      ) ||
+      variants.find((v) => v.inStock) ||
       variants[0] ||
       null;
-    unavailable =
-      !!requested &&
-      variants.length > 0 &&
-      !variants.some((v) => v.sku === requested);
+    unavailable = Boolean(
+      requested &&
+      (variants.length
+        ? !variants.some((v) => v.sku === requested)
+        : product.familySlug && requested !== product.id),
+    );
   }
   function stars(value) {
     return `<span class="pd-stars" aria-hidden="true">${Array.from({ length: 5 }, (_, i) => `<span class="${value >= i + 1 ? "is-filled" : ""}">${icon("star")}</span>`).join("")}</span>`;
   }
-  function reviews() {
-    return `<section class="pd-reviews" aria-labelledby="pd-reviews-title"><div class="pd-section-heading"><div><span class="pd-kicker">ALICILARIN TƏCRÜBƏSİ</span><h2 id="pd-reviews-title">Müştəri rəyləri</h2></div><span>${data.reviews.length} rəy</span></div><div class="pd-review-layout"><div>${data.reviews.length ? data.reviews.map((r) => `<article class="pd-review"><div>${stars(Number(r.rating))}<strong>${esc(r.name)}</strong><small>${Number(r.rating)}/5</small></div><p>${esc(r.text)}</p></article>`).join("") : '<div class="pd-empty-review">' + icon("message-circle") + "<h3>İlk təcrübəni sən paylaş</h3><p>Bu məhsul üçün hələ dərc edilmiş rəy yoxdur.</p></div>"}</div><form class="pd-review-form" data-pd-review><h3>Alışın barədə rəy yaz</h3><label>Adın<input name="fullName" autocomplete="name" required minlength="3" maxlength="80"></label><label>Qiymətləndirmə<select name="rating">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${n} / 5</option>`).join("")}</select></label><label>Rəyin<textarea name="text" required minlength="20" maxlength="600" rows="3"></textarea></label><small>Rəy yalnız tamamlanmış alışdan sonra qəbul edilir və yoxlanıldıqdan sonra dərc olunur.</small><button class="dg-secondary" type="submit">${icon("send")}Rəyi göndər</button><p role="status" data-review-status></p></form></div></section>`;
+  function reviewMarkup() {
+    const reviews = data.reviews || [];
+    return `<section class="pd-reviews pd-reveal" aria-labelledby="pd-reviews-title"><div class="pd-section-heading"><h2 id="pd-reviews-title">Müştəri rəyləri</h2><span>${reviews.length} rəy</span></div>
+      <div class="pd-review-layout"><div>${
+        reviews.length
+          ? `<div class="pd-rating-summary"><strong>${Number(data.rating).toFixed(1)}</strong><div>${stars(Number(data.rating))}<small>${reviews.length} dərc edilmiş rəy</small></div></div>${reviews
+              .map(
+                (r) =>
+                  `<article class="pd-review"><div class="pd-review-head"><span class="pd-avatar">${esc(
+                    String(r.name || "?")
+                      .trim()
+                      .slice(0, 1)
+                      .toUpperCase(),
+                  )}</span><div><strong>${esc(r.name)}</strong>${r.purchaseVerification?.verified ? `<small>${icon("badge-check")} Təsdiqlənmiş alış</small>` : ""}</div><span class="pd-review-rating">${stars(Number(r.rating))}<b>${esc(r.rating)}/5</b></span></div><p>${esc(r.text)}</p></article>`,
+              )
+              .join("")}`
+          : `<div class="pd-empty-review">${icon("message-circle")}<h3>Hələ rəy yoxdur</h3><p>Alış təcrübəni ilk paylaşan sən ol.</p></div>`
+      }</div>
+      <form class="pd-review-form" data-pd-review><h3>Rəyini paylaş</h3><label>Adın<input name="fullName" autocomplete="name" required minlength="3" maxlength="80"></label><label>Qiymətləndirmə<select name="rating">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${n} / 5</option>`).join("")}</select></label><label>Rəyin<textarea name="text" required minlength="20" maxlength="600" rows="3"></textarea></label><small>Rəy tamamlanmış alışdan sonra qəbul edilir və yoxlanılaraq dərc olunur.</small><button class="pd-button pd-secondary" type="submit">${icon("send")} Rəyi göndər</button><p role="status" data-review-status></p></form></div></section>`;
   }
-  function tabs() {
+  function facts() {
+    return [
+      [
+        "Kateqoriya",
+        data.categories.find((c) => c.id === product.categoryId)?.name ||
+          product.category,
+      ],
+      ["Variant", selected?.name || product.variantLabel],
+      ["Region", current().region || product.region],
+      ["Valyuta", current().currency || product.currency],
+      ["Abunəlik müddəti", duration()],
+      [
+        "Çatdırılma üsulu",
+        product.delivery === "automatic"
+          ? "Avtomatik"
+          : product.delivery === "manual"
+            ? "Operator vasitəsilə"
+            : "",
+      ],
+    ]
+      .filter(([, v]) => v)
+      .map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
+      .join("");
+  }
+  function detailsMarkup() {
     const faq = (window.DigioneCommunityData?.faq || []).filter(
-      (q) => q.active !== false,
+      (f) =>
+        f.active !== false && (f.question || f.title) && (f.answer || f.text),
     );
-    const texts = [
+    const rows = [
       [
         "about",
         "Məhsul haqqında",
-        product.description ||
-          "Əlavə məlumat üçün dəstək bölməsinə müraciət edə bilərsən.",
+        "file-text",
+        product.description ? `<p>${esc(product.description)}</p>` : "",
+      ],
+      [
+        "features",
+        "Xüsusiyyətlər",
+        "layers-2",
+        facts() ? `<dl class="pd-facts" data-pd-facts>${facts()}</dl>` : "",
       ],
       [
         "guide",
-        "İstifadə təlimatı",
-        product.instructions ||
-          "İstifadə təlimatı hələ əlavə edilməyib. Alışdan əvvəl region və aktivləşdirmə şərtlərini dəqiqləşdir.",
+        "Aktivləşdirmə və istifadə",
+        "file-check",
+        product.instructions ? `<p>${esc(product.instructions)}</p>` : "",
       ],
       [
         "delivery",
         "Çatdırılma",
-        product.deliveryTime ||
-          (product.delivery === "automatic"
-            ? "Ödəniş təsdiqləndikdən sonra aktivləşdirmə kodu şəxsi hesabında təqdim olunur."
-            : "Ödəniş təsdiqləndikdən sonra sifariş operator tərəfindən hazırlanır. Müddəti dəstəklə dəqiqləşdir."),
+        "package-check",
+        product.deliveryTime || product.delivery
+          ? `<p>${esc(delivery())}</p>`
+          : "",
       ],
       [
         "refund",
-        "Geri ödəniş",
-        product.refundPolicy ||
-          "Geri ödəniş şərtləri üçün qüvvədə olan müqavilələri nəzərdən keçir və dəstəklə əlaqə saxla.",
+        "Geri ödəniş şərtləri",
+        "shield-check",
+        product.refundPolicy
+          ? `<p>${esc(product.refundPolicy)}</p><a href="/legal">Hüquqi sənədlər ${icon("arrow-up-right")}</a>`
+          : "",
       ],
-      ["faq", "Suallar", ""],
+      [
+        "faq",
+        "Ümumi suallar",
+        "message-circle",
+        faq.length
+          ? faq
+              .map(
+                (f) =>
+                  `<details class="pd-accordion"><summary>${esc(f.question || f.title)}${icon("chevron-down")}</summary><div><p>${esc(f.answer || f.text)}</p></div></details>`,
+              )
+              .join("")
+          : "",
+      ],
+    ].filter((row) => row[3]);
+    if (!rows.length) return "";
+    return `<section class="pd-tabs pd-reveal" aria-label="Ətraflı məlumat"><div class="pd-section-heading"><h2>Məhsul məlumatları</h2></div><div class="pd-tablist" role="tablist" aria-label="Məhsul məlumatları">${rows.map(([id, label, symbol], i) => `<button type="button" role="tab" id="pd-tab-${id}" aria-controls="pd-panel-${id}" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-pd-tab="${id}">${icon(symbol)}${label}</button>`).join("")}</div>${rows.map(([id, label, , content], i) => `<div class="pd-panel" role="tabpanel" id="pd-panel-${id}" aria-labelledby="pd-tab-${id}" tabindex="0" ${i ? "hidden" : ""}><h3>${label}</h3>${content}</div>`).join("")}</section>`;
+  }
+  function galleryMarkup() {
+    gallery = [
+      ...new Set(
+        [current().image || product.image, ...(product.gallery || [])]
+          .filter(Boolean)
+          .map(image),
+      ),
     ];
-    return `<section class="pd-tabs"><div class="pd-tablist" role="tablist" aria-label="Məhsul məlumatları">${texts.map(([id, label], i) => `<button type="button" role="tab" id="pd-tab-${id}" aria-controls="pd-panel-${id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-pd-tab="${id}">${label}</button>`).join("")}</div>${texts.map(([id, label, text], i) => `<div class="pd-panel" role="tabpanel" id="pd-panel-${id}" aria-labelledby="pd-tab-${id}" tabindex="0" ${i ? "hidden" : ""}><h2>${label}</h2>${id === "faq" ? (faq.length ? faq.map((q) => `<details><summary>${esc(q.question || q.title)}</summary><p>${esc(q.answer || q.text)}</p></details>`).join("") : '<p>Sualın var? <a href="/support">Dəstəyə müraciət et</a>.</p>') : `<p>${esc(text)}</p>`}${id === "refund" ? '<p><a href="/legal">Müqavilələr və məxfilik siyasəti</a></p>' : ""}</div>`).join("")}</section>`;
+    if (!gallery.length) gallery = [fallback];
+    galleryIndex = 0;
+    return `<div class="pd-visual"><button class="pd-zoom" type="button" data-pd-zoom aria-label="Şəkli böyüt"><img class="pd-art" data-pd-image src="${esc(gallery[0])}" ${responsiveImage(gallery[0]) ? `srcset="${esc(responsiveImage(gallery[0]))}" sizes="(max-width: 768px) 100vw, 65vw"` : ""} alt="${esc(product.name)}" width="800" height="650" fetchpriority="high" decoding="async"></button><div class="pd-gallery-tools"><button type="button" data-pd-favorite aria-label="Favorilərə əlavə et" aria-pressed="false">${icon("heart")}</button><button type="button" data-pd-share aria-label="Məhsulu paylaş">${icon("arrow-up-right")}</button></div>
+      ${gallery.length > 1 ? `<button type="button" class="pd-gallery-arrow pd-prev" data-pd-gallery-step="-1" aria-label="Əvvəlki şəkil">${icon("chevron-left")}</button><button type="button" class="pd-gallery-arrow pd-next" data-pd-gallery-step="1" aria-label="Növbəti şəkil">${icon("chevron-right")}</button><span class="pd-gallery-counter" data-pd-gallery-count>1 / ${gallery.length}</span>` : ""}<span class="pd-zoom-hint">${icon("search")} Böyüt</span></div>
+      ${gallery.length > 1 ? `<div class="pd-thumbs" aria-label="Şəkillər">${gallery.map((v, i) => `<button type="button" data-pd-thumb="${i}" aria-label="${i + 1}-ci şəkil" aria-pressed="${!i}"><img src="${esc(responsiveImage(v) ? v.replace(/-800\.webp$/, "-400.webp") : v)}" width="80" height="64" alt="" loading="lazy" decoding="async"></button>`).join("")}</div>` : ""}`;
+  }
+  function variantMarkup() {
+    const variants = product.variants || [],
+      family = !variants.length ? data.familyVariants || [] : [];
+    if (!variants.length && family.length < 2) return "";
+    const card = (v, i, isFamily) => {
+      const active = isFamily
+        ? v.productId === product.id
+        : !unavailable && selected?.sku === v.sku;
+      const meta = [v.region, v.currency]
+        .filter(Boolean)
+        .filter((x, j, a) => a.indexOf(x) === j)
+        .join(" · ");
+      const content = `<span class="pd-variant-symbol">${icon("layers-2")}</span><span class="pd-variant-name"><strong>${esc(v.name)}</strong>${meta ? `<small>${esc(meta)}</small>` : ""}${!v.inStock ? "<small>Stokda yoxdur</small>" : ""}</span><b>${money(v.price)}</b><span class="pd-variant-check">${icon("circle-check")}</span>`;
+      return isFamily
+        ? `<a class="pd-variant" href="${esc(localUrl(v.url))}" aria-current="${active ? "page" : "false"}" data-pd-family data-stock="${v.inStock === true}">${content}</a>`
+        : `<label class="pd-variant" data-stock="${v.inStock === true}"><input type="radio" name="pd-variant" value="${i}" ${active ? "checked" : ""}>${content}</label>`;
+    };
+    return `<fieldset class="pd-variants"><legend>Variant seç</legend><div class="pd-variant-list">${(variants.length ? variants : family).map((v, i) => card(v, i, !variants.length)).join("")}</div></fieldset>`;
+  }
+  function benefits() {
+    const policy = window.DigioneBonus || {},
+      bonus = Number(current().bonus ?? product.bonus ?? 0);
+    if (
+      !policy.active ||
+      (!bonus && !Number(policy.percent) && !Number(policy.campaignBonus))
+    )
+      return "";
+    return `<div class="pd-benefit">${icon("gift")}<div><strong>Alış bonusu</strong><p>${bonus > 0 ? `${esc(bonus)} xüsusi bonus xalı / ədəd` : ""}${bonus > 0 && Number(policy.percent) > 0 ? " · " : ""}${Number(policy.percent) > 0 ? `Cashback: ${esc(policy.percent)}% bonus qaydası` : ""}${Number(policy.campaignBonus) > 0 ? ` · Kampaniya bonusu: ${esc(policy.campaignBonus)} xal` : ""}</p><small>Yekun qazanc sifarişə və bonus şərtlərinə görə hesablanır.</small></div><a href="/bonuses" aria-label="Bonus qaydaları">${icon("chevron-right")}</a></div>`;
+  }
+  function purchaseMarkup() {
+    return `<aside class="pd-purchase-panel" id="pd-purchase" aria-label="Satınalma paneli"><div class="pd-price-top"><span>Məhsulun qiyməti</span><span class="pd-stock" data-pd-stock></span></div><div class="pd-price" aria-live="polite"><strong data-pd-price></strong><s data-pd-old hidden></s><span class="pd-discount" data-pd-discount hidden></span></div><p class="pd-saving" data-pd-saving hidden></p>${variantMarkup()}<div class="pd-purchase-meta" data-pd-meta></div><div data-pd-benefit>${benefits()}</div>
+      ${needsPlayer() ? '<div class="pd-player" data-pd-lookup></div>' : ""}
+      <div class="pd-quantity-row"><label for="pd-quantity">Miqdar</label><div class="pd-qty"><button type="button" data-pd-qty="-1" aria-label="Miqdarı azalt">${icon("minus")}</button><input id="pd-quantity" type="number" inputmode="numeric" min="1" max="99" value="1" data-pd-quantity><button type="button" data-pd-qty="1" aria-label="Miqdarı artır">${icon("plus")}</button></div></div><div class="pd-total"><span>Yekun məbləğ</span><strong data-pd-total></strong></div><div class="pd-actions"><button type="button" class="pd-button pd-primary pd-buy" data-pd-buy>${icon("zap")}<span>İndi al</span>${icon("arrow-right")}</button><button type="button" class="pd-button pd-secondary pd-add" data-pd-add>${icon("shopping-cart")}<span>Səbətə əlavə et</span></button></div><p class="pd-error" data-pd-error role="alert" hidden></p><p class="pd-success" data-pd-success role="status" hidden></p><p class="pd-note" data-pd-purchase-note></p><div class="pd-support">${icon("headset")}<a href="/support">Sualın var? Dəstəyə yaz</a></div></aside>`;
+  }
+  function recentIds() {
+    try {
+      const v = JSON.parse(localStorage.getItem(recentKey));
+      return Array.isArray(v)
+        ? v.filter((x) => typeof x === "string").slice(0, 16)
+        : [];
+    } catch {
+      return [];
+    }
+  }
+  function recommendations() {
+    const catalog = new Map(shop.products.map((p) => [p.id, p]));
+    const used = new Set([product.id]);
+    const sameFamily = (p) =>
+      product.familySlug && p.familySlug === product.familySlug;
+    const select = (list, n, allowOut = false) => {
+      const result = [];
+      for (const x of list || []) {
+        const p = catalog.get(typeof x === "string" ? x : x.id);
+        if (
+          !p ||
+          used.has(p.id) ||
+          sameFamily(p) ||
+          p.isSample ||
+          (!allowOut && !p.inStock)
+        )
+          continue;
+        used.add(p.id);
+        result.push(p);
+        if (result.length === n) break;
+      }
+      return result;
+    };
+    const seen = recentIds(),
+      together = select(data.together, 6);
+    const similar = select(data.related, 6, true);
+    const relevant = shop.products
+      .filter((p) =>
+        p.categoryPath?.some((id) => product.categoryPath?.includes(id)),
+      )
+      .sort((a, b) => Number(b.salesCount || 0) - Number(a.salesCount || 0));
+    const suggested = select(relevant, 6);
+    // History is local to this browser; the cards are resolved from current catalog data.
+    const recent = seen
+      .map((id) => catalog.get(id))
+      .filter((p) => p && p.id !== product.id && !p.isSample)
+      .slice(0, 6);
+    try {
+      if (!product.isSample)
+        localStorage.setItem(
+          recentKey,
+          JSON.stringify(
+            [product.id, ...seen.filter((id) => id !== product.id)].slice(
+              0,
+              16,
+            ),
+          ),
+        );
+    } catch {}
+    const groups = [
+      ["similar", "Oxşar məhsullar", similar],
+      ["together", "Birlikdə alınan məhsullar", together],
+      ["recommended", "Sizə uyğun tövsiyələr", suggested],
+      ["recent", "Son baxdığın məhsullar", recent],
+    ].filter((g) => g[2].length);
+    q("[data-pd-recommendations]").innerHTML = groups
+      .map(
+        ([id, title]) =>
+          `<section class="pd-related pd-reveal" aria-labelledby="pd-${id}-title"><div class="pd-section-heading"><h2 id="pd-${id}-title">${title}</h2>${id === "similar" && data.categories.find((c) => c.id === product.categoryId)?.url ? `<a href="${esc(localUrl(data.categories.find((c) => c.id === product.categoryId).url))}">Hamısına bax${icon("arrow-right")}</a>` : ""}</div><div class="pd-related-grid" data-pd-group="${id}"></div></section>`,
+      )
+      .join("");
+    groups.forEach(([id, , items]) =>
+      shop.renderGrid(q(`[data-pd-group="${id}"]`), items, {
+        variant: "minimal",
+      }),
+    );
+  }
+  function reveal() {
+    observer?.disconnect();
+    if (
+      !("IntersectionObserver" in window) ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    observer = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("pd-revealed");
+            observer.unobserve(entry.target);
+          }
+        }),
+      { threshold: 0 },
+    );
+    root.querySelectorAll(".pd-reveal").forEach((el) => {
+      el.classList.add("pd-watch");
+      observer.observe(el);
+    });
   }
   function render() {
     lookup?.destroy();
-    document.querySelector("[data-server-product]")?.remove();
+    clearTimeout(feedbackTimer);
     chooseStoredSku();
+    document.querySelector("[data-server-product]")?.remove();
+    root.removeAttribute("aria-busy");
+    root.classList.add("pd-loaded");
     const categories = (product.categoryPath || [])
-        .slice()
-        .reverse()
-        .map((id) => data.categories.find((c) => c.id === id))
-        .filter(Boolean),
-      leaf = data.categories.find((c) => c.id === product.categoryId);
-    const gallery = [
-      ...new Set(
-        [current().image || product.image, ...(product.gallery || [])].filter(
-          Boolean,
-        ),
-      ),
-    ];
-    root.innerHTML = `<nav class="pd-breadcrumb" aria-label="Səhifə yolu"><a href="/">Ana səhifə</a>${categories.map((c) => `${icon("chevron-right")}<a href="${esc(c.url)}">${esc(c.name)}</a>`).join("")}${icon("chevron-right")}<span>${esc(product.name)}</span></nav><div class="pd-layout"><section class="pd-gallery" aria-label="Məhsul şəkilləri"><div class="pd-visual"><button class="pd-zoom" type="button" data-pd-zoom aria-label="Şəkli böyüt"><img class="pd-art" data-pd-image src="${esc(image(gallery[0]))}" alt="${esc(product.name)}" width="800" height="650" fetchpriority="high"></button><button class="pd-favorite" type="button" data-pd-favorite aria-label="Favorilərə əlavə et" aria-pressed="false">${icon("heart")}</button><span class="pd-stock" data-pd-stock></span><span class="pd-zoom-hint" aria-hidden="true">${icon("search")}Yaxından bax</span></div>${gallery.length > 1 ? `<div class="pd-thumbs">${gallery.map((v, i) => `<button type="button" data-pd-thumb="${esc(image(v))}" aria-label="${i + 1}-ci şəkil" aria-pressed="${i === 0}"><img src="${esc(image(v))}" alt="" width="72" height="60" loading="lazy"></button>`).join("")}</div>` : ""}<p class="pd-gallery-note">${icon("shield-check")}Hesabının təhlükəsizliyi önəmlidir. Şifrən tələb olunmur.</p></section><section class="pd-info"><span class="pd-kicker">DİGİONE · RƏQƏMSAL SEÇİMİN</span><h1>${esc(product.name)}</h1><div class="pd-proof"><a href="${esc(location.pathname + location.search)}#pd-reviews-title" aria-label="${data.rating ? data.rating.toFixed(1) + " / 5" : "Hələ qiymətləndirilməyib"}, ${data.reviews.length} rəy">${stars(data.rating || 0)}<strong>${data.rating ? data.rating.toFixed(1) : "—"}</strong><span>(${data.reviews.length} rəy)</span></a><span>${icon("shopping-bag")}${Number(product.salesCount || 0).toLocaleString("az-AZ")} satış</span></div><div class="pd-category-trail">${categories.map((c) => `<a href="${esc(c.url)}">${esc(c.name)}</a>`).join(icon("chevron-right"))}</div>${product.description ? `<p class="pd-summary">${esc(product.description)}</p>` : ""}${product.isSample ? '<p class="pd-alert">Bu demo məhsuldur. Real satış və çatdırılma üçün nəzərdə tutulmayıb.</p>' : ""}<section class="pd-price-panel" aria-label="Qiymət və çatdırılma"><div class="pd-price-heading"><span>Satış qiyməti</span><span class="pd-currency">AZN</span></div><div class="pd-price" aria-live="polite"><strong data-pd-price></strong><s data-pd-old></s><span class="pd-discount" data-pd-discount></span></div><p class="pd-saving" data-pd-saving></p>${product.isSubscription === "yes" ? `<p class="pd-alert">${icon("clock")} Abunəlik: ${esc(product.subscriptionDuration)} ${{ day: "gün", week: "həftə", month: "ay", year: "il" }[product.subscriptionUnit] || ""}. Yenilənmə: ${product.subscriptionRenewalPrice > 0 ? money(product.subscriptionRenewalPrice) : "alış zamanı ödənilən vahid qiyməti"}. Müddət yalnız ödəniş təsdiqləndikdən sonra uzadılır.</p>` : ""}<div class="pd-delivery">${icon("package-check")}<div><span>Çatdırılma</span><strong>${esc(delivery())}</strong></div></div><div class="pd-price-notes">${selected?.name ? `<span>${icon("package-check")}${esc(selected.name)}</span>` : ""}<span>${icon("globe")}${esc(current().region || product.region || "Regionu alışdan əvvəl dəqiqləşdir")}</span><span>${icon("shield-check")}Qiymət və stok serverdə təsdiqlənir</span></div></section>${needsPlayer() ? "<div data-pd-lookup></div>" : ""}<div class="pd-purchase"><div class="pd-quantity-row"><label for="pd-quantity">Miqdar</label><div class="pd-qty"><button type="button" data-pd-qty="-1" aria-label="Miqdarı azalt">${icon("minus")}</button><input id="pd-quantity" type="number" min="1" max="99" value="1" aria-label="Miqdar" data-pd-quantity><button type="button" data-pd-qty="1" aria-label="Miqdarı artır">${icon("plus")}</button></div></div><div class="pd-actions"><button type="button" class="dg-primary pd-buy" data-pd-buy>${icon("zap")}<span>İndi al</span></button><button type="button" class="dg-secondary pd-add" data-pd-add>${icon("shopping-cart")}<span>Səbətə əlavə et</span></button></div><p class="pd-error" data-pd-error role="alert" hidden></p><p class="pd-note" data-pd-purchase-note></p></div></section></div>${tabs()}<section class="pd-related" aria-labelledby="pd-related-title"><div class="pd-section-heading"><div><span class="pd-kicker">SEÇİMİNİ TAMAMLA</span><h2 id="pd-related-title">${esc(categories.map((c) => c.name).join(" ") || product.category || "Kateqoriya")} – digər məhsullar</h2></div>${leaf ? `<a href="${esc(leaf.url)}">Hamısına bax${icon("arrow-right")}</a>` : ""}</div><div class="pd-related-grid" data-pd-related></div></section>${reviews()}<div class="pd-sticky"><div><small>Satış qiyməti · AZN</small><strong data-pd-mobile-price></strong></div><button type="button" class="dg-primary" data-pd-buy>${icon("zap")}<span>İndi al</span></button></div>`;
-    const related = data.related
-      .filter((p) => p.id !== product.id && p.categoryId === product.categoryId)
-      .map((p) => shop.products.find((v) => v.id === p.id))
+      .slice()
+      .reverse()
+      .map((id) => data.categories.find((c) => c.id === id))
       .filter(Boolean);
-    shop.renderGrid(root.querySelector("[data-pd-related]"), related, {
-      variant: "minimal",
-    });
-    root.querySelector(".pd-related").hidden = !related.length;
+    const leaf = categories.at(-1),
+      reviews = data.reviews || [];
+    root.innerHTML = `<nav class="pd-breadcrumb" aria-label="Səhifə yolu"><a href="/">Ana səhifə</a>${categories.map((c) => `${icon("chevron-right")}<a href="${esc(localUrl(c.url))}">${esc(c.name)}</a>`).join("")}${icon("chevron-right")}<span aria-current="page">${esc(product.name)}</span></nav>
+      <div class="pd-layout"><div class="pd-hero-title">${leaf ? `<a class="pd-category" href="${esc(localUrl(leaf.url))}">${esc(leaf.name)}</a>` : ""}<h1>${esc(product.name)}</h1><div class="pd-proof"><a href="#pd-reviews-title">${stars(Number(data.rating) || 0)}<strong>${data.rating != null ? Number(data.rating).toFixed(1) : "Hələ rəy yoxdur"}</strong>${reviews.length ? `<span>(${reviews.length} rəy)</span>` : ""}</a>${Number(product.salesCount) > 0 ? `<span>${icon("shopping-bag")}${Number(product.salesCount).toLocaleString("az-AZ")} satış</span>` : ""}</div>${product.isSample ? '<p class="pd-demo">Bu demo məhsuldur. Real satış və çatdırılma üçün nəzərdə tutulmayıb.</p>' : ""}</div>
+      <section class="pd-gallery" aria-label="Məhsul şəkilləri">${galleryMarkup()}</section>${purchaseMarkup()}<div class="pd-content">${detailsMarkup()}${reviewMarkup()}</div></div><div data-pd-recommendations></div>
+      <div class="pd-sticky"><div class="pd-sticky-price"><small data-pd-mobile-label>Yekun məbləğ</small><strong data-pd-mobile-price></strong></div><button type="button" class="pd-button pd-secondary pd-mobile-add" data-pd-add aria-label="Səbətə əlavə et">${icon("shopping-cart")}</button><button type="button" class="pd-button pd-primary" data-pd-buy>${icon("zap")}<span>İndi al</span></button><span class="pd-mobile-feedback" data-pd-mobile-feedback role="status" hidden></span></div>`;
     if (needsPlayer())
-      lookup = window.DigioneGame.mountLookup(
-        root.querySelector("[data-pd-lookup]"),
-        { required: true, game: product.game || "pubg-mobile" },
-      );
+      lookup = window.DigioneGame?.mountLookup(q("[data-pd-lookup]"), {
+        required: true,
+        game: product.game || "pubg-mobile",
+      });
+    recommendations();
     update();
+    reveal();
     favoriteState().catch(() => {});
   }
+  function validQuantity() {
+    const n = Number(q("[data-pd-quantity]")?.value);
+    return Number.isSafeInteger(n) && n >= 1 && n <= 99 ? n : null;
+  }
   function update() {
-    if (!product) return;
+    if (!product || !q("[data-pd-price]")) return;
     const p = current(),
-      old = Number(p.oldPrice || p.price),
-      discount =
-        old > Number(p.price) ? Math.round(((old - p.price) / old) * 100) : 0,
-      available = p.inStock === true && !unavailable;
+      old = cents(p.oldPrice ?? p.price),
+      price = cents(p.price),
+      discount = old > price ? Math.round(((old - price) / old) * 100) : 0;
+    const available = p.inStock === true && !unavailable,
+      quantity = validQuantity();
     root.classList.toggle("pd-out-of-stock", !available);
-    root.querySelector("[data-pd-price]").textContent = money(p.price);
-    root.querySelector("[data-pd-mobile-price]").textContent = money(p.price);
-    root.querySelector("[data-pd-old]").textContent = money(old);
-    root.querySelector("[data-pd-old]").hidden = !discount;
-    root.querySelector("[data-pd-discount]").textContent = "−" + discount + "%";
-    root.querySelector("[data-pd-discount]").hidden = !discount;
-    root.querySelector("[data-pd-saving]").textContent = discount
-      ? money(old - p.price) + " qənaət edirsən"
-      : "";
-    root.querySelector("[data-pd-saving]").hidden = !discount;
-    root.querySelector("[data-pd-stock]").innerHTML =
+    q("[data-pd-price]").textContent = shop.formatPrice(price);
+    q("[data-pd-old]").textContent = shop.formatPrice(old);
+    q("[data-pd-old]").hidden = old <= price;
+    q("[data-pd-discount]").textContent = "−" + discount + "%";
+    q("[data-pd-discount]").hidden = !discount;
+    q("[data-pd-saving]").textContent =
+      shop.formatPrice(old - price) + " qənaət / ədəd";
+    q("[data-pd-saving]").hidden = old <= price;
+    q("[data-pd-stock]").innerHTML =
       icon(available ? "circle-check" : "clock") +
       (available ? "Stokda var" : "Stokda yoxdur");
+    q("[data-pd-total]").textContent = q("[data-pd-mobile-price]").textContent =
+      quantity ? shop.formatPrice(price * quantity) : "—";
     const playerReady =
       !needsPlayer() ||
       (product.game === "pubg-mobile" || !product.game
         ? window.DigioneGame?.current().verified
         : window.DigioneGame?.current(product.game).valid);
     root.querySelectorAll("[data-pd-add],[data-pd-buy]").forEach((b) => {
-      b.disabled = busy || !available || !playerReady;
+      b.disabled = busy || !available || !playerReady || !quantity;
       b.classList.toggle("is-loading", busy);
       b.setAttribute("aria-busy", String(busy));
     });
-    root.querySelector("[data-pd-purchase-note]").textContent = !available
-      ? "Bu məhsul hazırda satış üçün əlçatan deyil."
+    root
+      .querySelectorAll("[data-pd-qty]")
+      .forEach(
+        (b) =>
+          (b.disabled =
+            busy ||
+            (quantity !== null &&
+              (Number(b.dataset.pdQty) < 0 ? quantity <= 1 : quantity >= 99))),
+      );
+    q("[data-pd-quantity]").disabled = busy;
+    root
+      .querySelectorAll(".pd-variant input")
+      .forEach((b) => (b.disabled = busy));
+    const note = unavailable
+      ? "Bu variant artıq mövcud deyil. Başqa variant seç."
+      : !available
+        ? "Bu variant hazırda satış üçün əlçatan deyil."
+        : !playerReady
+          ? "Alış üçün oyunçu ID-sini təsdiqlə."
+          : !quantity
+            ? "Miqdar 1–99 aralığında olmalıdır."
+            : "Qiymət və stok sifariş zamanı serverdə təsdiqlənir.";
+    q("[data-pd-purchase-note]").textContent = note;
+    q("[data-pd-mobile-label]").textContent = !available
+      ? "Stokda yoxdur"
       : !playerReady
-        ? "Alış üçün oyunçu ID-sinin təsdiqlənməsi tələb olunur."
-        : "Yekun məbləğ və ehtiyat sifariş zamanı yenidən təsdiqlənir.";
+        ? "ID tələb olunur"
+        : "Yekun məbləğ";
+    q("[data-pd-meta]").innerHTML = [
+      ["package-check", "Çatdırılma", delivery()],
+      ["globe", "Region", p.region || product.region],
+      ["clock", "Abunəlik", duration()],
+    ]
+      .filter(([, , value]) => value)
+      .map(
+        ([symbol, label, value]) =>
+          `<div>${icon(symbol)}<span><small>${label}</small><strong>${esc(value)}</strong></span></div>`,
+      )
+      .join("");
+    q("[data-pd-benefit]").innerHTML = benefits();
+    if (q("[data-pd-facts]")) q("[data-pd-facts]").innerHTML = facts();
+  }
+  function clearFeedback() {
+    clearTimeout(feedbackTimer);
+    for (const sel of [
+      "[data-pd-error]",
+      "[data-pd-success]",
+      "[data-pd-mobile-feedback]",
+    ])
+      if (q(sel)) q(sel).hidden = true;
+    root
+      .querySelectorAll("[data-pd-add]")
+      .forEach((b) => b.classList.remove("is-added"));
+  }
+  function feedback(message, error = false, added = false) {
+    clearFeedback();
+    const el = q(error ? "[data-pd-error]" : "[data-pd-success]");
+    el.textContent = message;
+    el.hidden = false;
+    const mobile = q("[data-pd-mobile-feedback]");
+    mobile.textContent = message;
+    mobile.hidden = false;
+    mobile.dataset.error = String(error);
+    if (!error) {
+      if (added)
+        root
+          .querySelectorAll("[data-pd-add]")
+          .forEach((b) => b.classList.add("is-added"));
+      feedbackTimer = setTimeout(clearFeedback, 3200);
+    }
   }
   async function favoriteState() {
     await shop.favoritesReady();
-    const b = root.querySelector("[data-pd-favorite]");
+    const b = q("[data-pd-favorite]");
     if (!b) return;
     const saved = shop.getFavorites().includes(product.id);
     b.setAttribute("aria-pressed", String(saved));
@@ -186,19 +492,21 @@
     );
   }
   async function purchase(buy) {
-    if (busy || unavailable || !current().inStock) return;
-    const error = root.querySelector("[data-pd-error]");
-    error.hidden = true;
+    if (busy || unavailable || current().inStock !== true || !validQuantity())
+      return;
+    clearFeedback();
     busy = true;
     update();
+    const key = cartKey(),
+      quantity = validQuantity();
+    let addedLocally = false,
+      navigating = false;
     try {
       if (needsPlayer())
         window.DigioneGame.orderAccount(product.game || "pubg-mobile");
-      const quantity = Number(root.querySelector("[data-pd-quantity]").value);
-      if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99)
-        throw Error("Miqdar 1–99 aralığında olmalıdır.");
       const user = await api.session();
       if (!user) {
+        navigating = true;
         location.assign(
           "/login?next=" +
             encodeURIComponent(location.pathname + location.search),
@@ -206,42 +514,111 @@
         return;
       }
       await window.DigioneCartSync?.ready();
+      if (!shop.cartProducts.some((p) => p.id === key))
+        throw Error(
+          "Məhsul məlumatı yenilənib. Səhifəni yenilə və təkrar seç.",
+        );
       const cart = shop.getCart();
-      if ((cart[cartKey()] || 0) + quantity > 99)
+      if ((cart[key] || 0) + quantity > 99)
         throw Error("Bu məhsuldan maksimum 99 ədəd seçilə bilər.");
-      cart[cartKey()] = (cart[cartKey()] || 0) + quantity;
+      cart[key] = (cart[key] || 0) + quantity;
       shop.setCart(cart);
+      addedLocally = true;
       await window.DigioneCartSync?.flush();
+      feedback("Səbətə əlavə edildi", false, true);
       window.DigioneNotify?.show({
         title: "Səbətə əlavə edildi",
         message: product.name,
         sound: false,
       });
-      if (buy) location.assign("/checkout");
+      if (buy) {
+        navigating = true;
+        location.assign("/checkout");
+      }
     } catch (e) {
-      error.textContent = e.message;
-      error.hidden = false;
+      feedback(
+        addedLocally
+          ? "Məhsul yerli səbətə əlavə edildi, sinxronlaşma tamamlanmadı. Səbəti yoxla."
+          : e.message || "Əməliyyat tamamlanmadı.",
+        true,
+      );
     } finally {
-      busy = false;
-      update();
+      if (!navigating) {
+        busy = false;
+        update();
+      }
     }
+  }
+  function showImage(index) {
+    galleryIndex = (index + gallery.length) % gallery.length;
+    const img = q("[data-pd-image]");
+    if (!img) return;
+    delete img.dataset.fallback;
+    const sources = responsiveImage(gallery[galleryIndex]);
+    if (sources) {
+      img.sizes = "(max-width: 768px) 100vw, 65vw";
+      img.srcset = sources;
+    } else {
+      img.removeAttribute("srcset");
+      img.removeAttribute("sizes");
+    }
+    img.src = gallery[galleryIndex];
+    root
+      .querySelectorAll("[data-pd-thumb]")
+      .forEach((b) =>
+        b.setAttribute(
+          "aria-pressed",
+          String(Number(b.dataset.pdThumb) === galleryIndex),
+        ),
+      );
+    if (q("[data-pd-gallery-count]"))
+      q("[data-pd-gallery-count]").textContent =
+        galleryIndex + 1 + " / " + gallery.length;
+  }
+  function selectVariant(index) {
+    if (busy || !product.variants?.[index]) return;
+    selected = product.variants[index];
+    unavailable = false;
+    const url = new URL(location.href);
+    url.searchParams.set("variant", selected.sku);
+    history.replaceState(history.state, "", url);
+    q(".pd-gallery").innerHTML = galleryMarkup();
+    favoriteState().catch(() => {});
+    clearFeedback();
+    update();
+    const price = q("[data-pd-price]");
+    price.classList.remove("pd-price-change");
+    void price.offsetWidth;
+    price.classList.add("pd-price-change");
   }
   function selectTab(tab) {
     root.querySelectorAll("[data-pd-tab]").forEach((b) => {
       b.setAttribute("aria-selected", String(b === tab));
       b.tabIndex = b === tab ? 0 : -1;
-      root.querySelector("#pd-panel-" + b.dataset.pdTab).hidden = b !== tab;
+      q("#pd-panel-" + b.dataset.pdTab).hidden = b !== tab;
     });
   }
   root.addEventListener("digione:player-state", update);
+  root.addEventListener("input", (e) => {
+    if (e.target.matches("[data-pd-quantity]")) update();
+  });
+  root.addEventListener("change", (e) => {
+    if (e.target.matches("input[name=pd-variant]"))
+      selectVariant(Number(e.target.value));
+  });
   root.addEventListener("click", async (e) => {
     const qty = e.target.closest("[data-pd-qty]");
     if (qty) {
-      const input = root.querySelector("[data-pd-quantity]");
-      input.value = Math.max(
+      q("[data-pd-quantity]").value = Math.max(
         1,
-        Math.min(99, (Number(input.value) || 1) + Number(qty.dataset.pdQty)),
+        Math.min(99, (validQuantity() || 1) + Number(qty.dataset.pdQty)),
       );
+      update();
+    }
+    const family = e.target.closest("[data-pd-family]");
+    if (family && busy) {
+      e.preventDefault();
+      return;
     }
     if (e.target.closest("[data-pd-add]")) await purchase(false);
     if (e.target.closest("[data-pd-buy]")) await purchase(true);
@@ -262,18 +639,41 @@
         favorite.disabled = false;
       }
     }
-    const thumb = e.target.closest("[data-pd-thumb]");
-    if (thumb) {
-      root.querySelector("[data-pd-image]").src = thumb.dataset.pdThumb;
-      root
-        .querySelectorAll("[data-pd-thumb]")
-        .forEach((b) => b.setAttribute("aria-pressed", String(b === thumb)));
+    if (e.target.closest("[data-pd-share]")) {
+      const url = location.href.split("#")[0];
+      try {
+        if (navigator.share)
+          await navigator.share({ title: product.name, url });
+        else if (navigator.clipboard) {
+          await navigator.clipboard.writeText(url);
+          feedback("Məhsul linki kopyalandı");
+        } else throw Error("copy");
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          const d = document.createElement("dialog");
+          d.className = "pd-share-dialog";
+          d.innerHTML = `<h2>Məhsulu paylaş</h2><label>Link<input readonly value="${esc(url)}"></label><button type="button" class="pd-button pd-secondary">Bağla</button>`;
+          document.body.append(d);
+          d.querySelector("button").onclick = () => d.close();
+          d.addEventListener("close", () => d.remove(), { once: true });
+          d.showModal();
+          d.querySelector("input").select();
+        }
+      }
     }
+    const thumb = e.target.closest("[data-pd-thumb]");
+    if (thumb) showImage(Number(thumb.dataset.pdThumb));
+    const arrow = e.target.closest("[data-pd-gallery-step]");
+    if (arrow) showImage(galleryIndex + Number(arrow.dataset.pdGalleryStep));
     if (e.target.closest("[data-pd-zoom]")) {
+      if (touchStart?.swiped) {
+        touchStart = null;
+        return;
+      }
       const d = document.createElement("dialog");
       d.className = "pd-gallery-dialog";
       d.setAttribute("aria-label", "Məhsul şəkli");
-      d.innerHTML = `<button class="dg-secondary" type="button" aria-label="Şəkli bağla">${icon("x")}</button><img src="${esc(root.querySelector("[data-pd-image]").src)}" alt="${esc(product.name)}">`;
+      d.innerHTML = `<button class="dg-secondary" type="button" aria-label="Şəkli bağla">${icon("x")}</button><img src="${esc(q("[data-pd-image]").src)}" alt="${esc(product.name)}">`;
       document.body.append(d);
       d.querySelector("button").onclick = () => d.close();
       d.addEventListener("click", (event) => {
@@ -285,6 +685,37 @@
     const tab = e.target.closest("[data-pd-tab]");
     if (tab) selectTab(tab);
   });
+  root.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.target.closest(".pd-visual"))
+        touchStart = {
+          x: e.changedTouches[0].clientX,
+          y: e.changedTouches[0].clientY,
+        };
+    },
+    { passive: true },
+  );
+  root.addEventListener(
+    "touchend",
+    (e) => {
+      if (!touchStart || !e.target.closest(".pd-visual")) return;
+      const dx = e.changedTouches[0].clientX - touchStart.x,
+        dy = e.changedTouches[0].clientY - touchStart.y;
+      if (
+        gallery.length > 1 &&
+        Math.abs(dx) > 45 &&
+        Math.abs(dx) > Math.abs(dy) * 1.5
+      ) {
+        showImage(galleryIndex + (dx < 0 ? 1 : -1));
+        touchStart.swiped = true;
+        setTimeout(() => {
+          touchStart = null;
+        }, 300);
+      } else touchStart = null;
+    },
+    { passive: true },
+  );
   root.addEventListener("keydown", (e) => {
     if (
       !e.target.matches("[data-pd-tab]") ||
@@ -310,6 +741,7 @@
     e.preventDefault();
     const b = form.querySelector("button"),
       status = form.querySelector("[data-review-status]");
+    if (b.disabled) return;
     b.disabled = true;
     try {
       const body = Object.fromEntries(new FormData(form));
@@ -330,25 +762,58 @@
     (e) => {
       if (e.target instanceof HTMLImageElement && !e.target.dataset.fallback) {
         e.target.dataset.fallback = "1";
-        e.target.src = "/assets/brands/digione-mark-light.png";
+        e.target.removeAttribute("srcset");
+        e.target.src = fallback;
       }
     },
     true,
   );
-  window.addEventListener("popstate", () => {
-    if (product) {
-      chooseStoredSku();
-      render();
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) {
+      busy = false;
+      update();
     }
   });
+  function routeId() {
+    const requested = new URLSearchParams(location.search).get("variant");
+    const match = shop.products.find(
+      (p) => p.url?.split("?")[0] === location.pathname,
+    );
+    const family =
+      match?.familySlug &&
+      shop.products.find(
+        (p) => p.id === requested && p.familySlug === match.familySlug,
+      );
+    return (
+      family?.id ||
+      match?.id ||
+      decodeURIComponent(location.pathname.split("/").filter(Boolean).pop())
+    );
+  }
+  window.addEventListener("popstate", () => {
+    if (!busy) void load();
+  });
   async function load() {
+    const version = ++loadVersion;
+    root.setAttribute("aria-busy", "true");
     try {
-      const id =
-        shop.products.find((p) => p.url?.split("?")[0] === location.pathname)
-          ?.id ||
-        decodeURIComponent(location.pathname.split("/").filter(Boolean).pop());
-      data = await api.request("products/" + encodeURIComponent(id));
+      const incoming = await api.request(
+        "products/" + encodeURIComponent(routeId()),
+      );
+      if (version !== loadVersion) return;
+      data = incoming;
       product = data.product;
+      // Legacy family URLs can resolve to a representative; keep the requested original product ID.
+      const requested = new URLSearchParams(location.search).get("variant");
+      if (
+        requested &&
+        requested !== product.id &&
+        data.familyVariants?.some((v) => v.productId === requested)
+      ) {
+        data = await api.request("products/" + encodeURIComponent(requested));
+        if (version !== loadVersion) return;
+        product = data.product;
+      }
       document.title = (product.seoTitle || product.name) + " · Digione";
       document
         .querySelector('meta[name="description"]')
@@ -357,8 +822,8 @@
           product.seoDescription || product.description || product.name,
         );
       render();
-      // The server counts each eligible product only once per customer and Baku day.
-      if (!product.isSample)
+      if (!product.isSample) {
+        const id = product.id;
         api
           .session()
           .then(
@@ -366,13 +831,16 @@
               user &&
               api.request("rewards/views", {
                 method: "POST",
-                body: { product: product.id },
+                body: { product: id },
               }),
           )
           .catch(() => {});
+      }
     } catch (e) {
-      root.innerHTML = `<div class="pd-alert"><h1>Məhsul yüklənmədi</h1><p>${esc(e.message)}</p><button class="dg-primary" type="button" data-pd-retry>Yenidən cəhd et</button> <a href="/">Ana səhifə</a></div>`;
-      root.querySelector("[data-pd-retry]").onclick = load;
+      if (version !== loadVersion) return;
+      root.removeAttribute("aria-busy");
+      root.innerHTML = `<div class="pd-alert"><h1>Məhsul yüklənmədi</h1><p>${esc(e.message)}</p><button class="pd-button pd-primary" type="button" data-pd-retry>Yenidən cəhd et</button> <a href="/">Ana səhifə</a></div>`;
+      q("[data-pd-retry]").onclick = load;
     }
   }
   void load();
