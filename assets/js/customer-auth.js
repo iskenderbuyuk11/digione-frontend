@@ -104,7 +104,7 @@
         /* Keep initials for invalid or unsupported avatar URLs. */
       }
     }
-    return `<span class="dg-user-avatar" data-initials="${esc(initials)}">${photo ? `<img src="${esc(photo)}" alt="" width="40" height="40">` : esc(initials)}</span>`;
+    return `<span class="dg-user-avatar" data-avatar-frame="${esc(user.avatar_frame || "none")}" data-initials="${esc(initials)}">${photo ? `<img src="${esc(photo)}" alt="" width="40" height="40">` : esc(initials)}</span>`;
   };
   document.addEventListener(
     "error",
@@ -133,6 +133,7 @@
         "Hesabım",
         [
           [profileLink, "Profilim", "user-round"],
+          ["/profile?tab=security", "Təhlükəsizlik", "lock-keyhole"],
           [
             "/profile?tab=notifications",
             "Bildirişlər",

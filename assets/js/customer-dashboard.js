@@ -55,8 +55,9 @@
     system: ["Sistem", "layers-2"],
   };
   const tabs = [
+    ["profile", "Profilim", "user-round"],
+    ["security", "Təhlükəsizlik", "lock-keyhole"],
     ["legal", "Müqavilələr və məxfilik", "shield-check"],
-    ["profile", "Profilim", "user-round-plus"],
     ["orders", "Sifarişlərim", "package-check"],
     ["payments", "Ödənişlərim", "wallet-cards"],
     ["notifications", "Bildirişlər", "mail"],
@@ -293,6 +294,11 @@
       if (n.dataset.cdTab === state.tab) n.setAttribute("aria-current", "page");
       else n.removeAttribute("aria-current");
     });
+    root.dataset.section = state.tab;
+    if (state.tab === "security") {
+      security(content);
+      return;
+    }
     if (state.tab === "profile") {
       profile(content);
       return;
@@ -386,14 +392,105 @@
         );
     }
   }
+  const frames = [
+    ["none", "Sadə"], ["strike", "Şimşək"], ["orbit", "Orbit"],
+    ["pixel", "Piksel"], ["royal", "Tac"],
+  ];
+  function playerHeader(c) {
+    const tier = summary.loyalty;
+    const title = { standard: "star", premium: "medal", elite: "zap", vip: "trophy" }[tier?.id];
+    return `<header class="cd-player" data-tier="${esc(tier?.id)}">
+      <div class="cd-player-identity">
+        <button class="cd-player-photo" type="button" data-cd-photo aria-label="Profil şəklini dəyiş" title="Şəkli dəyiş · PNG, JPG, WebP, AVIF · 8 MB-a qədər">
+          ${window.DigioneAuth.avatarMarkup(c)}<span>${icon("camera")}</span>
+        </button>
+        <input type="file" accept="image/png,image/jpeg,image/webp,image/avif" data-cd-photo-input hidden>
+        <div class="cd-player-name">
+          ${tier ? `<a class="cd-rank" href="/profile?tab=loyalty">${icon(title || "medal")}${esc(tier.name)}</a>` : ""}
+          <h1>${esc(c.name)}</h1>
+          <div class="cd-player-id"><span>ID · ${esc(c.public_id || "—")}</span><span>${icon("clock")}Qeydiyyat · ${esc(new Date(c.created_at).toLocaleDateString("az-AZ",{day:"2-digit",month:"2-digit",year:"numeric",timeZone:"Asia/Baku"}))}</span></div>
+        </div>
+      </div>
+      <p data-photo-status role="status"></p>
+      <div class="cd-player-stats">
+        <a href="/balance">${icon("wallet-cards")}<span>Balansım</span><strong>${money(summary.walletBalanceCents)}</strong></a>
+        <a href="/bonuses">${icon("coins")}<span>Bonuslarım</span><strong>${esc(summary.balance)} xal</strong></a>
+        <a href="/profile?tab=orders">${icon("shopping-bag")}<span>Sifarişlərim</span><strong>${esc(summary.stats.orderCount)}</strong></a>
+      </div>
+    </header>`;
+  }
+  function rankCard(tier) {
+    if (!tier) return "";
+    const progress = Math.max(0, Math.min(100, Math.floor(tier.progress)));
+    return `<a class="cd-card cd-rank-card" data-tier="${esc(tier.id)}" href="/profile?tab=loyalty">
+      <div class="cd-player-title">${icon("medal")}<h2>Hesab səviyyəm</h2>${icon("chevron-right")}</div>
+      <div class="cd-rank-label"><strong>${esc(tier.name)}</strong><span>${esc(tier.next?.name || "Ən yüksək səviyyə")}</span></div>
+      <progress aria-label="Səviyyə irəliləyişi" value="${progress}" max="100"></progress>
+      ${tier.next ? `<p>Növbəti səviyyəyə <b>${money(tier.remainingCents)}</b> alış qalıb.</p>` : ""}
+    </a>`;
+  }
   function profile(content) {
     const c = summary.customer;
-    content.innerHTML = `<div class="cd-stats"><a href="/balance" class="cd-stat"><span>${icon("wallet-cards")}Cari balans</span><strong>${money(summary.walletBalanceCents)}</strong><small>Pulqabınıza keçin</small></a><a class="cd-stat" href="/bonuses"><span>${icon("coins")}Bonus balansı</span><strong>${summary.balance}<small> xal</small></strong><small>Bonus hesabınıza keçin</small></a><div class="cd-stat"><span>${icon("package-check")}Sifarişlər</span><strong>${summary.stats.orderCount}</strong><small>Ümumi sifariş sayı</small></div></div><div class="cd-profile-grid"><section class="cd-card"><div class="cd-card-heading"><h2>Şəxsi məlumatlar</h2>${icon("user-round-plus")}</div><div class="cd-photo">${window.DigioneAuth.avatarMarkup(c)}<div>${button(icon("camera") + "Şəkli dəyiş", "data-cd-photo", "cd-button--soft")}<input type="file" accept="image/png,image/jpeg,image/webp,image/avif" data-cd-photo-input hidden><small>PNG, JPG, WebP, AVIF · 8 MB-a qədər</small><p data-photo-status role="status"></p></div></div><form data-profile-form novalidate><div class="cd-form-grid">${field("name", "Ad və soyad", c.name, "text", 'required maxlength="120" autocomplete="name"')}${field("phone", "Telefon nömrəsi", c.phone, "tel", 'required maxlength="20" autocomplete="tel" placeholder="+994501234567"')}</div>${field("email", "E-poçt ünvanı", c.email, "email", 'required maxlength="254" autocomplete="email"')}<div class="cd-email-verification" data-email-verification>
-      ${icon(c.email_verified_at ? "circle-check" : "shield-check")}
-      <span>Saxlanmış e-mail: <strong>${c.email_verified_at ? "Təsdiqlənib" : "Təsdiqlənməyib"}</strong></span>
-      ${c.email_verified_at ? "" : '<button type="button" class="cd-button cd-button--soft" data-verify-email>E-maili təsdiqlə</button>'}
-    </div><p class="cd-help" data-email-verification-message role="status" aria-live="polite"></p><div data-email-password hidden>${field("currentPassword", "E-poçtu dəyişmək üçün cari şifrə", "", "password", 'autocomplete="current-password" maxlength="128"')}</div><div class="cd-registered">${icon("clock")}Qeydiyyat tarixi <span>${date(c.created_at)}</span></div><p class="cd-form-status" data-form-status hidden role="alert"></p><button type="submit" class="cd-button cd-button--primary">Dəyişiklikləri yadda saxla</button></form></section><section class="cd-card"><div class="cd-card-heading"><div><h2>Şifrəni dəyiş</h2><p>Hesabınızın təhlükəsizliyini qoruyun.</p></div>${icon("shield-check")}</div><form data-password-form novalidate>${field("currentPassword", "Cari şifrə", "", "password", 'required autocomplete="current-password" maxlength="128"')}${field("newPassword", "Yeni şifrə", "", "password", 'required minlength="14" maxlength="128" autocomplete="new-password"')}${field("confirmPassword", "Yeni şifrəni təkrarlayın", "", "password", 'required minlength="14" maxlength="128" autocomplete="new-password"')}<small class="cd-help">Ən azı 14 simvol. Dəyişiklikdən sonra digər giriş sessiyaları bağlanır.</small><p class="cd-form-status" data-form-status hidden role="alert"></p><button type="submit" class="cd-button cd-button--primary cd-full">Şifrəni yenilə</button></form></section></div>`;
-    content.insertAdjacentHTML("beforeend", `<section class="cd-card cd-leaderboard-privacy"><div class="cd-card-heading"><div><h2>Liderlər sıralaması</h2><p>Yalnız qısa adınız və profil şəkliniz görünür. Alış məbləği və ID yayımlanmır.</p></div>${icon("trophy")}</div><label><input type="checkbox" data-leaderboard-visibility ${c.leaderboard_visible !== false ? "checked" : ""}> Sıralamada görünmək istəyirəm</label><p class="cd-help" role="status" data-leaderboard-message></p></section>`);
+    const noPassword = c.has_password === false;
+    content.innerHTML = `${playerHeader(c)}
+      <form class="cd-player-grid" data-profile-form novalidate>
+        <section class="cd-card cd-player-fields">
+          <div class="cd-player-data">
+            <div class="cd-player-title">${icon("user-round")}<h2>Şəxsi məlumatlar</h2></div>
+            <div class="cd-form-grid">
+              ${field("firstName", "Ad", c.first_name, "text", 'required maxlength="120" autocomplete="given-name"')}
+              ${field("lastName", "Soyad", c.last_name, "text", 'maxlength="120" autocomplete="family-name"')}
+            </div>
+            ${field("phone", "Telefon nömrəsi", c.phone, "tel", 'maxlength="16" autocomplete="tel" placeholder="+994501234567"')}
+            <div class="cd-player-email">
+              <div class="cd-email-label"><label for="cd-mail">E-poçt ünvanı</label>
+                ${noPassword ? '<a href="/forgot-password">Şifrə yarat</a>' : '<button type="button" data-edit-email aria-expanded="false">Dəyiş</button>'}
+              </div>
+              <div class="cd-mail-line">
+                ${icon("mail")}
+                <input id="cd-mail" name="email" type="email" value="${esc(c.email)}" required maxlength="254" autocomplete="email" readonly>
+                ${c.email_verified_at ? `<span data-verified role="img" title="Təsdiqlənib" aria-label="E-poçt təsdiqlənib">${icon("badge-check")}</span>` : ""}
+              </div>
+              <small data-cd-field-error="email" hidden></small>
+              ${noPassword ? '<small>E-poçtu dəyişmək üçün əvvəlcə hesabınıza şifrə təyin edin.</small>' : ""}
+              ${c.email_verified_at ? "" : '<div class="cd-email-verification" data-email-verification><span>Təsdiqlənməyib</span><button type="button" class="cd-button cd-button--soft" data-verify-email>E-maili təsdiqlə</button></div>'}
+              <p data-email-verification-message role="status"></p>
+              <div data-email-password hidden>
+                <p>Yeni ünvanı yadda saxladıqdan sonra onu təsdiqləyin.</p>
+                ${field("currentPassword", "Cari şifrə", "", "password", 'disabled autocomplete="current-password" maxlength="128"')}
+              </div>
+            </div>
+          </div>
+          <div class="cd-player-save">
+            <p class="cd-form-status" data-form-status hidden role="alert"></p>
+            <button type="submit" class="cd-button cd-button--primary">${icon("circle-check")}Yadda saxla</button>
+          </div>
+        </section>
+        <div class="cd-player-side">
+          <section class="cd-card cd-frame-card">
+            <div class="cd-player-title">${icon("gamepad-2")}<h2>Avatar çərçivəsi</h2></div>
+            <div class="cd-frames" role="radiogroup" aria-label="Avatar çərçivəsi">
+              ${frames.map(([key, label]) => `<label>
+                <input type="radio" name="avatarFrame" value="${key}" ${(c.avatar_frame || "none") === key ? "checked" : ""}>
+                ${window.DigioneAuth.avatarMarkup({...c, avatar_frame:key})}
+                <span>${label}</span>${icon("circle-check")}
+              </label>`).join("")}
+            </div>
+            <small data-frame-status role="status">Çərçivəni seçin və yadda saxlayın.</small>
+          </section>
+          ${rankCard(summary.loyalty)}
+          <section class="cd-card cd-player-privacy">
+            <label><span class="cd-player-title">${icon("trophy")}<strong>Liderlər sıralaması</strong></span>
+              <input type="checkbox" role="switch" aria-label="Liderlər sıralamasında görün" data-leaderboard-visibility ${c.leaderboard_visible !== false ? "checked" : ""}>
+            </label>
+            <p>Yalnız qısa adınız və profil şəkliniz görünür. Alış məbləği və ID yayımlanmır.</p>
+            <p role="status" data-leaderboard-message></p>
+          </section>
+        </div>
+      </form>
+      <a href="/profile?tab=security" class="cd-card cd-player-security">
+        ${icon("lock-keyhole")}<strong>Təhlükəsizlik</strong><span>${noPassword ? "Şifrə yarat" : "Şifrəni dəyiş"}</span>${icon("chevron-right")}
+      </a>`;
     const privacy = content.querySelector("[data-leaderboard-visibility]");
     privacy.addEventListener("change", async () => {
       const previous = c.leaderboard_visible !== false;
@@ -458,16 +555,46 @@
         updateVerifyButton();
       }
     });
-    form.elements.email.oninput = () => {
+    const mail = form.elements.email;
+    const edit = form.querySelector("[data-edit-email]");
+    const password = form.elements.currentPassword;
+    const verified = form.querySelector("[data-verified]");
+    function syncEmail() {
+      const changed = mail.value.trim().toLowerCase() !== c.email;
       if (verifyButton) updateVerifyButton();
-      form.querySelector("[data-email-password]").hidden =
-        form.elements.email.value.trim().toLowerCase() === c.email;
-    };
+      if (verified) verified.hidden = changed;
+      form.querySelector("[data-email-password]").hidden = !changed;
+      password.disabled = !changed;
+      if (!changed) password.value = "";
+    }
+    mail.oninput = syncEmail;
+    edit?.addEventListener("click", () => {
+      mail.readOnly = !mail.readOnly;
+      edit.setAttribute("aria-expanded", String(!mail.readOnly));
+      edit.textContent = mail.readOnly ? "Dəyiş" : "Ləğv et";
+      if (mail.readOnly) {
+        mail.value = c.email;
+        form.querySelector('[data-cd-field-error="email"]').hidden = true;
+        syncEmail();
+      } else {
+        mail.focus();
+        mail.select();
+      }
+    });
+    form.querySelector(".cd-frames").addEventListener("change", () => {
+      const choice = form.elements.avatarFrame.value;
+      content.querySelector("[data-cd-photo] .dg-user-avatar").dataset.avatarFrame = choice;
+      form.querySelector("[data-frame-status]").textContent = choice === c.avatar_frame
+        ? "Cari çərçivə seçilib."
+        : "Çərçivəni tətbiq etmək üçün “Yadda saxla” düyməsinə basın.";
+    });
     form.onsubmit = async (e) => {
       e.preventDefault();
       const b = form.querySelector("[type=submit]");
+      if (b.disabled) return;
       b.disabled = true;
-      form.querySelector("[data-form-status]").hidden = true;
+      syncEmail();
+      form.querySelectorAll("[data-cd-field-error], [data-form-status]").forEach(el => el.hidden = true);
       try {
         await api.request("customer/profile", {
           method: "PATCH",
@@ -476,35 +603,10 @@
 
         await reloadSummary();
         await updateIdentity();
-        shell();
+        if (form.isConnected) shell();
         notice("Profil məlumatları yadda saxlanıldı");
       } catch (e) {
         error(form, e);
-      } finally {
-        b.disabled = false;
-      }
-    };
-    const pwd = content.querySelector("[data-password-form]");
-    pwd.onsubmit = async (e) => {
-      e.preventDefault();
-      const b = pwd.querySelector("[type=submit]");
-      b.disabled = true;
-      pwd.querySelector("[data-form-status]").hidden = true;
-      try {
-        const v = Object.fromEntries(new FormData(pwd));
-        if (
-          !v.currentPassword ||
-          v.newPassword.length < 14 ||
-          v.newPassword !== v.confirmPassword
-        )
-          throw new Error(
-            "Cari şifrəni və ən azı 14 simvolluq, eyni yeni şifrələri daxil edin.",
-          );
-        await api.request("customer/password", { method: "POST", body: v });
-        pwd.reset();
-        notice("Şifrəniz yeniləndi");
-      } catch (e) {
-        error(pwd, e);
       } finally {
         b.disabled = false;
       }
@@ -525,13 +627,79 @@
       try {
         const body = new FormData();
         body.set("image", file);
-        await api.request("customer/avatar", { method: "POST", body });
-        await reloadSummary();
+        const { avatar } = await api.request("customer/avatar", { method: "POST", body });
+        c.avatar = avatar;
+        root.querySelectorAll(".dg-user-avatar").forEach(node => {
+          node.outerHTML = window.DigioneAuth.avatarMarkup({ ...c, avatar_frame: node.dataset.avatarFrame });
+        });
+        input.value = "";
+        status.textContent = "";
         await updateIdentity();
-        shell();
         notice("Profil şəkliniz yeniləndi");
       } catch (e) {
         status.textContent = e.message;
+      } finally {
+        b.disabled = false;
+      }
+    };
+  }
+  function security(content) {
+    const canChange = summary.customer.has_password !== false;
+    content.innerHTML = `<section class="cd-card cd-security">
+      <div class="cd-player-title">${icon("shield-check")}<h1>Təhlükəsizlik</h1></div>
+      ${canChange ? `<form data-password-form novalidate>
+        <div class="cd-password-fields">
+          <h2>Şifrəni dəyiş</h2>
+          ${field("currentPassword", "Cari şifrə", "", "password", 'required autocomplete="current-password" maxlength="128"')}
+          ${field("newPassword", "Yeni şifrə", "", "password", 'required minlength="14" maxlength="128" autocomplete="new-password"')}
+          ${field("confirmPassword", "Yeni şifrəni təkrarlayın", "", "password", 'required minlength="14" maxlength="128" autocomplete="new-password"')}
+        </div>
+        <div class="cd-security-hints">
+          <div class="cd-player-title">${icon("lock-keyhole")}<h2>Yeni şifrə</h2></div>
+          <ul>
+            <li data-length>${icon("circle-check")}14–128 simvol</li>
+            <li data-match>${icon("circle-check")}Hər iki şifrə eynidir</li>
+          </ul>
+          <p>Şifrəni yenilədikdə digər cihazlarda hesabınızdan çıxış ediləcək.</p>
+          <a href="/forgot-password">Şifrəni unutmusunuz? ${icon("arrow-up-right")}</a>
+        </div>
+        <div class="cd-password-save">
+          <p class="cd-form-status" data-form-status hidden role="alert"></p>
+          <button type="submit" class="cd-button cd-button--primary">${icon("lock-keyhole")}Şifrəni yenilə</button>
+        </div>
+      </form>` : `<h2>Hesab şifrəsi yarat</h2><p>Şifrə təyin etmək üçün e-poçtunuza bərpa keçidi göndərin.</p>
+        <a class="cd-button cd-button--primary" href="/forgot-password">Şifrə yarat</a>`}
+    </section>`;
+    if (!canChange) return;
+    const pwd = content.querySelector("[data-password-form]");
+    function checkPassword() {
+      const next = pwd.elements.newPassword.value;
+      pwd.querySelector("[data-length]").classList.toggle("is-met", next.length >= 14 && next.length <= 128);
+      pwd.querySelector("[data-match]").classList.toggle("is-met", !!next && next === pwd.elements.confirmPassword.value);
+    }
+    pwd.addEventListener("input", checkPassword);
+    pwd.onsubmit = async (e) => {
+      e.preventDefault();
+      const b = pwd.querySelector("[type=submit]");
+      if (b.disabled) return;
+      b.disabled = true;
+      pwd.querySelector("[data-form-status]").hidden = true;
+      try {
+        const v = Object.fromEntries(new FormData(pwd));
+        if (
+          !v.currentPassword ||
+          v.newPassword.length < 14 ||
+          v.newPassword !== v.confirmPassword
+        )
+          throw new Error(
+            "Cari şifrəni və ən azı 14 simvolluq, eyni yeni şifrələri daxil edin.",
+          );
+        await api.request("customer/password", { method: "POST", body: v });
+        pwd.reset();
+        checkPassword();
+        notice("Şifrəniz yeniləndi");
+      } catch (e) {
+        error(pwd, e);
       } finally {
         b.disabled = false;
       }

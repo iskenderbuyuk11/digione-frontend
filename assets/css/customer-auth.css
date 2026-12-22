@@ -1264,3 +1264,39 @@ html.dg-pp-lock {
 .cd-leaderboard-privacy input {width:20px;height:20px;accent-color:#eac719;flex:none;}
 @keyframes dg-reward-nudge {0%,100%{transform:rotate(0)}30%{transform:rotate(-9deg)}65%{transform:rotate(9deg)}}
 @media(prefers-reduced-motion:reduce){.dg-reward-ready{animation:none;}}
+
+/* The decoration overlays the photo and the fallback initials equally. */
+.dg-user-avatar[data-avatar-frame]:not([data-avatar-frame="none"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: clamp(2px, .16em, 6px);
+  background: var(--avatar-ring);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.dg-user-avatar[data-avatar-frame="strike"] {
+  --avatar-ring: repeating-conic-gradient(from 32deg, #ffdb16 0 54deg, #171717 54deg 62deg, #fff3aa 62deg 72deg, #171717 72deg 90deg);
+}
+.dg-user-avatar[data-avatar-frame="orbit"] {
+  border-radius: 50% !important;
+  --avatar-ring: conic-gradient(#84caff, #fff, #4786bc, #bcecff, #499adf, #fff, #84caff);
+}
+.dg-user-avatar[data-avatar-frame="pixel"] {
+  border-radius: 8% !important;
+  --avatar-ring: repeating-conic-gradient(#d9b9ff 0 9deg, #7955c5 9deg 18deg, #31224e 18deg 27deg, #fff 27deg 36deg);
+}
+.dg-user-avatar[data-avatar-frame="royal"] {
+  --avatar-ring: conic-gradient(from -10deg, #fff6b0, #efb04b 20deg, #a75323 45deg, #ffd997 100deg, #aa6129 135deg, #fff6b0 190deg, #a75323 245deg, #ffe7ab 300deg, #a75323 335deg, #fff6b0);
+}
+.dg-user-avatar[data-avatar-frame="royal"]::before {
+  content: "";
+  position: absolute;
+  background: #ffda82;
+  top: 0;
+  width: 38%;
+  height: 23%;
+  clip-path: polygon(0 10%, 28% 47%, 50% 0, 72% 47%, 100% 10%, 85% 90%, 15% 90%);
+}
