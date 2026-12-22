@@ -30,6 +30,7 @@
       return fallback;
     }
   }
+  const artSizes = "(max-width: 768px) 92vw, (max-width: 1139px) 52vw, 33vw";
   function responsiveImage(url) {
     if (!/^\/assets\/images\/products\/[a-z0-9-]+-800\.webp$/.test(url))
       return "";
@@ -99,7 +100,7 @@
   }
   function reviewMarkup() {
     const reviews = data.reviews || [];
-    return `<section class="pd-reviews pd-reveal" aria-labelledby="pd-reviews-title"><div class="pd-section-heading"><h2 id="pd-reviews-title">Müştəri rəyləri</h2><span>${reviews.length} rəy</span></div>
+    return `<section class="pd-reviews pd-reveal" aria-labelledby="pd-reviews-title"><div class="pd-section-heading"><h2 id="pd-reviews-title">${icon("message-circle")}Müştəri rəyləri</h2><span>${reviews.length} rəy</span></div>
       <div class="pd-review-layout"><div>${
         reviews.length
           ? `<div class="pd-rating-summary"><strong>${Number(data.rating).toFixed(1)}</strong><div>${stars(Number(data.rating))}<small>${reviews.length} dərc edilmiş rəy</small></div></div>${reviews
@@ -115,7 +116,7 @@
               .join("")}`
           : `<div class="pd-empty-review">${icon("message-circle")}<h3>Hələ rəy yoxdur</h3><p>Alış təcrübəni ilk paylaşan sən ol.</p></div>`
       }</div>
-      <form class="pd-review-form" data-pd-review><h3>Rəyini paylaş</h3><label>Adın<input name="fullName" autocomplete="name" required minlength="3" maxlength="80"></label><label>Qiymətləndirmə<select name="rating">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${n} / 5</option>`).join("")}</select></label><label>Rəyin<textarea name="text" required minlength="20" maxlength="600" rows="3"></textarea></label><small>Rəy tamamlanmış alışdan sonra qəbul edilir və yoxlanılaraq dərc olunur.</small><button class="pd-button pd-secondary" type="submit">${icon("send")} Rəyi göndər</button><p role="status" data-review-status></p></form></div></section>`;
+      <form class="pd-review-form" data-pd-review><h3>${icon("star")}Rəyini paylaş</h3><label>Adın<input name="fullName" autocomplete="name" required minlength="3" maxlength="80"></label><label>Qiymətləndirmə<select name="rating">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${n} / 5</option>`).join("")}</select></label><label>Rəyin<textarea name="text" required minlength="20" maxlength="600" rows="3"></textarea></label><small>Rəy tamamlanmış alışdan sonra qəbul edilir və yoxlanılaraq dərc olunur.</small><button class="pd-button pd-secondary" type="submit">${icon("send")} Rəyi göndər</button><p role="status" data-review-status></p></form></div></section>`;
   }
   function facts() {
     return [
@@ -196,7 +197,7 @@
       ],
     ].filter((row) => row[3]);
     if (!rows.length) return "";
-    return `<section class="pd-tabs pd-reveal" aria-label="Ətraflı məlumat"><div class="pd-section-heading"><h2>Məhsul məlumatları</h2></div><div class="pd-tablist" role="tablist" aria-label="Məhsul məlumatları">${rows.map(([id, label, symbol], i) => `<button type="button" role="tab" id="pd-tab-${id}" aria-controls="pd-panel-${id}" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-pd-tab="${id}">${icon(symbol)}${label}</button>`).join("")}</div>${rows.map(([id, label, , content], i) => `<div class="pd-panel" role="tabpanel" id="pd-panel-${id}" aria-labelledby="pd-tab-${id}" tabindex="0" ${i ? "hidden" : ""}><h3>${label}</h3>${content}</div>`).join("")}</section>`;
+    return `<section class="pd-tabs pd-reveal" aria-label="Ətraflı məlumat"><div class="pd-section-heading"><h2>${icon("file-text")}Məhsul məlumatları</h2></div><div class="pd-tablist" role="tablist" aria-label="Məhsul məlumatları">${rows.map(([id, label, symbol], i) => `<button type="button" role="tab" id="pd-tab-${id}" aria-controls="pd-panel-${id}" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-pd-tab="${id}">${icon(symbol)}${label}</button>`).join("")}</div>${rows.map(([id, label, , content], i) => `<div class="pd-panel" role="tabpanel" id="pd-panel-${id}" aria-labelledby="pd-tab-${id}" tabindex="0" ${i ? "hidden" : ""}><h3>${label}</h3>${content}</div>`).join("")}</section>`;
   }
   function galleryMarkup() {
     gallery = [
@@ -208,7 +209,7 @@
     ];
     if (!gallery.length) gallery = [fallback];
     galleryIndex = 0;
-    return `<div class="pd-visual"><button class="pd-zoom" type="button" data-pd-zoom aria-label="Şəkli böyüt"><img class="pd-art" data-pd-image src="${esc(gallery[0])}" ${responsiveImage(gallery[0]) ? `srcset="${esc(responsiveImage(gallery[0]))}" sizes="(max-width: 768px) 100vw, 65vw"` : ""} alt="${esc(product.name)}" width="800" height="650" fetchpriority="high" decoding="async"></button><div class="pd-gallery-tools"><button type="button" data-pd-favorite aria-label="Favorilərə əlavə et" aria-pressed="false">${icon("heart")}</button><button type="button" data-pd-share aria-label="Məhsulu paylaş">${icon("arrow-up-right")}</button></div>
+    return `<div class="pd-visual"><button class="pd-zoom" type="button" data-pd-zoom aria-label="Şəkli böyüt"><img class="pd-art" data-pd-image src="${esc(gallery[0])}" ${responsiveImage(gallery[0]) ? `srcset="${esc(responsiveImage(gallery[0]))}" sizes="${artSizes}"` : ""} alt="${esc(product.name)}" width="800" height="650" fetchpriority="high" decoding="async"></button><div class="pd-gallery-tools"><button type="button" data-pd-favorite aria-label="Favorilərə əlavə et" aria-pressed="false">${icon("heart")}</button><button type="button" data-pd-share aria-label="Məhsulu paylaş">${icon("arrow-up-right")}</button></div>
       ${gallery.length > 1 ? `<button type="button" class="pd-gallery-arrow pd-prev" data-pd-gallery-step="-1" aria-label="Əvvəlki şəkil">${icon("chevron-left")}</button><button type="button" class="pd-gallery-arrow pd-next" data-pd-gallery-step="1" aria-label="Növbəti şəkil">${icon("chevron-right")}</button><span class="pd-gallery-counter" data-pd-gallery-count>1 / ${gallery.length}</span>` : ""}<span class="pd-zoom-hint">${icon("search")} Böyüt</span></div>
       ${gallery.length > 1 ? `<div class="pd-thumbs" aria-label="Şəkillər">${gallery.map((v, i) => `<button type="button" data-pd-thumb="${i}" aria-label="${i + 1}-ci şəkil" aria-pressed="${!i}"><img src="${esc(responsiveImage(v) ? v.replace(/-800\.webp$/, "-400.webp") : v)}" width="80" height="64" alt="" loading="lazy" decoding="async"></button>`).join("")}</div>` : ""}`;
   }
@@ -224,12 +225,12 @@
         .filter(Boolean)
         .filter((x, j, a) => a.indexOf(x) === j)
         .join(" · ");
-      const content = `<span class="pd-variant-symbol">${icon("layers-2")}</span><span class="pd-variant-name"><strong>${esc(v.name)}</strong>${meta ? `<small>${esc(meta)}</small>` : ""}${!v.inStock ? "<small>Stokda yoxdur</small>" : ""}</span><b>${money(v.price)}</b><span class="pd-variant-check">${icon("circle-check")}</span>`;
+      const content = `<span class="pd-variant-symbol">${icon(v.currency ? "wallet-cards" : needsPlayer() ? "gamepad-2" : duration() ? "clock" : "layers-2")}</span><span class="pd-variant-name"><strong>${esc(v.name)}</strong>${meta ? `<small>${esc(meta)}</small>` : ""}${!v.inStock ? "<small>Stokda yoxdur</small>" : ""}</span><b>${money(v.price)}</b><span class="pd-variant-check">${icon("circle-check")}</span>`;
       return isFamily
         ? `<a class="pd-variant" href="${esc(localUrl(v.url))}" aria-current="${active ? "page" : "false"}" data-pd-family data-stock="${v.inStock === true}">${content}</a>`
         : `<label class="pd-variant" data-stock="${v.inStock === true}"><input type="radio" name="pd-variant" value="${i}" ${active ? "checked" : ""}>${content}</label>`;
     };
-    return `<fieldset class="pd-variants"><legend>Variant seç</legend><div class="pd-variant-list">${(variants.length ? variants : family).map((v, i) => card(v, i, !variants.length)).join("")}</div></fieldset>`;
+    return `<fieldset class="pd-variants"><legend>${icon("layers-2")}Variant seç <span>${variants.length || family.length}</span></legend><div class="pd-variant-list">${(variants.length ? variants : family).map((v, i) => card(v, i, !variants.length)).join("")}</div></fieldset>`;
   }
   function benefits() {
     const policy = window.DigioneBonus || {},
@@ -241,10 +242,58 @@
       return "";
     return `<div class="pd-benefit">${icon("gift")}<div><strong>Alış bonusu</strong><p>${bonus > 0 ? `${esc(bonus)} xüsusi bonus xalı / ədəd` : ""}${bonus > 0 && Number(policy.percent) > 0 ? " · " : ""}${Number(policy.percent) > 0 ? `Cashback: ${esc(policy.percent)}% bonus qaydası` : ""}${Number(policy.campaignBonus) > 0 ? ` · Kampaniya bonusu: ${esc(policy.campaignBonus)} xal` : ""}</p><small>Yekun qazanc sifarişə və bonus şərtlərinə görə hesablanır.</small></div><a href="/bonuses" aria-label="Bonus qaydaları">${icon("chevron-right")}</a></div>`;
   }
-  function purchaseMarkup() {
-    return `<aside class="pd-purchase-panel" id="pd-purchase" aria-label="Satınalma paneli"><div class="pd-price-top"><span>Məhsulun qiyməti</span><span class="pd-stock" data-pd-stock></span></div><div class="pd-price" aria-live="polite"><strong data-pd-price></strong><s data-pd-old hidden></s><span class="pd-discount" data-pd-discount hidden></span></div><p class="pd-saving" data-pd-saving hidden></p>${variantMarkup()}<div class="pd-purchase-meta" data-pd-meta></div><div data-pd-benefit>${benefits()}</div>
+  function configuration(leaf, reviews) {
+    const variants = variantMarkup();
+    return `<section class="pd-config" aria-labelledby="pd-title">
+      <div class="pd-hero-title">
+        <div class="pd-title-row">
+          ${leaf ? `<a class="pd-category" href="${esc(localUrl(leaf.url))}">${icon("grid-2x2")}${esc(leaf.name)}</a>` : ""}
+          <span class="pd-stock" data-pd-stock></span>
+        </div>
+        <h1 id="pd-title">${esc(product.name)}</h1>
+        <div class="pd-proof">
+          <a href="#pd-reviews-title">${reviews.length && data.rating != null
+            ? `${stars(Number(data.rating))}<strong>${Number(data.rating).toFixed(1)}</strong><span>(${reviews.length} rəy)</span>`
+            : `${icon("message-circle")}Hələ rəy yoxdur`}</a>
+          ${Number(product.salesCount) > 0 ? `<span>${icon("shopping-bag")}${Number(product.salesCount).toLocaleString("az-AZ")} satış</span>` : ""}
+        </div>
+        ${product.isSample ? '<p class="pd-demo">Bu demo məhsuldur. Real satış və çatdırılma üçün nəzərdə tutulmayıb.</p>' : ""}
+      </div>
+      <div class="pd-price" aria-live="polite"><strong data-pd-price></strong><s data-pd-old hidden></s>
+        <span class="pd-discount" data-pd-discount hidden></span></div>
+      <p class="pd-saving" data-pd-saving hidden></p>
+      <div class="pd-purchase-meta" data-pd-meta></div>
+      ${variants}
       ${needsPlayer() ? '<div class="pd-player" data-pd-lookup></div>' : ""}
-      <div class="pd-quantity-row"><label for="pd-quantity">Miqdar</label><div class="pd-qty"><button type="button" data-pd-qty="-1" aria-label="Miqdarı azalt">${icon("minus")}</button><input id="pd-quantity" type="number" inputmode="numeric" min="1" max="99" value="1" data-pd-quantity><button type="button" data-pd-qty="1" aria-label="Miqdarı artır">${icon("plus")}</button></div></div><div class="pd-total"><span>Yekun məbləğ</span><strong data-pd-total></strong></div><div class="pd-actions"><button type="button" class="pd-button pd-primary pd-buy" data-pd-buy>${icon("zap")}<span>İndi al</span>${icon("arrow-right")}</button><button type="button" class="pd-button pd-secondary pd-add" data-pd-add>${icon("shopping-cart")}<span>Səbətə əlavə et</span></button></div><p class="pd-error" data-pd-error role="alert" hidden></p><p class="pd-success" data-pd-success role="status" hidden></p><p class="pd-note" data-pd-purchase-note></p><div class="pd-support">${icon("headset")}<a href="/support">Sualın var? Dəstəyə yaz</a></div></aside>`;
+      ${!variants && !needsPlayer() && product.description
+        ? `<a class="pd-intro" href="#pd-info"><span>${esc(product.description)}</span>${icon("arrow-down")}</a>` : ""}
+    </section>`;
+  }
+  function purchaseMarkup() {
+    return `<aside class="pd-purchase-panel" id="pd-purchase" aria-label="Satınalma paneli">
+      <h2>${icon("shopping-bag")}Sifariş xülasəsi</h2>
+      <div class="pd-selection">
+        <span class="pd-selection-icon">${icon("package-check")}</span>
+        <div><strong data-pd-selection></strong><small data-pd-unit></small></div>
+      </div>
+      <div class="pd-quantity-row"><label for="pd-quantity">Miqdar</label>
+        <div class="pd-qty">
+          <button type="button" data-pd-qty="-1" aria-label="Miqdarı azalt">${icon("minus")}</button>
+          <input id="pd-quantity" type="number" inputmode="numeric" min="1" max="99" value="1" data-pd-quantity>
+          <button type="button" data-pd-qty="1" aria-label="Miqdarı artır">${icon("plus")}</button>
+        </div>
+      </div>
+      <div class="pd-total"><span>Yekun məbləğ</span><strong data-pd-total aria-live="polite"></strong></div>
+      <div class="pd-actions">
+        <button type="button" class="pd-button pd-primary pd-buy" data-pd-buy>${icon("zap")}<span>İndi al</span>${icon("arrow-right")}</button>
+        <button type="button" class="pd-button pd-secondary pd-add" data-pd-add>${icon("shopping-cart")}<span>Səbətə əlavə et</span></button>
+      </div>
+      <p class="pd-error" data-pd-error role="alert" hidden></p>
+      <p class="pd-success" data-pd-success role="status" hidden></p>
+      <p class="pd-note">${icon("shield-check")}<span data-pd-purchase-note></span></p>
+      <div data-pd-benefit></div>
+      <a href="/support" class="pd-support">${icon("headset")}Dəstəyə yaz ${icon("chevron-right")}</a>
+    </aside>`;
   }
   function recentIds() {
     try {
@@ -314,7 +363,7 @@
     q("[data-pd-recommendations]").innerHTML = groups
       .map(
         ([id, title]) =>
-          `<section class="pd-related pd-reveal" aria-labelledby="pd-${id}-title"><div class="pd-section-heading"><h2 id="pd-${id}-title">${title}</h2>${id === "similar" && data.categories.find((c) => c.id === product.categoryId)?.url ? `<a href="${esc(localUrl(data.categories.find((c) => c.id === product.categoryId).url))}">Hamısına bax${icon("arrow-right")}</a>` : ""}</div><div class="pd-related-grid" data-pd-group="${id}"></div></section>`,
+          `<section class="pd-related pd-reveal" aria-labelledby="pd-${id}-title"><div class="pd-section-heading"><h2 id="pd-${id}-title">${icon({similar:"layers-2",together:"shopping-bag",recommended:"sparkles",recent:"history"}[id])}${title}</h2>${id === "similar" && data.categories.find((c) => c.id === product.categoryId)?.url ? `<a href="${esc(localUrl(data.categories.find((c) => c.id === product.categoryId).url))}">Hamısına bax${icon("arrow-right")}</a>` : ""}</div><div class="pd-related-grid" data-pd-group="${id}"></div></section>`,
       )
       .join("");
     groups.forEach(([id, , items]) =>
@@ -360,8 +409,13 @@
     const leaf = categories.at(-1),
       reviews = data.reviews || [];
     root.innerHTML = `<nav class="pd-breadcrumb" aria-label="Səhifə yolu"><a href="/">Ana səhifə</a>${categories.map((c) => `${icon("chevron-right")}<a href="${esc(localUrl(c.url))}">${esc(c.name)}</a>`).join("")}${icon("chevron-right")}<span aria-current="page">${esc(product.name)}</span></nav>
-      <div class="pd-layout"><div class="pd-hero-title">${leaf ? `<a class="pd-category" href="${esc(localUrl(leaf.url))}">${esc(leaf.name)}</a>` : ""}<h1>${esc(product.name)}</h1><div class="pd-proof"><a href="#pd-reviews-title">${stars(Number(data.rating) || 0)}<strong>${data.rating != null ? Number(data.rating).toFixed(1) : "Hələ rəy yoxdur"}</strong>${reviews.length ? `<span>(${reviews.length} rəy)</span>` : ""}</a>${Number(product.salesCount) > 0 ? `<span>${icon("shopping-bag")}${Number(product.salesCount).toLocaleString("az-AZ")} satış</span>` : ""}</div>${product.isSample ? '<p class="pd-demo">Bu demo məhsuldur. Real satış və çatdırılma üçün nəzərdə tutulmayıb.</p>' : ""}</div>
-      <section class="pd-gallery" aria-label="Məhsul şəkilləri">${galleryMarkup()}</section>${purchaseMarkup()}<div class="pd-content">${detailsMarkup()}${reviewMarkup()}</div></div><div data-pd-recommendations></div>
+      <div class="pd-layout">
+        <section class="pd-gallery" aria-label="Məhsul şəkilləri">${galleryMarkup()}</section>
+        ${configuration(leaf, reviews)}
+        ${purchaseMarkup()}
+        <div class="pd-content" id="pd-info">${detailsMarkup()}${reviewMarkup()}</div>
+      </div>
+      <div data-pd-recommendations></div>
       <div class="pd-sticky"><div class="pd-sticky-price"><small data-pd-mobile-label>Yekun məbləğ</small><strong data-pd-mobile-price></strong></div><button type="button" class="pd-button pd-secondary pd-mobile-add" data-pd-add aria-label="Səbətə əlavə et">${icon("shopping-cart")}</button><button type="button" class="pd-button pd-primary" data-pd-buy>${icon("zap")}<span>İndi al</span></button><span class="pd-mobile-feedback" data-pd-mobile-feedback role="status" hidden></span></div>`;
     if (needsPlayer())
       lookup = window.DigioneGame?.mountLookup(q("[data-pd-lookup]"), {
@@ -386,19 +440,22 @@
     const available = p.inStock === true && !unavailable,
       quantity = validQuantity();
     root.classList.toggle("pd-out-of-stock", !available);
-    q("[data-pd-price]").textContent = shop.formatPrice(price);
+    q("[data-pd-selection]").textContent = unavailable ? "Variant seçilməyib" :
+      selected?.name || product.variantLabel || product.name;
+    q("[data-pd-unit]").textContent = unavailable ? "" : shop.formatPrice(price) + " / ədəd";
+    q("[data-pd-price]").textContent = unavailable ? "—" : shop.formatPrice(price);
     q("[data-pd-old]").textContent = shop.formatPrice(old);
-    q("[data-pd-old]").hidden = old <= price;
+    q("[data-pd-old]").hidden = unavailable || old <= price;
     q("[data-pd-discount]").textContent = "−" + discount + "%";
-    q("[data-pd-discount]").hidden = !discount;
+    q("[data-pd-discount]").hidden = unavailable || !discount;
     q("[data-pd-saving]").textContent =
       shop.formatPrice(old - price) + " qənaət / ədəd";
-    q("[data-pd-saving]").hidden = old <= price;
+    q("[data-pd-saving]").hidden = unavailable || old <= price;
     q("[data-pd-stock]").innerHTML =
       icon(available ? "circle-check" : "clock") +
       (available ? "Stokda var" : "Stokda yoxdur");
     q("[data-pd-total]").textContent = q("[data-pd-mobile-price]").textContent =
-      quantity ? shop.formatPrice(price * quantity) : "—";
+      quantity && !unavailable ? shop.formatPrice(price * quantity) : "—";
     const playerReady =
       !needsPlayer() ||
       (product.game === "pubg-mobile" || !product.game
@@ -448,7 +505,7 @@
           `<div>${icon(symbol)}<span><small>${label}</small><strong>${esc(value)}</strong></span></div>`,
       )
       .join("");
-    q("[data-pd-benefit]").innerHTML = benefits();
+    q("[data-pd-benefit]").innerHTML = unavailable ? "" : benefits();
     if (q("[data-pd-facts]")) q("[data-pd-facts]").innerHTML = facts();
   }
   function clearFeedback() {
@@ -556,13 +613,23 @@
     delete img.dataset.fallback;
     const sources = responsiveImage(gallery[galleryIndex]);
     if (sources) {
-      img.sizes = "(max-width: 768px) 100vw, 65vw";
+      img.sizes = artSizes;
       img.srcset = sources;
     } else {
       img.removeAttribute("srcset");
       img.removeAttribute("sizes");
     }
     img.src = gallery[galleryIndex];
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduced && img.animate)
+      img.animate([{ opacity: .55, transform: "scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 190 });
+    const thumb = q(`[data-pd-thumb="${galleryIndex}"]`);
+    if (thumb) {
+      const strip = thumb.parentElement;
+      const offset = thumb.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+      if (offset < 0 || offset + thumb.offsetWidth > strip.clientWidth)
+        strip.scrollBy({ left: offset - (strip.clientWidth - thumb.offsetWidth) / 2, behavior: reduced ? "instant" : "smooth" });
+    }
     root
       .querySelectorAll("[data-pd-thumb]")
       .forEach((b) =>
@@ -586,6 +653,9 @@
     favoriteState().catch(() => {});
     clearFeedback();
     update();
+    const selection = q(".pd-selection-icon");
+    if (selection.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      selection.animate([{ transform: "scale(.88) rotate(-12deg)" }, { transform: "none" }], { duration: 260 });
     const price = q("[data-pd-price]");
     price.classList.remove("pd-price-change");
     void price.offsetWidth;
@@ -608,6 +678,8 @@
   });
   root.addEventListener("click", async (e) => {
     const qty = e.target.closest("[data-pd-qty]");
+    if (e.target.closest(".pd-intro") && q('[data-pd-tab="about"]'))
+      selectTab(q('[data-pd-tab="about"]'));
     if (qty) {
       q("[data-pd-quantity]").value = Math.max(
         1,
