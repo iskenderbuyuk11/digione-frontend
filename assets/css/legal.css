@@ -1269,3 +1269,29 @@
   .lg-admin-stats span { font-size: 10px; }
   .lg-trader-stats strong { font-size: 12px; }
 }
+
+.lg-footer .lg-footer-trader {margin-top:20px;padding-top:16px;font-size:13px;min-width:0;}
+.lg-footer-trader h4 {font-size:15px;font-weight:750;margin:0 0 5px;}
+.lg-trader-status {font-size:12px;color:var(--lg-muted);margin:0 0 12px;}
+.lg-footer-trader dl {display:grid;gap:11px;}
+.lg-footer-trader dl div {display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:start;gap:8px;}
+.lg-footer-trader dl div > svg {margin-top:2px;color:var(--lg-muted);}
+.lg-footer-trader svg {width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.65;flex:none;}
+.lg-footer-trader dt {font-size:11px;line-height:1.4;}
+.lg-footer-trader dd {font-size:13px;line-height:1.45;font-weight:550;overflow-wrap:anywhere;}
+.lg-footer .lg-footer-trader [data-lg-requisite-copy] {display:grid;place-items:center;min-width:32px;min-height:32px;border:1px solid var(--lg-border);border-radius:7px;padding:4px;color:inherit;background:transparent;cursor:pointer;}
+.lg-footer .lg-footer-trader [data-lg-requisite-copy]:hover {border-color:#c5a60c;}
+.lg-footer-trader [data-lg-copy-status] {font-size:12px;margin:8px 0;color:var(--lg-muted);}
+.lg-footer-trader [data-lg-copy-status]:empty{display:none;}
+.lg-footer .lg-footer-trader a {display:inline-flex;gap:6px;align-items:center;margin-top:8px;text-decoration:none;}
+@media(max-width:600px){.lg-footer .lg-footer-trader [data-lg-requisite-copy]{min-height:40px;min-width:40px;}}
+
+.lg-footer-trader dl div {grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;}
+.lg-footer-trader dt {display:flex;align-items:center;gap:7px;grid-column:1;}
+.lg-footer-trader dd {grid-column:1;padding-left:22px;}
+.lg-footer-trader dl div button {grid-column:2;grid-row:1 / span 2;align-self:center;}
+/* Legal details occupy enough space instead of wrapping every word in a sixth narrow column. */
+@media(min-width:1200px){
+  .dc-footer-grid:has(> .lg-footer--column){grid-template-columns:1.15fr repeat(4,minmax(0,.85fr)) minmax(200px,1.3fr);gap:clamp(14px,1.6vw,24px);}
+}
+.lg-footer--column .lg-trader-status,.lg-footer--column [data-lg-copy-status]{font-size:12px;}

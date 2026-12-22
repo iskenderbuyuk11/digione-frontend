@@ -54,6 +54,9 @@
       error.fields = data.fields || {};
       throw error;
     }
+    if (["POST","PUT","DELETE"].includes(options.method) && /^(?:rewards\/(?:claim|terms|views?)|wheel\/(?:spin|spins\/[^/]+\/claim)|customer\/favorites(?:\/[^?]*)?)(?:\?|$)/.test(path)) {
+      document.dispatchEvent(new Event("digione:reward-change"));
+    }
     return data;
   }
   const session = () =>

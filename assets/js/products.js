@@ -479,25 +479,6 @@
   renderGrid(grid, shown, {
     popular: section.dataset.view === "popular",
   });
-  const featured = document.querySelector("[data-featured-product]");
-  if (featured) {
-    const best = products.reduce(
-      (current, product) =>
-        !current || (product.salesCount || 0) > (current.salesCount || 0)
-          ? product
-          : current,
-      null,
-    );
-    featured.hidden = !best;
-    if (best) {
-      text(
-        featured,
-        "[data-featured-title]",
-        best.salesCount > 0 ? "Ən çox satılan məhsul" : "Seçilmiş məhsul",
-      );
-      featured.querySelector("[data-featured-card]").replaceChildren(createCard(best));
-    }
-  }
   if (
     !shown.length &&
     !(

@@ -7,7 +7,7 @@
   const header = document.querySelector("[data-digione-header]");
   const api = window.DigioneApi;
   const icon = (name) =>
-    `<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg?v=ux-20261209#${name}"></use></svg>`;
+    `<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg?v=leaderboard#${name}"></use></svg>`;
   const esc = (value) =>
     String(value ?? "").replace(
       /[&<>"']/g,
@@ -25,7 +25,7 @@
     ["/cart", "Səbət", "shopping-cart"],
     ["/balance", "Balans artır", "plus"],
     ["/profile", "Profilim", "user-round"],
-    ["/bonuses", "Bonus", "gift"],
+    ["/bonuses", "Bonus", "coins"],
   ];
   let bottom, drawer, menuButton, searchButton, closeTimer;
   let user = null,
@@ -126,8 +126,14 @@
       ? location.pathname + location.search
       : "/profile";
     identity.innerHTML = user
-      ? `<a class="dg-mobile-user" href="/profile" data-mobile-private="/profile">${window.DigioneAuth?.avatarMarkup(user) || icon("user-round")}<span><strong>${esc(user.name)}</strong><small>${esc(user.email)}</small></span>${icon("chevron-right")}</a>`
+      ? `<a class="dg-mobile-user" href="/profile" data-mobile-private="/profile">${window.DigioneAuth?.avatarMarkup(user) || icon("user-round")}<span><strong>${esc(user.name)}</strong><small>${esc(user.email)}</small></span>${window.DigioneRewardBadge?.markup() || `<span class="dg-reward-ready" data-reward-indicator hidden aria-label="Götürülməyə hazır mükafat">${icon("gift")}</span>`}${icon("chevron-right")}</a>`
       : `<div class="dg-mobile-welcome"><span class="dg-mobile-welcome__icon">${icon("user-round")}</span><div><strong>Sənin rəqəmsal dünyan</strong><p>Bir hesab, daha çox imkan.</p></div></div><div class="dg-mobile-auth"><a href="${loginUrl(destination)}">Giriş et${icon("arrow-up-right")}</a><a href="/register?next=${encodeURIComponent(destination)}">Qeydiyyat</a></div>`;
+    const rewardsLink = drawer.querySelector('.dg-mobile-links a[href="/rewards"], .dg-mobile-links a[data-mobile-private="/profile?tab=rewards"]');
+    if (rewardsLink) {
+      rewardsLink.href = user ? "/profile?tab=rewards" : "/rewards";
+      if (user) rewardsLink.dataset.mobilePrivate = "/profile?tab=rewards";
+      else delete rewardsLink.dataset.mobilePrivate;
+    }
     drawer.querySelector("[data-mobile-logout]").hidden = !user;
   }
   async function refreshUser({ refresh = false } = {}) {
@@ -207,7 +213,7 @@
     const streamerIcon =
       '<svg class="dg-icon" aria-hidden="true"><use href="/streamer-assets/icons.svg#signal"></use></svg>';
     const drawerItems = [
-      ["/rewards", "Mükafatlar", icon("gift"), false],
+      ["/rewards", "Mükafatlarım", icon("trophy"), false],
       ["/profile?tab=orders", "Sifarişlərim", icon("package-check"), true],
       ["/profile?tab=notifications", "Bildirişlər", icon("mail"), true],
       [streamerHref, "Yayımçı paneli", streamerIcon, false],
@@ -221,7 +227,7 @@
     drawer.innerHTML = `<div class="dg-mobile-drawer__heading"><div><span>DİGİONE.AZ</span><h2 id="dg-mobile-menu-title">Sənə özəl məkan</h2></div><button class="dg-mobile-icon" type="button" data-mobile-close aria-label="Menyunu bağla" autofocus>${icon("x")}</button></div><div class="dg-mobile-drawer__body"><div data-mobile-user></div><nav class="dg-mobile-links" aria-label="Mobil menyu"><details class="dg-mobile-categories"><summary><span class="dg-mobile-link-icon">${icon("layout-grid")}</span><span>Kateqoriyalar</span>${icon("chevron-down")}</summary><div></div></details>${drawerItems
       .map(
         ([href, label, glyphMarkup, isPrivate]) =>
-          `<a href="${esc(href)}"${isPrivate ? ` data-mobile-private="${esc(href)}"` : ""}><span class="dg-mobile-link-icon">${glyphMarkup}</span><span>${label}</span>${icon("chevron-right")}</a>`,
+          `<a href="${esc(href)}"${isPrivate ? ` data-mobile-private="${esc(href)}"` : ""}><span class="dg-mobile-link-icon">${glyphMarkup}</span><span>${label}</span>${href === "/rewards" ? window.DigioneRewardBadge?.markup() || `<span class="dg-reward-ready" data-reward-indicator hidden aria-label="Götürülməyə hazır mükafat">${icon("gift")}</span>` : ""}${icon("chevron-right")}</a>`,
       )
       .join(
         "",
@@ -326,7 +332,7 @@
     bottom = document.createElement("nav");
     bottom.className = "dg-mobile-bottom";
     bottom.setAttribute("aria-label", "Əsas mobil naviqasiya");
-    bottom.innerHTML = `<span class="dg-mobile-active-marker" aria-hidden="true"></span>${links.map(([href, label, glyph], i) => `<a class="dg-mobile-tab${i === 2 ? " dg-mobile-tab--balance" : ""}" href="${href}" ${i ? `data-mobile-private="${href}"` : ""}><span class="dg-mobile-tab__icon">${icon(glyph)}${i === 1 ? '<span class="dg-mobile-cart-count" data-mobile-cart-count hidden></span>' : ""}</span><span class="dg-mobile-tab__label">${label}</span></a>`).join("")}`;
+    bottom.innerHTML = `<span class="dg-mobile-active-marker" aria-hidden="true"></span>${links.map(([href, label, glyph], i) => `<a class="dg-mobile-tab${i === 2 ? " dg-mobile-tab--balance" : ""}" href="${href}" ${i ? `data-mobile-private="${href}"` : ""}><span class="dg-mobile-tab__icon">${icon(glyph)}${i === 1 ? '<span class="dg-mobile-cart-count" data-mobile-cart-count hidden></span>' : ""}${href === "/profile" ? window.DigioneRewardBadge?.markup() || `<span class="dg-reward-ready" data-reward-indicator hidden aria-label="Götürülməyə hazır mükafat">${icon("gift")}</span>` : ""}</span><span class="dg-mobile-tab__label">${label}</span></a>`).join("")}`;
     document.body.append(bottom);
     if (header) buildDrawer();
     document.addEventListener("click", async (event) => {

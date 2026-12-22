@@ -1250,3 +1250,17 @@ html.dg-pp-lock {
 }
 .dg-pp-loyalty { display:grid; gap:7px; padding:11px 12px; border:1px solid var(--dg-line); border-radius:10px; font-size:12px; color:var(--dg-text); text-decoration:none; }
 .dg-pp-loyalty progress { width:100%; height:6px; accent-color:#f5c800; }
+
+/* Claimable rewards: independent from the notification counter. */
+.dg-reward-ready[hidden] { display:none !important; }
+.dg-reward-ready { display:inline-grid; place-items:center; flex:0 0 20px; width:20px; height:20px; color:#fff!important; background:#c92836; border:1px solid var(--dg-surface,#181818); border-radius:7px; animation:dg-reward-nudge .65s ease 2; }
+.dg-reward-ready svg.dg-icon { width:13px!important; height:13px!important; color:#fff!important; stroke:currentColor; flex:none!important; }
+.dg-header .dg-auth-profile > .dg-reward-ready { position:absolute; top:-5px; right:-4px; }
+.dg-mobile-tab__icon {position:relative;}
+.dg-mobile-tab__icon > .dg-reward-ready { position:absolute; top:-6px; right:-8px; }
+.dg-pp-group nav a > .dg-reward-ready,.cd-sidebar nav a > .dg-reward-ready,.dg-mobile-links a > .dg-reward-ready {margin-left:auto;}
+.cd-leaderboard-privacy {margin-top:16px;}
+.cd-leaderboard-privacy label {display:flex;align-items:center;gap:12px;min-height:44px;font-size:14px;cursor:pointer;}
+.cd-leaderboard-privacy input {width:20px;height:20px;accent-color:#eac719;flex:none;}
+@keyframes dg-reward-nudge {0%,100%{transform:rotate(0)}30%{transform:rotate(-9deg)}65%{transform:rotate(9deg)}}
+@media(prefers-reduced-motion:reduce){.dg-reward-ready{animation:none;}}

@@ -15,7 +15,7 @@
         })[c],
     );
   const icon = (name) =>
-    `<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg?v=customer-profile#${name}"></use></svg>`;
+    `<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg?v=leaderboard#${name}"></use></svg>`;
   // A referral belongs to this browser's registration journey, not an existing account.
   const referralKey = "digione:pending-referral";
   const validReferral = (v) => /^[a-f0-9]{24}$/i.test(v || "");
@@ -52,6 +52,30 @@
   let mounted = null,
     customer = null;
   const trigger = document.querySelector(".dg-header .dg-register");
+  let rewardReady = false, rewardVersion = 0;
+  const rewardBadgeMarkup = () => `<span class="dg-reward-ready" data-reward-indicator ${rewardReady ? "" : "hidden"} aria-label="Götürülməyə hazır mükafat">${icon("gift")}</span>`;
+  const renderRewardBadges = () => document.querySelectorAll("[data-reward-indicator]").forEach(el => {el.hidden = !rewardReady;});
+  async function refreshRewardBadge() {
+    const version = ++rewardVersion;
+    try {
+      const user = await api.session();
+      if (version !== rewardVersion) return;
+      if (!user) { rewardReady = false; renderRewardBadges(); return; }
+      const result = await api.request("rewards/ready");
+      if (version !== rewardVersion) return;
+      rewardReady = result.ready === true; renderRewardBadges();
+    } catch (error) { if (version === rewardVersion && [401,403].includes(error.status)) {rewardReady = false; renderRewardBadges();} }
+  }
+  window.DigioneRewardBadge = { markup: rewardBadgeMarkup, render: renderRewardBadges, refresh: refreshRewardBadge };
+  document.addEventListener("digione:auth-change", () => {rewardReady = false; renderRewardBadges(); refreshRewardBadge();});
+  let badgeRefreshTimer;
+  document.addEventListener("digione:reward-change", () => {
+    clearTimeout(badgeRefreshTimer);
+    badgeRefreshTimer = setTimeout(refreshRewardBadge, 200);
+  });
+  document.addEventListener("visibilitychange", () => {if (!document.hidden) refreshRewardBadge();});
+  window.setInterval?.(() => {if (!document.hidden) refreshRewardBadge();}, 30000);
+  refreshRewardBadge();
   const avatarMarkup = (user) => {
     const initials = user.name
       .trim()
@@ -103,7 +127,7 @@
       : "—";
     const profileLink = "/profile?tab=profile";
     const accountLink = (href, label, glyph, count = 0) =>
-      `<a href="${esc(href)}">${icon(glyph)}<span>${label}</span>${count ? `<b class="dg-pp-count">${Number(count) > 99 ? "99+" : Number(count)}</b>` : ""}</a>`;
+      `<a href="${esc(href)}">${icon(glyph)}<span>${label}</span>${count ? `<b class="dg-pp-count">${Number(count) > 99 ? "99+" : Number(count)}</b>` : ""}${href === "/profile?tab=rewards" ? rewardBadgeMarkup() : ""}</a>`;
     const groups = [
       [
         "Hesabım",
@@ -139,14 +163,14 @@
           ["/profile?tab=orders", "Sifarişlərim", "package-check"],
           ["/profile?tab=payments", "Ödənişlərim", "wallet-cards"],
           ["/profile?tab=gifts", "Hədiyyələrim", "gift"],
-          ["/profile?tab=rewards", "Mükafatlar", "gift"],
-          ["/bonuses", "Bonuslarım", "gift"],
+          ["/profile?tab=rewards", "Mükafatlarım", "trophy"],
+          ["/bonuses", "Bonuslarım", "coins"],
         ],
       ],
     ];
-    return `<div class="dg-pp-identity">${avatarMarkup(user)}<div class="dg-pp-name"><strong>${esc(user.name)}</strong><span>${esc(user.email)}</span></div>${dropdown ? '<button type="button" data-profile-close class="dg-pp-close" aria-label="Menyunu bağla">×</button>' : ""}<div class="dg-pp-meta"><span title="${esc(user.id)}">ID: ${esc(user.id)}</span><span>${icon("shield-check")}${esc(overview?.loyalty?.name || user.level || "Standart")}</span></div></div>
+    return `<div class="dg-pp-identity">${avatarMarkup(user)}<div class="dg-pp-name"><strong>${esc(user.name)}</strong><span>${esc(user.email)}</span></div>${dropdown ? '<button type="button" data-profile-close class="dg-pp-close" aria-label="Menyunu bağla">×</button>' : ""}<div class="dg-pp-meta"><span title="${esc(user.public_id || "")}">ID: ${esc(user.public_id || "—")}</span><span>${icon("shield-check")}${esc(overview?.loyalty?.name || user.level || "Standart")}</span></div></div>
     <div class="dg-pp-body"><div class="dg-pp-wallet"><div><small>${icon("wallet-cards")} Hesab balansı</small><strong>${amount}</strong></div><a href="/balance">${icon("plus")} Artır</a></div>
-    <nav class="dg-pp-quick" aria-label="Sürətli keçidlər">${accountLink("/cart", "Səbət", "shopping-cart")}${accountLink("/favorites", "Favorilər", "heart")}${accountLink("/profile?tab=orders", "İzləmə", "eye")}</nav>
+    <nav class="dg-pp-quick" aria-label="Sürətli keçidlər">${accountLink("/cart", "Səbət", "shopping-cart")}${accountLink("/favorites", "Favorilər", "heart")}${accountLink("/profile?tab=orders", "Sifarişlərim", "shopping-bag")}</nav>
     ${overview?.loyalty ? `<a class="dg-pp-loyalty" href="/profile?tab=loyalty"><span>${overview.loyalty.next ? `${esc(overview.loyalty.next.name)} səviyyəsinə ${(overview.loyalty.remainingCents / 100).toFixed(2).replace(".", ",")} ₼ qalıb` : "Ən yüksək hesab səviyyəsi"}</span><progress max="100" value="${Number(overview.loyalty.progress)}" aria-label="Səviyyə irəliləyişi"></progress></a>` : ""}${groups.map(([name, links]) => `<section class="dg-pp-group"><h3>${name}</h3><nav>${links.map((args) => accountLink(...args)).join("")}</nav></section>`).join("")}</div>
     <nav class="dg-pp-footer" aria-label="Hesab əməliyyatları">${accountLink("/support", "Dəstək", "headphones")}${accountLink("/melumat", "Yardım", "circle-check")}<button type="button" ${dropdown ? "data-user-logout" : "data-cd-logout"}>${icon("log-out")} Çıxış</button></nav>`;
   }
@@ -308,7 +332,7 @@
             .toFixed(2)
             .replace(".", ",") + " ₼"
         : "— ₼";
-      trigger.innerHTML = `${avatarMarkup(user)}<span class="dg-user-summary"><strong>${esc(user.name.split(/\s+/)[0])}</strong><small>${amount}</small></span>${icon("chevron-down")}${overview?.unreadNotifications ? `<b class="dg-user-unread" aria-label="${overview.unreadNotifications} oxunmamış bildiriş">${overview.unreadNotifications > 99 ? "99+" : overview.unreadNotifications}</b>` : ""}`;
+      trigger.innerHTML = `${avatarMarkup(user)}<span class="dg-user-summary"><strong>${esc(user.name.split(/\s+/)[0])}</strong><small>${amount}</small></span>${icon("chevron-down")}${overview?.unreadNotifications ? `<b class="dg-user-unread" aria-label="${overview.unreadNotifications} oxunmamış bildiriş">${overview.unreadNotifications > 99 ? "99+" : overview.unreadNotifications}</b>` : ""}${rewardBadgeMarkup()}`;
       pop.innerHTML = profilePanelMarkup(user, overview, { dropdown: true });
       if (wasOpen && desktop.matches) setOpen(true);
       trigger.dataset.authReady = "true";

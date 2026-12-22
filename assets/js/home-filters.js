@@ -46,7 +46,7 @@
     const dialog = document.createElement("dialog");
     dialog.className = "dg-hf";
     dialog.setAttribute("aria-labelledby", "dg-hf-title");
-    dialog.innerHTML = `<div class="dg-hf-handle" aria-hidden="true"></div><header><div><span>MƏHSUL SEÇİMİ</span><h2 id="dg-hf-title">Filtrlər</h2></div><button type="button" data-hf-close aria-label="Filtrləri bağla">${icon("x")}</button></header><form novalidate><div class="dg-hf-body"><fieldset><legend>Kateqoriyalar</legend><label class="dg-hf-search">${icon("search")}<input type="search" data-hf-search placeholder="Kateqoriya axtar…" aria-label="Kateqoriya axtar"></label><div class="dg-hf-categories" data-hf-categories></div><p class="dg-hf-hint" data-hf-no-categories hidden>Kateqoriya tapılmadı.</p></fieldset><fieldset><legend>Qiymət aralığı <small>AZN</small></legend><div class="dg-hf-price"><label>Minimum<input data-hf-min inputmode="decimal" type="text" placeholder="0,00" aria-describedby="dg-hf-error"></label><span>—</span><label>Maksimum<input data-hf-max inputmode="decimal" type="text" placeholder="${ceiling},00" aria-describedby="dg-hf-error"></label></div><div class="dg-hf-range"><div class="dg-hf-track"><i data-hf-fill></i></div><input type="range" min="0" max="${ceiling}" step="0.01" data-hf-low aria-label="Minimum qiymət sürgüsü"><input type="range" min="0" max="${ceiling}" step="0.01" data-hf-high aria-label="Maksimum qiymət sürgüsü"></div><div class="dg-hf-range-labels"><span>0 ₼</span><span>${ceiling} ₼</span></div><p id="dg-hf-error" class="dg-hf-error" role="alert" hidden></p></fieldset><fieldset><legend>Məhsul vəziyyəti</legend><div class="dg-hf-options">${[
+    dialog.innerHTML = `<div class="dg-hf-handle" aria-hidden="true"></div><header><div><h2 id="dg-hf-title">Filtrlər</h2><p data-hf-summary>Seçimlərinizi dəqiqləşdirin</p></div><button type="button" data-hf-close aria-label="Filtrləri bağla">${icon("x")}</button></header><form novalidate><div class="dg-hf-body"><fieldset><legend>Kateqoriyalar</legend><label class="dg-hf-search">${icon("search")}<input type="search" data-hf-search placeholder="Kateqoriya axtar…" aria-label="Kateqoriya axtar"></label><div class="dg-hf-categories" data-hf-categories></div><p class="dg-hf-hint" data-hf-no-categories hidden>Kateqoriya tapılmadı.</p></fieldset><fieldset><legend>Qiymət aralığı <small>AZN</small></legend><div class="dg-hf-price"><label>Minimum<input data-hf-min inputmode="decimal" type="text" placeholder="0,00" aria-describedby="dg-hf-error"></label><span>—</span><label>Maksimum<input data-hf-max inputmode="decimal" type="text" placeholder="${ceiling},00" aria-describedby="dg-hf-error"></label></div><div class="dg-hf-range"><div class="dg-hf-track"><i data-hf-fill></i></div><input type="range" min="0" max="${ceiling}" step="0.01" data-hf-low aria-label="Minimum qiymət sürgüsü"><input type="range" min="0" max="${ceiling}" step="0.01" data-hf-high aria-label="Maksimum qiymət sürgüsü"></div><div class="dg-hf-range-labels"><span>0 ₼</span><span>${ceiling} ₼</span></div><p id="dg-hf-error" class="dg-hf-error" role="alert" hidden></p></fieldset><fieldset><legend>Məhsul vəziyyəti</legend><div class="dg-hf-options">${[
       ["all", "Bütün məhsullar"],
       ["in", "Stokda olanlar"],
       ["out", "Stokda olmayanlar"],
@@ -107,6 +107,7 @@
       const n = count(get());
       button.querySelector("b").textContent = n;
       button.querySelector("b").hidden = !n;
+      button.classList.toggle("has-filters", !!n);
       button.setAttribute(
         "aria-label",
         n ? `Filtrlər, ${n} aktiv seçim` : "Filtrlər",
@@ -177,6 +178,8 @@
       q("[data-hf-no-categories]").hidden = !!visible.length;
     }
     function update() {
+      const selected = count(draft);
+      q("[data-hf-summary]").textContent = selected ? selected + " aktiv seçim" : "Seçimlərinizi dəqiqləşdirin";
       const min = parse(draft.min),
         max = parse(draft.max),
         bad =

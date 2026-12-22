@@ -1,0 +1,31 @@
+/* Compact leaderboard in the existing homepage rail. */
+.dg-leaderboard { padding: 16px; border: 1px solid var(--dg-line); background: var(--dg-surface); border-radius: 18px; min-width: 0; color: var(--dg-text); }
+.dg-leaderboard header h2 { display:flex; align-items:center; gap:9px; margin:0 0 14px; font-size:17px; font-weight:750; }
+.dg-leaderboard header svg {color:#b69b14;width:21px;height:21px;}
+.dg-leaderboard-period {display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:11px;background:var(--dg-surface-soft);border:1px solid var(--dg-line);}
+.dg-leaderboard-period button {min-height:36px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--dg-text-muted);font:inherit;font-size:12px;line-height:1.3;font-weight:600;cursor:pointer;transition:background .2s,color .2s;}
+.dg-leaderboard-period button[aria-pressed="true"] {background:#f8d52a;color:#171717;font-weight:700;}
+.dg-leaderboard-period button:focus-visible {outline:2px solid #c9a900;outline-offset:2px;}
+.dg-leaderboard-list {list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px;}
+.dg-leaderboard-row {display:grid;grid-template-columns:32px 40px minmax(0,1fr);gap:10px;align-items:center;padding:10px 9px;border:1px solid var(--dg-line);border-radius:12px;background:var(--dg-surface-soft);animation:dg-leaderboard-enter .32s ease both;}
+.dg-leaderboard-row:nth-child(2){animation-delay:.055s}.dg-leaderboard-row:nth-child(3){animation-delay:.11s}
+.dg-leaderboard-row strong {font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.dg-leaderboard-medal {display:grid;justify-items:center;gap:1px;font-size:10px;line-height:1;font-weight:750;color:#b59a20;}
+.dg-leaderboard-medal svg {width:20px;height:20px;}
+.rank-2 .dg-leaderboard-medal {color:#85929d}.rank-3 .dg-leaderboard-medal {color:#b17b52}
+.dg-leaderboard-avatar {position:relative;display:grid;place-items:center;border-radius:50%;width:40px;height:40px;background:#292720;color:#f9d831;font-weight:700;overflow:hidden;}
+.dg-leaderboard-avatar img {position:absolute;inset:0;object-fit:cover;width:100%;height:100%;}
+.dg-leaderboard-status {margin:14px 0 0;font-size:13px;color:var(--dg-text-muted);line-height:1.5;}
+.dg-leaderboard-status[hidden]{display:none!important;}
+@keyframes dg-leaderboard-enter {from {opacity:0;transform:translateY(6px)} to {opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.dg-leaderboard-row,.dg-leaderboard-period button{animation:none;transition:none}}
+/* Keep the new ranking accessible on phones while preserving the previous
+   mobile hiding of the secondary campaign card. */
+@media(max-width:768px){
+  .dg-hero .dg-side-stack{display:block;min-height:0;margin-top:14px;}
+  .dg-hero .dg-side-stack > .dg-rewards{display:none;}
+  .dg-leaderboard-period button{min-height:44px;}
+  .dg-leaderboard-row{padding:8px 10px;}
+}
+.dg-hero .dg-leaderboard-period button{font-size:13px;font-weight:650;}
+.dg-hero .dg-leaderboard-period button[aria-pressed="true"]{color:#171717;background:#f8d52a;}

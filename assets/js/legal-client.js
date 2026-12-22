@@ -56,7 +56,7 @@
     return body;
   }
   const icon = (n) =>
-    `<svg aria-hidden="true"><use href="/assets/icons/lucide.svg?v=legal-4#${n}"></use></svg>`;
+    `<svg aria-hidden="true"><use href="/assets/icons/lucide.svg?v=leaderboard#${n}"></use></svg>`;
   function toast(text) {
     let n = document.querySelector(".lg-toast");
     if (!n) {
@@ -638,7 +638,13 @@
         .map(([s, t]) => `<a href="/legal/${s}">${t}</a>`)
         .join(
           "",
-        )}<a href="/legal">Bütün hüquqi sənədlər</a><button type="button" data-cookie-preferences>Cookie seçimləri</button></nav>${company ? `<section class="lg-footer-trader" aria-label="Satıcı rekvizitləri"><h4>${esc(company.status || "Satıcı")}</h4><dl><div><dt>Ad və soyad</dt><dd>${esc(company.legalName)}</dd></div><div><dt>VÖEN</dt><dd>${esc(company.taxId)}</dd></div><div><dt>Ünvan</dt><dd>${esc(company.address)}</dd></div></dl><a href="/legal#sahibkar">Tam rekvizitlər</a></section>` : ""}`;
+        )}<a href="/legal">Bütün hüquqi sənədlər</a><button type="button" data-cookie-preferences>Cookie seçimləri</button></nav>${company ? `<section class="lg-footer-trader" aria-label="Satıcı rekvizitləri"><h4>Rekvizitlər</h4>${company.status ? `<p class="lg-trader-status">${esc(company.status)}</p>` : ""}<dl>${[
+          ["Ad və soyad", company.legalName, "user-round", false],
+          ["VÖEN", company.taxId, "file-text", true],
+          ["Ünvan", company.address, "map-pin", true],
+          ["E-poçt", company.email, "mail", true],
+          ["Telefon", company.phone, "phone", true],
+        ].filter(([,value]) => typeof value === "string" && value.trim()).map(([label,value,glyph,copy]) => `<div><dt>${icon(glyph)}<span>${label}</span></dt><dd>${esc(value)}</dd>${copy ? `<button type="button" data-lg-requisite-copy="${esc(value)}" aria-label="${label} kopyala">${icon("copy")}</button>` : ""}</div>`).join("")}</dl><p data-lg-copy-status role="status"></p><a href="/legal#sahibkar">Tam rekvizitlər ${icon("arrow-up-right")}</a></section>` : ""}`;
       const grid = footer.querySelector(".dc-footer-grid");
       if (grid) {
         col.classList.add("lg-footer--column");
@@ -712,7 +718,18 @@
       };
     },
   });
-  document.addEventListener("click", (e) => {
+  document.addEventListener("click", async (e) => {
+    const copy = e.target.closest("[data-lg-requisite-copy]");
+    if (copy) {
+      const status = copy.closest(".lg-footer-trader").querySelector("[data-lg-copy-status]");
+      try {
+        await navigator.clipboard.writeText(copy.dataset.lgRequisiteCopy);
+        status.textContent = "Kopyalandı.";
+      } catch {
+        status.textContent = "Kopyalama mümkün olmadı. Mətni seçib kopyalayın.";
+      }
+      return;
+    }
     const readButton = e.target.closest("[data-legal-read]");
     if (readButton) {
       e.preventDefault();

@@ -19,7 +19,7 @@
         })[c],
     );
   const icon = (n) =>
-    `<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg?v=cabinet#${n}"></use></svg>`;
+    `<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg?v=leaderboard#${n}"></use></svg>`;
   const money = (v) =>
     (Number(v || 0) / 100).toFixed(2).replace(".", ",") + " ₼";
   const date = (v) =>
@@ -60,7 +60,7 @@
     ["orders", "Sifarişlərim", "package-check"],
     ["payments", "Ödənişlərim", "wallet-cards"],
     ["notifications", "Bildirişlər", "mail"],
-    ["rewards", "Mükafatlar", "gift"],
+    ["rewards", "Mükafatlarım", "trophy"],
     ["subscriptions", "Abunəliklər", "clock"],
     ["family", "Ailəm", "user-round-plus"],
     ["gifts", "Hədiyyələrim", "gift"],
@@ -272,7 +272,7 @@
   function shell() {
     document.title = "Şəxsi kabinet — Digione.az";
     if (!tabs.some((t) => t[0] === state.tab)) state.tab = "profile";
-    root.innerHTML = `<div class="cd-page-heading"><div><span class="cd-eyebrow">ŞƏXSİ KABİNET</span><h1>Salam, ${esc(summary.customer.name.split(/\s+/)[0])}.</h1><p>Hesabınızı bir yerdən idarə edin.</p></div><a href="/balance" class="cd-button cd-button--soft">${icon("wallet-cards")}Balansım · ${money(summary.walletBalanceCents)}</a></div><div class="cd-cabinet"><aside class="cd-sidebar"><div class="cd-sidebar-user">${window.DigioneAuth.avatarMarkup(summary.customer)}<div><strong>${esc(summary.customer.name)}</strong><small>${esc(summary.customer.email)}</small></div></div><nav aria-label="Şəxsi kabinet bölmələri">${tabs.map(([id, label, glyph]) => `<a href="/profile${id === "profile" ? "" : "?tab=" + id}" data-cd-tab="${id}" ${state.tab === id ? 'aria-current="page"' : ""}>${icon(glyph)}<span>${label}</span>${id === "notifications" ? `<b data-sidebar-unread ${state.unread ? "" : "hidden"}>${state.unread}</b>` : ""}</a>`).join("")}<a href="/favorites">${icon("heart")}<span>Favorilərim</span></a><button type="button" class="cd-logout" data-cd-logout>${icon("log-out")}Hesabdan çıxış</button></nav><div class="cd-sidebar-footer">${icon("shield-check")}Təhlükəsiz şəxsi hesab</div></aside><div class="cd-content" data-cd-content></div></div>`;
+    root.innerHTML = `<div class="cd-page-heading"><div><span class="cd-eyebrow">ŞƏXSİ KABİNET</span><h1>Salam, ${esc(summary.customer.name.split(/\s+/)[0])}.</h1><p>Hesabınızı bir yerdən idarə edin.</p></div><a href="/balance" class="cd-button cd-button--soft">${icon("wallet-cards")}Balansım · ${money(summary.walletBalanceCents)}</a></div><div class="cd-cabinet"><aside class="cd-sidebar"><div class="cd-sidebar-user">${window.DigioneAuth.avatarMarkup(summary.customer)}<div><strong>${esc(summary.customer.name)}</strong><small>${esc(summary.customer.email)}</small><small>ID: ${esc(summary.customer.public_id || "—")}</small></div></div><nav aria-label="Şəxsi kabinet bölmələri">${tabs.map(([id, label, glyph]) => `<a href="/profile${id === "profile" ? "" : "?tab=" + id}" data-cd-tab="${id}" ${state.tab === id ? 'aria-current="page"' : ""}>${icon(glyph)}<span>${label}</span>${id === "rewards" ? window.DigioneRewardBadge?.markup() || "" : ""}${id === "notifications" ? `<b data-sidebar-unread ${state.unread ? "" : "hidden"}>${state.unread}</b>` : ""}</a>`).join("")}<a href="/favorites">${icon("heart")}<span>Favorilərim</span></a><button type="button" class="cd-logout" data-cd-logout>${icon("log-out")}Hesabdan çıxış</button></nav><div class="cd-sidebar-footer">${icon("shield-check")}Təhlükəsiz şəxsi hesab</div></aside><div class="cd-content" data-cd-content></div></div>`;
     root.classList.add("cd-profile-host");
     root.insertAdjacentHTML(
       "afterbegin",
@@ -388,11 +388,27 @@
   }
   function profile(content) {
     const c = summary.customer;
-    content.innerHTML = `<div class="cd-stats"><a href="/balance" class="cd-stat"><span>${icon("wallet-cards")}Cari balans</span><strong>${money(summary.walletBalanceCents)}</strong><small>Pulqabınıza keçin</small></a><a class="cd-stat" href="/bonuses"><span>${icon("gift")}Bonus balansı</span><strong>${summary.balance}<small> xal</small></strong><small>Bonus hesabınıza keçin</small></a><div class="cd-stat"><span>${icon("package-check")}Sifarişlər</span><strong>${summary.stats.orderCount}</strong><small>Ümumi sifariş sayı</small></div></div><div class="cd-profile-grid"><section class="cd-card"><div class="cd-card-heading"><h2>Şəxsi məlumatlar</h2>${icon("user-round-plus")}</div><div class="cd-photo">${window.DigioneAuth.avatarMarkup(c)}<div>${button(icon("camera") + "Şəkli dəyiş", "data-cd-photo", "cd-button--soft")}<input type="file" accept="image/png,image/jpeg,image/webp,image/avif" data-cd-photo-input hidden><small>PNG, JPG, WebP, AVIF · 8 MB-a qədər</small><p data-photo-status role="status"></p></div></div><form data-profile-form novalidate><div class="cd-form-grid">${field("name", "Ad və soyad", c.name, "text", 'required maxlength="120" autocomplete="name"')}${field("phone", "Telefon nömrəsi", c.phone, "tel", 'required maxlength="20" autocomplete="tel" placeholder="+994501234567"')}</div>${field("email", "E-poçt ünvanı", c.email, "email", 'required maxlength="254" autocomplete="email"')}<div class="cd-email-verification" data-email-verification>
+    content.innerHTML = `<div class="cd-stats"><a href="/balance" class="cd-stat"><span>${icon("wallet-cards")}Cari balans</span><strong>${money(summary.walletBalanceCents)}</strong><small>Pulqabınıza keçin</small></a><a class="cd-stat" href="/bonuses"><span>${icon("coins")}Bonus balansı</span><strong>${summary.balance}<small> xal</small></strong><small>Bonus hesabınıza keçin</small></a><div class="cd-stat"><span>${icon("package-check")}Sifarişlər</span><strong>${summary.stats.orderCount}</strong><small>Ümumi sifariş sayı</small></div></div><div class="cd-profile-grid"><section class="cd-card"><div class="cd-card-heading"><h2>Şəxsi məlumatlar</h2>${icon("user-round-plus")}</div><div class="cd-photo">${window.DigioneAuth.avatarMarkup(c)}<div>${button(icon("camera") + "Şəkli dəyiş", "data-cd-photo", "cd-button--soft")}<input type="file" accept="image/png,image/jpeg,image/webp,image/avif" data-cd-photo-input hidden><small>PNG, JPG, WebP, AVIF · 8 MB-a qədər</small><p data-photo-status role="status"></p></div></div><form data-profile-form novalidate><div class="cd-form-grid">${field("name", "Ad və soyad", c.name, "text", 'required maxlength="120" autocomplete="name"')}${field("phone", "Telefon nömrəsi", c.phone, "tel", 'required maxlength="20" autocomplete="tel" placeholder="+994501234567"')}</div>${field("email", "E-poçt ünvanı", c.email, "email", 'required maxlength="254" autocomplete="email"')}<div class="cd-email-verification" data-email-verification>
       ${icon(c.email_verified_at ? "circle-check" : "shield-check")}
       <span>Saxlanmış e-mail: <strong>${c.email_verified_at ? "Təsdiqlənib" : "Təsdiqlənməyib"}</strong></span>
       ${c.email_verified_at ? "" : '<button type="button" class="cd-button cd-button--soft" data-verify-email>E-maili təsdiqlə</button>'}
     </div><p class="cd-help" data-email-verification-message role="status" aria-live="polite"></p><div data-email-password hidden>${field("currentPassword", "E-poçtu dəyişmək üçün cari şifrə", "", "password", 'autocomplete="current-password" maxlength="128"')}</div><div class="cd-registered">${icon("clock")}Qeydiyyat tarixi <span>${date(c.created_at)}</span></div><p class="cd-form-status" data-form-status hidden role="alert"></p><button type="submit" class="cd-button cd-button--primary">Dəyişiklikləri yadda saxla</button></form></section><section class="cd-card"><div class="cd-card-heading"><div><h2>Şifrəni dəyiş</h2><p>Hesabınızın təhlükəsizliyini qoruyun.</p></div>${icon("shield-check")}</div><form data-password-form novalidate>${field("currentPassword", "Cari şifrə", "", "password", 'required autocomplete="current-password" maxlength="128"')}${field("newPassword", "Yeni şifrə", "", "password", 'required minlength="14" maxlength="128" autocomplete="new-password"')}${field("confirmPassword", "Yeni şifrəni təkrarlayın", "", "password", 'required minlength="14" maxlength="128" autocomplete="new-password"')}<small class="cd-help">Ən azı 14 simvol. Dəyişiklikdən sonra digər giriş sessiyaları bağlanır.</small><p class="cd-form-status" data-form-status hidden role="alert"></p><button type="submit" class="cd-button cd-button--primary cd-full">Şifrəni yenilə</button></form></section></div>`;
+    content.insertAdjacentHTML("beforeend", `<section class="cd-card cd-leaderboard-privacy"><div class="cd-card-heading"><div><h2>Liderlər sıralaması</h2><p>Yalnız qısa adınız və profil şəkliniz görünür. Alış məbləği və ID yayımlanmır.</p></div>${icon("trophy")}</div><label><input type="checkbox" data-leaderboard-visibility ${c.leaderboard_visible !== false ? "checked" : ""}> Sıralamada görünmək istəyirəm</label><p class="cd-help" role="status" data-leaderboard-message></p></section>`);
+    const privacy = content.querySelector("[data-leaderboard-visibility]");
+    privacy.addEventListener("change", async () => {
+      const previous = c.leaderboard_visible !== false;
+      privacy.disabled = true;
+      const message = content.querySelector("[data-leaderboard-message]");
+      try {
+        const result = await api.request("customer/leaderboard-visibility", {method:"PATCH",body:{visible:privacy.checked}});
+        c.leaderboard_visible = result.visible;
+        message.textContent = "Seçiminiz yadda saxlanıldı.";
+        await api.refreshSession().catch(() => {});
+      } catch(error) {
+        privacy.checked = previous;
+        message.textContent = error.message;
+      } finally {privacy.disabled = false;}
+    });
     const form = content.querySelector("[data-profile-form]");
     const verifyButton = form.querySelector("[data-verify-email]");
     const verifyMessage = form.querySelector(
