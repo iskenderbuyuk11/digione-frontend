@@ -1,372 +1,63 @@
-/* Deliberately scoped: no modal overlay, scroll lock or global button overrides. */
 .dg-mood {
-  --mood-gold: #e6b72c;
-  --mood-bg: rgb(255 255 255 / 0.97);
-  --mood-ink: #1b1b1b;
-  --mood-muted: #686868;
-  --mood-border: rgb(25 25 25 / 0.11);
-  --mood-soft: #f6f4ed;
-  position: fixed;
-  z-index: 950;
-  bottom: calc(var(--mood-offset, 20px) + env(safe-area-inset-bottom, 0px));
-  left: 50%;
-  width: min(484px, calc(100% - 28px));
-  transform: translateX(-50%);
-  pointer-events: none;
-  font-family: Manrope, sans-serif;
-  transition: bottom 250ms ease;
-}
-[data-theme="dark"] .dg-mood {
-  --mood-bg: rgb(26 26 27 / 0.97);
-  --mood-ink: #f7f5ed;
-  --mood-muted: #b4b2a9;
-  --mood-border: rgb(255 255 255 / 0.13);
-  --mood-soft: #292821;
-}
-.dg-mood__card {
-  pointer-events: auto;
-  padding: 21px;
-  border: 1px solid var(--mood-border);
-  border-radius: 20px;
-  background: var(--mood-bg);
-  color: var(--mood-ink);
-  box-shadow:
-    0 14px 50px rgb(0 0 0 / 0.18),
-    0 1px 0 rgb(255 255 255 / 0.12) inset;
-  animation: dg-mood-arrive 300ms ease both;
-}
-.dg-mood svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  flex-shrink: 0;
-}
-.dg-mood button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font: inherit;
-  color: inherit;
-  border: 1px solid var(--mood-border);
-  transition:
-    background 250ms,
-    border-color 250ms,
-    transform 250ms;
-}
-.dg-mood button:hover {
-  border-color: var(--mood-gold);
-  background: var(--mood-soft);
-}
-.dg-mood button:active {
-  transform: scale(0.96);
-}
-.dg-mood button:focus-visible {
-  outline: 2px solid var(--mood-gold);
-  outline-offset: 3px;
-}
-.dg-mood__heading {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 17px;
-}
-.dg-mood__symbol,
-.dg-mood__art {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 43px;
-  height: 43px;
-  border-radius: 13px;
-  background: var(--mood-soft);
-  color: var(--mood-gold);
-  border: 1px solid var(--mood-border);
-}
-.dg-mood__eyebrow {
-  display: block;
-  margin-bottom: 3px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.65px;
-  color: var(--mood-muted);
-}
-.dg-mood h2 {
-  margin: 0;
-  font-size: 21px;
-  line-height: 1.3;
-  font-weight: 800;
-  letter-spacing: -0.65px;
-}
-.dg-mood .dg-mood__close {
-  align-self: flex-start;
-  margin-left: auto;
-  width: 30px;
-  height: 30px;
-  padding: 4px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--mood-muted);
-}
-.dg-mood__choices {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr 1.5fr;
-  gap: 7px;
-}
-.dg-mood__choices button {
-  min-height: 42px;
-  border-radius: 10px;
-  background: var(--mood-soft);
-  font-size: 13px;
-  font-weight: 750;
-}
-.dg-mood__choices button:hover {
-  background: var(--mood-gold);
-  color: #19170e;
-  transform: translateY(-2px);
-}
-.dg-mood__choices button:last-child {
-  background: transparent;
-  color: var(--mood-muted);
-  font-size: 11px;
-  font-weight: 600;
-}
-.dg-mood__note {
-  margin: 13px 0 0;
-  color: var(--mood-muted);
-  font-size: 11px;
-  line-height: 1.7;
-}
-.dg-mood__status {
-  display: block;
-  margin: 0;
-  color: var(--mood-muted);
-  font-size: 11px;
-  line-height: 1.5;
-}
-.dg-mood__status:not(:empty) {
-  margin-top: 8px;
-}
-.dg-mood__player {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 15px;
-}
-.dg-mood__art {
   position: relative;
-  width: 45px;
-  height: 48px;
-  overflow: hidden;
+  flex: none;
+  z-index: 3;
 }
-.dg-mood__track {
-  min-width: 0;
-  flex: 1;
-}
-.dg-mood__track strong {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-  font-weight: 750;
-}
-.dg-mood__track .dg-mood__status {
-  font-size: 10px;
-  margin-top: 3px;
-}
-.dg-mood .dg-mood__toggle {
-  width: 38px;
-  height: 38px;
-  padding: 8px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--mood-gold);
-  color: #19170e;
-}
-.dg-mood .dg-mood__stop {
-  flex-shrink: 0;
-  min-height: 36px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: transparent;
-  font-size: 11px;
-  font-weight: 700;
-}
-.dg-mood__bars {
-  display: none;
-  position: absolute;
-  inset: 0;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  background: var(--mood-soft);
-}
-.dg-mood.is-playing .dg-mood__bars {
-  display: flex;
-}
-.dg-mood__bars i {
-  width: 3px;
-  height: 16px;
-  border-radius: 3px;
-  background: var(--mood-gold);
-  animation: dg-mood-beat 850ms ease-in-out infinite alternate;
-}
-.dg-mood__bars i:nth-child(2) {
-  height: 25px;
-  animation-delay: -400ms;
-}
-.dg-mood__bars i:nth-child(3) {
-  animation-delay: -650ms;
-}
-@keyframes dg-mood-arrive {
-  from {
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes dg-mood-beat {
-  from {
-    transform: scaleY(0.4);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dg-mood,
-  .dg-mood * {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
-.dg-mood__card {
-  background: linear-gradient(135deg, #ffffff20, #ffffff04), var(--mood-bg);
-  backdrop-filter: blur(24px) saturate(1.4);
-  box-shadow:
-    inset 0 1px #ffffff45,
-    inset 0 -1px #ffffff08,
-    0 15px 55px #0003;
-  border: 1px solid #d8b43f35;
-}
-.dg-mood__volume {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 160px;
-}
-.dg-mood__volume button {
+.dg-mood svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dg-mood button {
   display: grid;
   place-items: center;
+  width: 44px;
+  height: 44px;
   background: transparent;
-  color: inherit;
-  border: 1px solid #bba65335;
-  border-radius: 10px;
-  width: 34px;
-  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
   cursor: pointer;
+  transition: background-color .3s, transform .3s;
 }
-.dg-mood__volume label {
-  flex: 1;
-  min-width: 55px;
+.dg-mood button:active { transform: scale(.94); }
+.dg-mood .dg-mood__trigger { color: var(--dg-text, inherit); border: 1px solid var(--dg-line, #8885); }
+.dg-mood.is-playing:not(.is-muted) .dg-mood__trigger,
+.dg-mood [data-mood-toggle] { color: #141414; background: #ffda12; }
+.dg-mood__trigger span, .dg-mood.is-playing:not(.is-muted) .dg-mood__trigger svg { display: none; }
+.dg-mood.is-playing:not(.is-muted) .dg-mood__trigger span { display: flex; gap: 3px; align-items: center; }
+.dg-mood__trigger i { width: 3px; height: 17px; background: currentColor; border-radius: 4px; animation: dg-beat 1s ease-in-out infinite alternate; }
+.dg-mood__trigger i:first-child { height: 12px; animation-delay: -.7s; }
+.dg-mood__trigger i:last-child { height: 14px; animation-delay: -.35s; }
+@keyframes dg-beat { to { transform: scaleY(.35); } }
+.dg-mood section:not([hidden]) {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: 4px 10px;
+  align-items: center;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  box-sizing: border-box;
+  width: min(292px, 100vw - 32px);
+  padding: 4px 10px 10px;
+  border-radius: 18px;
+  border: 1px solid #ffffff21;
+  background: #191919;
+  box-shadow: 0 10px 30px #0003;
+  color: #fafafa;
+  animation: dg-player-open .38s ease-out;
 }
-.dg-mood__volume input {
-  width: 100%;
-  accent-color: #e6bd30;
-  cursor: pointer;
-}
-.dg-mood__volume output {
-  font-size: 12px;
-  min-width: 35px;
-  font-variant-numeric: tabular-nums;
-}
-.dg-mood.is-closing {
-  opacity: 0;
-  transform: translate(-50%, 15px);
-  transition:
-    opacity 0.25s,
-    transform 0.25s;
-  pointer-events: none;
-}
-@media (min-width: 601px) {
-  .dg-mood:has(.dg-mood__player) {
-    width: min(650px, calc(100% - 28px));
+.dg-mood strong { grid-column: span 2; padding-left: 6px; font-size: 14px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.dg-mood input { min-width: 0; width: 100%; margin: 0; height: 44px; accent-color: #ffda12; cursor: pointer; }
+.dg-mood small { grid-column: 1 / -1; font-size: 12px; }
+.dg-mood small:empty { display: none; }
+@keyframes dg-player-open { from { opacity: 0; transform: translateY(-6px); } }
+@media (max-width: 768px) {
+  .dg-mobile-tools:has(.dg-mood) { position: relative; }
+  .dg-mobile-tools .dg-mood { position: static; }
+  .dg-mood section:not([hidden]) { left: auto; right: 0; }
+  :root .dg-header[data-digione-header]:has(.dg-mood) .dg-brand .dg-brand__logo {
+    max-width: calc(100vw - 192px - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
-}
-
-/* Keep the prompt and the player clear of fixed storefront controls. */
-@media (max-width: 1099px) {
-  .dg-mood {
-    --mood-gap: 24px;
-    --mood-bottom: calc(var(--dg-mobile-clearance, env(safe-area-inset-bottom, 0px)) + var(--dg-purchase-clearance, 0px) + var(--mood-gap));
-    bottom: var(--mood-bottom);
-    max-width: calc(100% - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right)));
-  }
-  .dg-mood, .dg-mood * { box-sizing: border-box; }
-  .dg-mood__card {
-    max-height: calc(100dvh - var(--mood-bottom) - env(safe-area-inset-top, 0px) - 12px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    animation: dg-mood-arrive 550ms cubic-bezier(.2,.7,.3,1) both;
-  }
-  .dg-mood__card:not(.dg-mood__player) { animation-delay: 650ms; }
-  body:has(.lg-cookie-banner:not([hidden])) .dg-mood,
-  body[data-keyboard-open="true"] .dg-mood {
-    display: none;
-  }
-  .dg-mood .dg-mood__close {
-    width: 42px;
-    height: 42px;
-    flex: none;
-    align-self: center;
-  }
-  .dg-mood__heading > div, .dg-mood__track { min-width: 0; overflow-wrap: anywhere; }
-  .dg-mood__volume input { display: block; margin: 0; min-width: 0; }
-  .dg-mood .dg-mood__toggle, .dg-mood__volume button { width: 44px; height: 44px; }
-  .dg-mood__volume label { min-width: 0; }
-  .dg-mood__volume .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .dg-mood__choices button { min-height: 46px; }
-  .dg-mood.is-closing .dg-mood__card { pointer-events: none; }
-}
-@media (max-width: 840px) {
-  .dg-mood:has(.dg-mood__player) { width: min(484px, calc(100% - 24px)); }
-  .dg-mood__player { display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; gap: 9px; }
-  .dg-mood__volume {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    min-width: 0;
-    padding-top: 9px;
-    border-top: 1px solid var(--mood-border);
-  }
-  .dg-mood__volume input { height: 38px; }
-}
-@media (max-width: 680px) {
-  body:has(.lc-launcher:not([hidden]), .dg-scroll-top) .dg-mood { --mood-gap: 86px; }
-  .dg-mood { width: min(440px, calc(100% - 24px)); }
-  .dg-mood__card { padding: 16px; border-radius: 19px; background: var(--mood-bg); }
-  .dg-mood__heading { gap: 10px; margin-bottom: 14px; }
-  .dg-mood__symbol { background: #ffda12; color: #171717; }
-  .dg-mood h2 { font-size: clamp(16px, 4.6vw, 20px); letter-spacing: -.45px; }
-  .dg-mood__choices { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
-  .dg-mood__choices button { padding: 8px 4px; white-space: normal; overflow-wrap: anywhere; }
-  .dg-mood__choices button:last-child { font-size: 12px; }
-  .dg-mood__note { font-size: 12px; margin-top: 12px; line-height: 1.5; }
-  .dg-mood__player { padding: 12px; gap: 8px; }
-  .dg-mood__art { width: 38px; height: 42px; }
-  .dg-mood__track .dg-mood__eyebrow { letter-spacing: 0; }
-}
-@media (min-width: 520px) and (max-width: 840px) and (max-height: 490px) {
-  html body .dg-mood { --mood-gap: 14px; max-width: calc(100% - 190px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dg-mood.is-closing { transition: none; }
+  .dg-mood__trigger i, .dg-mood section:not([hidden]) { animation: none; }
+  .dg-mood button { transition: none; }
 }
