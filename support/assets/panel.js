@@ -171,6 +171,7 @@
             operator: true,
             identity: detail.customer,
             readSeq: detail.conversation.customer_read_seq,
+            deliveredSeq: detail.conversation.customer_delivered_seq,
           }),
         )
         .join("");
@@ -307,19 +308,14 @@
     if (
       !selected ||
       !loaded.length ||
-      document.hidden ||
+      searching || !detail ||
       detail.conversation.assigned_to !== operator.id
     )
       return;
-    const seq = loaded.at(-1).seq;
-    if (Number(seq) > Number(detail.conversation.operator_read_seq)) {
-      detail.conversation.operator_read_seq = seq;
-      await request("support/conversations/" + selected + "/read", {
-        method: "POST",
-        body: { seq },
-      });
-    }
+    const last = loaded.findLast((m) => m.sender === "customer");
+    await ui.acknowledge(detail.conversation, last?.seq, $("[data-messages]"), true);
   }
+  ui.onReceiptView($("[data-messages]"), read);
   async function select(id) {
     if (sending) return;
     selected = id;

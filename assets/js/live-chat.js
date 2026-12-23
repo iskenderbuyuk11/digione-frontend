@@ -21,7 +21,43 @@
     poll;
   const root = document.createElement("div");
   root.className = "lc-root";
-  root.innerHTML = `<button type="button" class="lc-launcher" aria-label="Canlı dəstəyi aç" aria-expanded="false" aria-controls="digione-live-chat">${icon("messages-square")}<span class="lc-unread" hidden>0</span><span class="lc-tooltip">Sizə necə kömək edə bilərik?</span></button><section id="digione-live-chat" class="lc-panel" aria-label="Digione Dəstək" hidden><header class="lc-header" data-logo-theme="dark"><img class="dg-logo " data-digione-logo="mark" src="/assets/brands/digione-mark-light.png?v=20261206" width="328" height="266" alt="Digione"><div><h2>Digione Dəstək</h2><p data-lc-status>Qoşulur…</p></div><button type="button" data-lc-sound aria-label="Dəstək bildiriş səsini dəyiş">${icon(ui.sound.enabled ? "volume-2" : "volume-x")}</button><button type="button" data-lc-min aria-label="Çatı kiçilt">${icon("minus")}</button><button type="button" data-lc-close aria-label="Çatı bağla">${icon("x")}</button></header><div class="lc-connection" data-lc-connection hidden>Bağlantı kəsilib. Yenidən qoşulur…</div><div class="lc-legal-disclosure">Canlı dəstək xidməti süni intellekt və real operatorlar vasitəsilə təqdim olunur. Müraciətləriniz xidmətin göstərilməsi və təhlükəsizlik məqsədilə məxfilik siyasətimizə uyğun saxlanıla bilər. <button type="button" data-legal-read="support-terms">Dəstək qaydaları</button> · <button type="button" data-legal-read="privacy">Məxfilik siyasəti</button></div><div class="lc-toolbar"><button type="button" data-lc-history>${icon("history")} Söhbətlərim</button><button type="button" data-lc-new>${icon("plus")} Yeni söhbət</button></div><div class="lc-threads" data-lc-threads hidden></div><div class="lc-messages sc-messages" role="log" aria-label="Söhbət mesajları" data-lc-messages><div class="sc-skeleton"></div><div class="sc-skeleton"></div></div><div class="lc-quick" data-lc-quick></div><div class="lc-typing" data-lc-typing hidden><span></span><span></span><span></span><small>Yazır…</small></div><div class="lc-notice" role="status" aria-live="polite" data-lc-notice hidden></div><form class="lc-compose" data-lc-form><div class="lc-pending" data-lc-files></div><div class="lc-input-row"><button type="button" data-lc-attach aria-label="Şəkil və ya fayl əlavə et">${icon("paperclip")}</button><textarea name="text" rows="1" maxlength="6000" placeholder="Mesajını yaz…" aria-label="Dəstəyə mesaj"></textarea><button type="submit" class="lc-send" aria-label="Mesajı göndər">${icon("arrow-up")}</button></div><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain" hidden data-lc-file><small class="lc-powered">Digione · AI və canlı operator dəstəyi</small></form></section>`;
+  root.innerHTML = `
+    <button type="button" class="lc-launcher" aria-label="Canlı dəstəyi aç" aria-expanded="false" aria-controls="digione-live-chat">
+      ${icon("messages-square")}<span class="lc-unread" hidden>0</span><span class="lc-tooltip">Sizə necə kömək edə bilərik?</span>
+    </button>
+    <section id="digione-live-chat" class="lc-panel" aria-label="Digione Dəstək" hidden>
+      <header class="lc-header">
+        <span class="lc-emblem">${icon("headset")}</span>
+        <div><h2>Digione Dəstək</h2><p data-lc-status>Qoşulur…</p></div>
+        <button type="button" data-lc-sound aria-label="Bildiriş səsləri" aria-pressed="${ui.sound.enabled}">${icon(ui.sound.enabled ? "volume-2" : "volume-x")}</button>
+        <button type="button" data-lc-min aria-label="Çatı kiçilt">${icon("minus")}</button>
+        <button type="button" data-lc-close aria-label="Çatı bağla">${icon("x")}</button>
+      </header>
+      <div class="lc-connection" data-lc-connection hidden>Bağlantı kəsilib. Yenidən qoşulur…</div>
+      <div class="lc-toolbar">
+        <button type="button" data-lc-history>${icon("history")} Söhbətlərim</button>
+        <button type="button" data-lc-new>${icon("plus")} Yeni söhbət</button>
+      </div>
+      <div class="lc-threads" data-lc-threads hidden></div>
+      <div class="lc-messages sc-messages" role="log" aria-label="Söhbət mesajları" data-lc-messages>
+        <div class="sc-skeleton"></div><div class="sc-skeleton"></div>
+      </div>
+      <div class="lc-typing" data-lc-typing hidden><span></span><span></span><span></span><small>Yazır…</small></div>
+      <div class="lc-quick" data-lc-quick></div>
+      <div class="lc-notice" role="status" aria-live="polite" data-lc-notice hidden></div>
+      <form class="lc-compose" data-lc-form>
+        <div class="lc-pending" data-lc-files></div>
+        <div class="lc-input-row">
+          <button type="button" data-lc-attach aria-label="Şəkil və ya fayl əlavə et">${icon("paperclip")}</button>
+          <textarea name="text" rows="1" maxlength="6000" placeholder="Mesajınızı yazın…" aria-label="Dəstəyə mesaj"></textarea>
+          <button type="submit" class="lc-send" aria-label="Mesajı göndər">${icon("arrow-up")}</button>
+        </div>
+        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain" hidden data-lc-file>
+        <details class="lc-privacy"><summary>${icon("shield-check")} AI və canlı dəstək · Məxfilik və qaydalar</summary>
+          <div class="lc-legal-disclosure">Canlı dəstək xidməti süni intellekt və real operatorlar vasitəsilə təqdim olunur. Müraciətləriniz xidmətin göstərilməsi və təhlükəsizlik məqsədilə məxfilik siyasətimizə uyğun saxlanıla bilər. <button type="button" data-legal-read="support-terms">Dəstək qaydaları</button> · <button type="button" data-legal-read="privacy">Məxfilik siyasəti</button></div>
+        </details>
+      </form>
+    </section>`;
   document.body.append(root);
   const $ = (s) => root.querySelector(s),
     launcher = $(".lc-launcher"),
@@ -40,6 +76,7 @@
     "Ödəniş problemi",
     "Operatora bağlan",
   ];
+  const quickIcons = ["package-check", "coins", "shopping-bag", "wallet-cards"];
   function notice(text, error = false) {
     const node = $("[data-lc-notice]");
     node.textContent = text;
@@ -51,6 +88,8 @@
   function status() {
     if (!data) return;
     const state = data.conversation.status;
+    panel.dataset.state = state;
+    panel.classList.toggle("is-online", state === "active" || (state === "ai" && session.ai.available));
     if (state === "ai") {
       $("[data-lc-typing]").hidden = !data.aiPending || !session.ai.available;
       $("[data-lc-typing] small").textContent = "AI cavabı hazırlanır…";
@@ -61,63 +100,60 @@
         : state === "ai"
           ? session.ai.available
             ? "AI assistent · Onlayn"
-            : "AI konfiqurasiya edilməyib"
+            : "AI hazırda əlçatan deyil"
           : labels[state];
     const closed = state === "closed";
     input.disabled = closed;
     input.readOnly = busy;
     $(".lc-send").disabled = closed || busy;
     $("[data-lc-attach]").disabled = closed || busy;
-    $("[data-lc-quick]").innerHTML =
-      state === "ai" &&
-      loaded.filter((m) => m.sender === "customer").length === 0
-        ? quick
-            .map(
-              (x, i) =>
-                `<button type="button" data-lc-quick-send="${i}">${i === 4 ? icon("headset") : ""}${x}</button>`,
-            )
-            .join("")
-        : state === "ai"
-          ? `<button type="button" data-lc-quick-send="4">${icon("headset")}Operatora bağlan</button>`
-          : "";
+    const initial = state === "ai" && !loaded.some((m) => m.sender === "customer");
+    const handoff = session.settings?.operatorsEnabled !== false && session.settings?.withinHours !== false;
+    $("[data-lc-quick]").innerHTML = state === "ai" && handoff
+      ? `<button type="button" data-lc-quick-send="4">${icon("headset")}Operatora bağlan</button>` : "";
+    panel.classList.toggle("lc-initial", initial);
   }
   function renderMessages({ prepend = false } = {}) {
     const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 90,
       oldHeight = log.scrollHeight,
       oldTop = log.scrollTop;
+    status();
+    const initial = panel.classList.contains("lc-initial");
+    const first = initial && loaded[0]?.sender === "system" && !data.hasMore;
     log.innerHTML =
       (data.hasMore
         ? '<button type="button" class="sc-load" data-lc-older>Əvvəlki mesajlar</button>'
         : "") +
-      loaded
+      (first ? `<div class="lc-welcome"><span>${icon("sparkles")}</span>
+        <h3>${session.ai.available ? "Digione AI" : "Digione Dəstək"}</h3><p>${e(loaded[0].body)}</p></div>` : "") +
+      loaded.slice(first ? 1 : 0)
         .map((m) =>
           messageHtml(m, {
             identity,
             readSeq: data.conversation.operator_read_seq,
+            deliveredSeq: data.conversation.operator_delivered_seq,
+            aiReadSeq: data.conversation.ai_read_seq,
           }),
         )
-        .join("");
+        .join("") +
+      (initial && session.ai.available ? `<div class="lc-suggestions">${quick.slice(0, 4).map((x, i) =>
+        `<button type="button" data-lc-quick-send="${i}">${icon(quickIcons[i])}${x}${icon("arrow-up-right")}</button>`
+      ).join("")}</div>` : "");
     if (prepend) log.scrollTop = log.scrollHeight - oldHeight + oldTop;
+    else if (initial) log.scrollTop = 0;
     else if (nearBottom || !log.dataset.rendered)
       log.scrollTop = log.scrollHeight;
     log.dataset.rendered = "true";
-    status();
   }
   function subscribe() {
     if (thread && socket?.connected) socket.emit("subscribe", thread.id);
   }
   async function markRead() {
-    if (opened && !document.hidden && thread && loaded.length) {
-      const seq = loaded.at(-1).seq;
-      if (Number(seq) > Number(data.conversation.customer_read_seq)) {
-        data.conversation.customer_read_seq = seq;
-        await request("chat/conversations/" + thread.id + "/read", {
-          method: "POST",
-          body: { seq },
-        });
-      }
-    }
+    if (!thread || data?.conversation.id !== thread.id) return;
+    const last = loaded.findLast((m) => m.sender !== "customer");
+    await ui.acknowledge(data.conversation, last?.seq, log, false, opened && $("[data-lc-threads]").hidden);
   }
+  ui.onReceiptView(log, markRead);
   async function badge() {
     if (!identity) return;
     try {
@@ -142,7 +178,7 @@
     refreshing = true;
     try {
       const result = await request("chat/conversations/" + thread.id);
-      if (result.conversation.id !== thread.id) return;
+      if (result.conversation.id !== thread?.id) return;
       data = result;
       const map = new Map(loaded.map((x) => [x.seq, x]));
       for (const m of data.messages) map.set(m.seq, m);
@@ -164,8 +200,9 @@
     thread = { id };
     loaded = [];
     log.dataset.rendered = "";
-    data = await request("chat/conversations/" + id);
-    if (thread.id !== id) return;
+    const result = await request("chat/conversations/" + id);
+    if (thread?.id !== id) return;
+    data = result;
     loaded = data.messages;
     thread = data.conversation;
     renderMessages();
@@ -246,10 +283,10 @@
     }
     if (!session.ai.available && data?.conversation.status === "ai")
       notice(
-        "AI API açarı konfiqurasiya edilməyib. Operatora bağlana bilərsən.",
+        "AI hazırda əlçatan deyil. Canlı dəstəyə müraciət edə bilərsiniz.",
       );
-    log.scrollTop = log.scrollHeight;
-    input.focus();
+    log.scrollTop = panel.classList.contains("lc-initial") ? 0 : log.scrollHeight;
+    if (!matchMedia("(pointer: coarse)").matches) input.focus();
   }
   function close() {
     opened = false;
@@ -274,6 +311,7 @@
       });
       nonce = null;
       input.value = "";
+      input.style.height = "";
       files = [];
       renderFiles();
       await refresh();
@@ -311,12 +349,14 @@
     }
   });
   input.addEventListener("input", () => {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 100) + "px";
     if (socket?.connected && thread) socket.emit("typing", thread.id);
   });
-  $("[data-lc-quick]").onclick = (event) => {
+  panel.addEventListener("click", (event) => {
     const button = event.target.closest("[data-lc-quick-send]");
     if (button) send(quick[Number(button.dataset.lcQuickSend)]);
-  };
+  });
   $("[data-lc-attach]").onclick = () => $("[data-lc-file]").click();
   $("[data-lc-file]").onchange = async (event) => {
     const file = event.target.files[0];
@@ -374,6 +414,7 @@
     const box = $("[data-lc-threads]");
     if (!box.hidden) {
       box.hidden = true;
+      await markRead();
       return;
     }
     const rows = await badge();
@@ -392,8 +433,8 @@
     if (b) {
       files = [];
       nonce = null;
-      await select(b.dataset.lcThread);
       $("[data-lc-threads]").hidden = true;
+      await select(b.dataset.lcThread);
     }
   };
   log.onclick = async (event) => {
@@ -476,18 +517,17 @@
     try {
       const settings = await request("chat/settings");
       if (session) {
+        const changed = session.ai.available !== (settings.enabled && settings.aiAvailable) ||
+          session.settings?.operatorsEnabled !== settings.operatorsEnabled ||
+          session.settings?.withinHours !== settings.withinHours;
         session.settings = settings;
         session.ai.available = settings.enabled && settings.aiAvailable;
+        if (changed && data) renderMessages();
       }
       root.hidden = !settings.enabled;
       document
         .querySelectorAll("[data-live-chat-open]")
         .forEach((b) => (b.hidden = !settings.enabled));
-      const handoff = [...root.querySelectorAll("[data-lc-quick] button")].find(
-        (b) => b.textContent.includes("Operatora"),
-      );
-      if (handoff)
-        handoff.hidden = !settings.operatorsEnabled || !settings.withinHours;
       if (!settings.enabled && opened) close();
     } catch {}
   }

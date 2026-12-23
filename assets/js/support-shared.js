@@ -110,9 +110,74 @@
             .slice(0, 2)
             .join(""),
         )}</span>`;
+  function receipt(seq, readSeq, deliveredSeq, aiReadSeq) {
+    const human = Number(seq) <= Number(readSeq);
+    const ai = !human && Number(seq) <= Number(aiReadSeq);
+    const delivered = human || ai || Number(seq) <= Number(deliveredSeq);
+    const label = ai ? "AI oxudu" : human ? "Oxundu" : delivered ? "Çatdı" : "Göndərildi";
+    return `<span class="sc-read ${human || ai ? "is-read" : ""}">
+      <svg class="sc-icon" viewBox="0 0 24 16" aria-hidden="true">
+        <path d="M2 8l5 5L18 2" />${delivered ? '<path d="m11 11 2 2L23 3" />' : ""}
+      </svg>${label}</span>`;
+  }
+  const pendingReceipts = new Set();
+  async function acknowledge(conversation, seq, log, operator = false, visible = true) {
+    if (!conversation || !seq) return;
+    const side = operator ? "operator" : "customer";
+    const seen = visible && !document.hidden && document.hasFocus() && log.clientHeight > 0 &&
+      log.scrollHeight - log.scrollTop - log.clientHeight < 32;
+    const field = side + (seen ? "_read_seq" : "_delivered_seq");
+    if (Number(seq) <= Number(conversation[field] || 0)) return;
+    const key = conversation.id + ":" + field + ":" + seq;
+    if (pendingReceipts.has(key)) return;
+    pendingReceipts.add(key);
+    try {
+      await request((operator ? "support" : "chat") + "/conversations/" + conversation.id + "/read", {
+        method: "POST", body: { seq, deliveredOnly: !seen },
+      });
+      conversation[field] = Math.max(Number(conversation[field] || 0), Number(seq));
+      if (seen) conversation[side + "_delivered_seq"] = conversation[field];
+    } finally {
+      pendingReceipts.delete(key);
+    }
+  }
+  function onReceiptView(log, callback) {
+    let timer;
+    const update = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => callback().catch(() => {}), 140);
+    };
+    log.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("focus", update);
+    new ResizeObserver(update).observe(log);
+  }
+  const money = (value) => Number(value).toFixed(2).replace(".", ",") + " ₼";
+  function productCard(p) {
+    if (!/^\/category\/[^\\\s]+$/.test(p.url)) return "";
+    const href = (window.DigioneRuntime?.storeOrigin || location.origin) + p.url;
+    const img = /^[a-z0-9-]+$/.test(p.image || "")
+      ? "/assets/images/products/" + p.image + "-400.webp" : asset(p.image);
+    const discount = Number(p.oldPrice) > Number(p.price);
+    return `<a class="sc-product" href="${escape(href)}" target="_blank" rel="noopener noreferrer">
+      <span class="sc-product-main">
+        <span class="sc-product-art">${icon("shopping-bag")}${img ? `<img src="${escape(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}</span>
+        <span class="sc-product-info">
+          <small class="${p.inStock ? "is-stock" : ""}">${p.inStock ? "Stokda var" : "Stokda yoxdur"}</small>
+          <strong>${escape(p.name)}</strong>${p.variant ? `<span>${escape(p.variant)}</span>` : ""}
+        </span>
+      </span>
+      <span class="sc-product-bottom">
+        <span class="sc-price">${p.from ? "<small>Başlanğıc qiymət</small>" : discount ? `<s>${money(p.oldPrice)}</s>` : ""}${money(p.price)}</span>
+        <span class="sc-product-open">Məhsula bax ${icon("arrow-up-right")}</span>
+      </span>
+    </a>`;
+  }
+  document.addEventListener("error", (event) => {
+    if (event.target.matches?.(".sc-product-art img")) event.target.remove();
+  }, true);
   function messageHtml(
     m,
-    { operator = false, identity = {}, readSeq = 0 } = {},
+    { operator = false, identity = {}, readSeq = 0, deliveredSeq = 0, aiReadSeq = 0 } = {},
   ) {
     if (m.sender === "system")
       return `<div class="sc-system" data-seq="${m.seq}">${escape(m.body)}<time>${time(m.created_at)}</time></div>`;
@@ -136,7 +201,18 @@
         return `<a class="sc-file" href="${escape(href)}" target="_blank" rel="noopener noreferrer">${f.mime.startsWith("image/") ? `<img src="${escape(href)}" alt="${escape(f.name)}" loading="lazy">` : icon("file-text")}<span>${escape(f.name)}<small>${Math.ceil(f.bytes / 1024)} KB · Aç / endir</small></span></a>`;
       })
       .join("");
-    return `<article class="sc-message ${mine ? "is-mine" : ""}" data-seq="${m.seq}">${picture}<div class="sc-message-content"><span class="sc-sender">${escape(name)}${m.sender === "ai" ? "<b>AI</b>" : ""}</span><div class="sc-bubble">${m.body ? `<p>${escape(m.body)}</p>` : ""}${files}</div><div class="sc-meta"><time datetime="${escape(m.created_at)}">${date(m.created_at)} · ${time(m.created_at)}</time>${mine ? `<span class="sc-read ${Number(m.seq) <= Number(readSeq) ? "is-read" : ""}" aria-label="${Number(m.seq) <= Number(readSeq) ? "Oxunub" : "Göndərilib"}">${icon(Number(m.seq) <= Number(readSeq) ? "check-check" : "check")}</span>` : ""}</div></div></article>`;
+    const cards = m.sender === "ai" ? (m.products || []).map(productCard).join("") : "";
+    const text = cards ? (m.displayBody ?? m.body) : m.body;
+    const stamp = date(m.created_at);
+    return `<article class="sc-message ${mine ? "is-mine" : ""} ${cards ? "has-products" : ""}" data-seq="${m.seq}">
+      ${picture}<div class="sc-message-content">
+        <span class="sc-sender">${escape(name)}</span>
+        ${text || files ? `<div class="sc-bubble">${text ? `<p>${escape(text)}</p>` : ""}${files}</div>` : ""}
+        ${cards}
+        <div class="sc-meta"><time datetime="${escape(m.created_at)}">${stamp === date(Date.now()) ? "" : stamp + " · "}${time(m.created_at)}</time>
+          ${mine ? receipt(m.seq, readSeq, deliveredSeq, aiReadSeq) : ""}
+        </div>
+      </div></article>`;
   }
   function connect(role, handlers = {}) {
     if (!window.io) {
@@ -273,6 +349,8 @@
     avatar,
     asset,
     messageHtml,
+    acknowledge,
+    onReceiptView,
     connect,
     labels,
   });

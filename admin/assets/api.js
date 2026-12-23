@@ -105,7 +105,7 @@ export async function uploadImage(
   });
 }
 export const icon = (name) =>
-  `<svg aria-hidden="true"><use href="/ui/icons.svg?v=admin-20261223#${esc(name)}"></use></svg>`;
+  `<svg aria-hidden="true"><use href="/ui/icons.svg?v=admin-20261224#${esc(name)}"></use></svg>`;
 export const money = (cents) =>
   `${(Number(cents || 0) / 100).toFixed(2).replace(".", ",")} ₼`;
 export const date = (value) =>
