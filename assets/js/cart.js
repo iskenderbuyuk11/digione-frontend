@@ -267,7 +267,7 @@
         const query=new URLSearchParams({items:entries().map(i=>i.id).join(","),gift:giftEnabled?"1":"0"});
         const {rows}=await window.DigioneApi.request("upsell?"+query,{signal});
         if(signal.aborted||generation!==upsellGeneration||!box.isConnected)return;
-        const available=rows.filter(r=>r.inStock&&products.has(r.id)&&!shop.getCart()[r.id]);
+        const available=rows.filter(r=>r.inStock&&products.has(r.id)&&!products.get(r.id).variants?.length&&!shop.getCart()[r.id]);
         if(!available.length){box.remove();return;}
         box.innerHTML='<header><div><h3>Alışını tamamla</h3><p>Uyğun əlavə məhsullar</p></div><button type="button" data-upsell-dismiss class="ct-clear">Keç</button></header><div class="ct-upsell-grid">'+available.map(r=>'<article><img src="'+esc(image(r))+'" alt="" loading="lazy" width="54" height="54"><div><strong>'+esc(r.name)+'</strong><span>'+money(Math.round(r.price*100))+' · Stokda</span></div><button type="button" class="ct-icon-button" data-upsell-add="'+esc(r.id)+'" aria-label="'+esc(r.name)+' əlavə et">'+icon("plus")+'</button></article>').join("")+'</div>';
       }catch{box.remove();}
@@ -460,6 +460,19 @@
       "click",
       (event) => {
         if (busy) return;
+        const checkoutLink = event.target.closest('a[href="/checkout"]');
+        if (checkoutLink && window.DigioneCartSync && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+          event.preventDefault();
+          if (checkoutLink.hasAttribute("aria-busy")) return;
+          checkoutLink.setAttribute("aria-busy", "true");
+          window.DigioneCartSync.flush()
+            .then(() => {
+              if (!signal.aborted && checkoutLink.isConnected && entries().length) location.assign(checkoutLink.href);
+            })
+            .catch(() => {}) // The sync service displays the save error.
+            .finally(() => checkoutLink.removeAttribute("aria-busy"));
+          return;
+        }
         if(event.target.closest("[data-upsell-dismiss]")){upsellDismissed=true;host.querySelector("[data-upsell]")?.remove();return;}
         const offer=event.target.closest("[data-upsell-add]");
         if(offer){const id=offer.dataset.upsellAdd;if(products.has(id)){const cart=shop.getCart();cart[id]=Math.max(1,cart[id]||0);shop.setCart(cart);render();}return;}
@@ -580,6 +593,11 @@
         }
         setBusy(true);
         try {
+          await window.DigioneCartSync?.flush();
+          if (signal.aborted) return;
+          if (snapshot !== JSON.stringify(shop.getCart())) {
+            throw new Error("Səbət dəyişib. Məhsulları yenidən yoxlayın.");
+          }
           if (selected.id==="wallet") {
             const latestQuote = await window.DigioneApi.request(
               "customer/checkout/quote",

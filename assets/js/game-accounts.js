@@ -524,7 +524,7 @@
           form.querySelector("[data-cancel]").hidden = false;
           form.elements.label.focus();
         }
-        if (del && confirm("Bu oyun hesabı silinsin?")) {
+        if (del && (await window.DigioneConfirm("Bu oyun hesabı silinsin?"))) {
           del.disabled = true;
           try {
             await api.request("customer/game-accounts/" + del.dataset.delete, {

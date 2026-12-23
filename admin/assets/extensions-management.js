@@ -1,3 +1,4 @@
+import { modal as askAction } from "./ui.js?v=bfeb11417de5";
 import { api, esc } from "./api.js?v=30c70c0169cd";
 const fields = {
   families: { maxMembers: ["Maksimum üzv sayı", "number", 2, 50] },
@@ -365,7 +366,9 @@ export async function extensionsPage(
       if (
         b.dataset.extActive &&
         write &&
-        confirm("Ailə statusunu dəyişmək istəyirsiniz?")
+        (await askAction("Ailə statusu", "<p>Ailə statusunu dəyişmək istəyirsiniz?</p>", [
+          {label: "Ləğv et"}, {label: "Təsdiqlə", run: () => "yes"}
+        ])) === "yes"
       ) {
         await api(path + "/" + b.dataset.extActive, {
           method: "PATCH",

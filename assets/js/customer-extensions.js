@@ -336,7 +336,7 @@
           }
           if (
             ["remove", "owner", "close"].includes(action) &&
-            !confirm("Əməliyyatı təsdiqləyirsiniz?")
+            !(await window.DigioneConfirm("Əməliyyatı təsdiqləyirsiniz?"))
           )
             return;
           if (action === "remove")

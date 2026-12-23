@@ -203,7 +203,7 @@ Object.assign(labels, {
   mfa_disabled: "2FA söndürüldü",
   uploaded: "Şəkil yükləndi",
   audio_uploaded: "Mahnı yükləndi",
-  mood: "Əhval və musiqi",
+  mood: "Musiqi və bildiriş səsləri",
   login_mfa: "2FA ilə giriş",
   authentication: "Təhlükəsizlik",
   roles: "Səlahiyyətlər",

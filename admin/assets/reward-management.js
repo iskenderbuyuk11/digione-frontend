@@ -1,3 +1,4 @@
+import { modal as askAction } from "./ui.js?v=bfeb11417de5";
 import { adminPath, api, esc, icon, date } from "./api.js?v=30c70c0169cd";
 
 const tabs = [
@@ -152,10 +153,17 @@ export async function rewardPage(host, heading, actions, current) {
     }
     const id = b.dataset.rpaDelete || b.dataset.rpaBlock || b.dataset.rpaBan;
     if (!id) return;
-    const reason = b.dataset.rpaBan ? prompt("Təsdiqlənmiş pozuntunu və bloklama səbəbini yazın.")
-      : b.dataset.rpaBlock ? prompt("Referal niyə dayandırılır?") : null;
-    if ((b.dataset.rpaBlock || b.dataset.rpaBan) && !reason) return;
-    if (b.dataset.rpaDelete && !window.confirm("Bu tapşırıq arxivlənsin?")) return;
+    const archive = Boolean(b.dataset.rpaDelete);
+    const result = await askAction(archive ? "Tapşırıq arxivlənsin?" : "Əməliyyatı təsdiqləyin",
+      archive ? "<p>Tapşırıq aktiv siyahıdan çıxarılacaq.</p>" :
+        '<label class="a-field">Səbəb<textarea required data-reason maxlength="500"></textarea></label>',
+      [{label:"Ləğv et"}, {label:"Təsdiqlə",style:"a-button--danger",run(dialog) {
+        const input = dialog.querySelector("[data-reason]");
+        if (!archive && !input.value.trim()) { input.value = ""; input.reportValidity(); return false; }
+        return {confirmed:true, reason:input?.value.trim()};
+      }}]);
+    if (!result?.confirmed) return;
+    const reason = result.reason;
     b.disabled = true;
     try {
       if (b.dataset.rpaBan) await api("admin/customers/" + encodeURIComponent(id), { method: "PATCH", body: { active: false, reason } });

@@ -163,13 +163,6 @@
     const title = cart.querySelector("h2");
     if (title) title.textContent = "Səbətin";
   }
-  document
-    .querySelectorAll(".dg-deals__note,.dg-storefront__note")
-    .forEach(
-      (n) =>
-        (n.textContent =
-          "İlkin kataloq nümunə məhsullar ehtiva edir. Qiymət və ehtiyat sifariş zamanı serverdə yoxlanılır."),
-    );
   const footer = window.DigioneCommunityData?.footer;
   if (footer) {
     const copy = document.querySelector(".dc-footer-bottom > p");
@@ -190,9 +183,16 @@
       a.href = "/bonuses";
   });
   const subscriptionStatus = document.querySelector("#dc-subscribe-status");
-  if (subscriptionStatus && site.integrations?.emailAvailable)
-    subscriptionStatus.textContent =
-      "Təsdiq məktubu ilə abunəliyini aktivləşdir.";
+  if (subscriptionStatus) {
+    const unavailable = site.integrations?.emailAvailable === false;
+    subscriptionStatus.textContent = unavailable
+      ? "E-poçt abunəliyi hazırda aktiv deyil."
+      : "Təsdiq məktubu ilə abunəliyini aktivləşdir.";
+    if (unavailable) {
+      subscriptionStatus.closest("form")?.querySelectorAll("button, input")
+        .forEach(control => { control.disabled = true; });
+    }
+  }
   const ribbon = document.querySelector(".dg-marquee");
   if (ribbon) {
     ribbon.hidden = settings.marqueeActive === false;
@@ -343,27 +343,6 @@
     }
   }
   applyHome();
-  let cartTimer;
-  document.addEventListener("digione:cart-update", () => {
-    clearTimeout(cartTimer);
-    cartTimer = setTimeout(async () => {
-      try {
-        if (!(await window.DigioneApi.session())) return;
-        const data = JSON.parse(
-          localStorage.getItem("digione-shop-v1") || "{}",
-        );
-        await window.DigioneApi.request("customer/cart", {
-          method: "PUT",
-          body: {
-            items: Object.entries(data.cart || {}).map(([id, quantity]) => ({
-              id,
-              quantity,
-            })),
-          },
-        });
-      } catch {}
-    }, 400);
-  });
   let pending = false,
     timer;
   const stream = new EventSource(

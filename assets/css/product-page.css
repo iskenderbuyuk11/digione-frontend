@@ -48,7 +48,7 @@
   stroke-width: 1.75;
 }
 .pd-page :is(button, a, input, textarea, select):focus-visible,
-.pd-page label:has(input:focus-visible) {
+.pd-page label:has(input:is([type=checkbox],[type=radio]):focus-visible) {
   outline: 2px solid var(--pd-yellow);
   outline-offset: 3px;
 }

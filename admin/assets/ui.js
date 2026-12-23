@@ -218,7 +218,7 @@ export function fieldsMarkup(module, values, meta) {
       else if (field.type === "textarea")
         control = `<textarea data-value rows="4" ${field.required ? "required" : ""}>${esc(value)}</textarea>`;
       else if (field.type === "audio")
-        control = `<input data-value type="text" value="${esc(value)}" placeholder="MP3 faylı yükləyin və ya HTTPS MP3 ünvanı yazın" maxlength="2048"><button type="button" class="a-button" data-choose-audio>${icon("music-2")}MP3 seç</button><input hidden type="file" accept="audio/mpeg,.mp3" data-audio-file aria-label="${esc(field.label)}"><small>MP3 · maksimum 20 MB. Dəyişiklikdən sonra yadda saxlayın.</small><audio controls preload="none" data-audio-preview ${value ? `src="${esc(value)}"` : "hidden"} style="width:100%;margin-top:8px" aria-label="Mahnının önizləməsi"></audio>`;
+        control = `<input data-value type="text" value="${esc(value)}" placeholder="MP3 faylı yükləyin və ya HTTPS MP3 ünvanı yazın" maxlength="2048"><button type="button" class="a-button" data-choose-audio>${icon("music-2")}MP3 seç</button><input hidden type="file" accept="audio/mpeg,.mp3" data-audio-file aria-label="${esc(field.label)}"><small>MP3 · maksimum 20 MB. Dəyişiklikdən sonra yadda saxlayın.</small><audio controls preload="none" data-audio-preview ${value ? `src="${esc(asset(value))}"` : "hidden"} style="width:100%;margin-top:8px" aria-label="Səsin önizləməsi"></audio>`;
       else if (["image", "images"].includes(field.type)) {
         const list =
           field.type === "image"
@@ -320,7 +320,7 @@ export function wireFields(form, module, onChange = () => {}) {
     player.pause();
     player.hidden = !url;
     if (url && /^(https:\/\/|\/(?:uploads\/audio|assets\/audio)\/)/i.test(url))
-      player.src = url;
+      player.src = asset(url);
     else player.removeAttribute("src");
     player.load();
   };
@@ -345,7 +345,7 @@ export function wireFields(form, module, onChange = () => {}) {
         ).url;
         audioPreview(node);
         onChange();
-        toast("Mahnı yükləndi. Dəyişiklikləri yadda saxlayın.");
+        toast("Səs faylı yükləndi. Dəyişiklikləri yadda saxlayın.");
       } catch (error) {
         toast(error.message, true);
       } finally {

@@ -41,15 +41,6 @@
   intro.textContent =
     category.description ||
     `${base.length} məhsulu müqayisə et və seçiminə uyğun olanı tap.`;
-  if (category.banner) {
-    const image = document.createElement("img");
-    image.className = "dg-category-banner";
-    image.src = category.banner;
-    image.alt = category.name;
-    image.width = 1200;
-    image.height = 300;
-    section.prepend(image);
-  }
   const params = new URLSearchParams(location.search),
     state = {
       min: params.get("min") || "",

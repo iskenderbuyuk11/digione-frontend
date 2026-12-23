@@ -269,3 +269,14 @@
     display: none;
   }
 }
+
+.dg-confirm { box-sizing:border-box; margin:auto; width:min(390px,92vw); padding:0; border:1px solid var(--dg-line,#8884); border-radius:22px; background:var(--dg-surface,#191919); color:var(--dg-text,#fff); box-shadow:0 20px 60px #0004; }
+.dg-confirm::backdrop { background:#0009; backdrop-filter:blur(4px); }
+.dg-confirm form { padding:24px; margin:0; }
+.dg-confirm .dg-icon { width:32px; height:32px; color:#d1ad00; }
+.dg-confirm h2 { margin:16px 0 24px; font-size:19px; line-height:1.45; }
+.dg-confirm div { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.dg-confirm button { min-height:46px; padding:8px; border-radius:12px; font:inherit; font-weight:700; border:0; color:inherit; background:#8882; cursor:pointer; }
+.dg-confirm button[value=yes] { background:#ffda12; color:#151515; }
+.dg-confirm button:focus-visible { outline:2px solid #cca600; outline-offset:2px; }
+[data-notice-sound][hidden] { display:none!important; }

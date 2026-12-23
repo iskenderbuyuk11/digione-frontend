@@ -252,3 +252,15 @@
 .pg-profile-row > div { flex:1 1 160px; min-width:0; overflow-wrap:anywhere; display:grid; gap:4px; }
 .pg-profile-row small { color:var(--dg-text-muted); }
 @media (max-width:539px) { .pg-profile-form { grid-template-columns:1fr; } .pg-profile-row > div { flex-basis:100%; } .pg-profile-row button { flex:1; } }
+
+/* The combined player field draws its focus indicator on the wrapper. */
+:root .pg-lookup .pg-lookup-input input:focus,
+:root .pg-lookup-input > input:focus-visible {
+  outline:none;
+  box-shadow:none;
+  border:0;
+}
+:root .pg-lookup-input:focus-within { border-color:#e5bf16; }
+@media(forced-colors:active) {
+  .pg-lookup-input:focus-within { outline:2px solid Highlight; }
+}

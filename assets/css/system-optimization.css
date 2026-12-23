@@ -7,13 +7,6 @@
   font-size: clamp(26px, 4vw, 42px);
   letter-spacing: -0.04em;
 }
-.dg-category-banner {
-  width: 100%;
-  height: clamp(130px, 20vw, 280px);
-  object-fit: cover;
-  border-radius: 20px;
-  margin-bottom: 24px;
-}
 .dg-category-layout {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);

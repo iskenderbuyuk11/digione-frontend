@@ -51,19 +51,22 @@ img[data-digione-logo="mark"] {
   width: 250px;
   height: 58px;
 }
-:root .dg-header[data-digione-header] .dg-brand {
-  margin-inline-start: -16px;
-}
+
 :root .dg-header[data-digione-header] .dg-brand .dg-brand__logo {
   width: 290px;
   height: 64px;
 }
-/* Uploaded wordmarks can contain transparent margins around the artwork. */
-:root .dg-header[data-digione-header] .dg-brand:has(> [data-custom-logo]) {
+/* Fit the painted wordmark, not its transparent canvas. */
+:root :is(.dg-header[data-digione-header] .dg-brand,.dc-footer-brand):has(.dg-brand__logo) {
   overflow: clip;
+  width:fit-content;
+  max-width:100%;
+  margin-inline-start:0;
 }
-:root .dg-header[data-digione-header] .dg-brand > .dg-brand__logo[data-custom-logo] {
-  transform: scale(1.22);
+:root :is(.dg-header[data-digione-header] .dg-brand,.dc-footer-brand) .dg-brand__logo {
+  object-fit:contain;
+  object-position:center;
+  transform:translate(var(--logo-x,0%),var(--logo-y,0%)) scale(var(--logo-scale,1));
 }
 :root .a-brand {
   flex-direction: column;
@@ -189,11 +192,7 @@ img[data-digione-logo="mark"] {
     height: 54px;
   }
 }
-@media (max-width: 768px) {
-  :root .dg-header[data-digione-header] .dg-brand {
-    margin-inline-start: calc(-8px + min(8px, env(safe-area-inset-left, 0px)));
-  }
-}
+
 @media (max-width: 600px) {
   :root .dg-header[data-digione-header] .dg-brand .dg-brand__logo {
     width: 204px;

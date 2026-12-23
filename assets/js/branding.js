@@ -4,6 +4,45 @@
   const version = "20261206";
   const base = "/assets/brands/";
   let remoteBranding = {};
+  // Inspect only a small thumbnail. Unreadable cross-origin artwork uses contain.
+  const measured = new WeakMap();
+  function fitLogo(img) {
+    if (!img.matches(".dg-brand__logo") || !img.naturalWidth) return;
+    const source = img.currentSrc || img.src;
+    let box = measured.get(img);
+    if (box?.source !== source) {
+      box = {source, x:0, y:0, w:1, h:1};
+      measured.set(img,box);
+      const canvas = document.createElement("canvas");
+      const w = canvas.width = 384, h = canvas.height = 128;
+      try {
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img,0,0,w,h);
+        const pixels = ctx.getImageData(0,0,w,h).data;
+        let left=w, right=0, top=h, bottom=0;
+        for (let y=0; y<h; y++) for (let x=0; x<w; x++) {
+          if (pixels[(y*w+x)*4+3] < 12) continue;
+          left=Math.min(left,x); right=Math.max(right,x+1);
+          top=Math.min(top,y); bottom=Math.max(bottom,y+1);
+        }
+        if (right>left && bottom>top) Object.assign(box,{
+          x:(w-left-right)/(2*w), y:(h-top-bottom)/(2*h),
+          w:(right-left)/w, h:(bottom-top)/h,
+        });
+      } catch { /* Keep external images fully visible. */ }
+    }
+    const width=img.clientWidth, height=img.clientHeight;
+    if (!width || !height) return;
+    const ratio=img.naturalWidth/img.naturalHeight;
+    const rw=Math.min(width,height*ratio), rh=rw/ratio;
+    const scale=Math.min(width/(rw*box.w), height/(rh*box.h), 3)*.97;
+    img.style.setProperty("--logo-scale", String(scale));
+    img.style.setProperty("--logo-x", box.x*rw*scale+"px");
+    img.style.setProperty("--logo-y", box.y*rh*scale+"px");
+  }
+  const logoResize = window.ResizeObserver && new ResizeObserver(entries => {
+    for (const entry of entries) fitLogo(entry.target);
+  });
   const watchedImages = new WeakSet();
   const setting = (key) => {
     const site = window.DigioneSite;
@@ -60,13 +99,25 @@
         img.toggleAttribute("data-custom-logo", !!selected);
         if (!watchedImages.has(img)) {
           watchedImages.add(img);
+          if (img.matches(".dg-brand__logo")) {
+            img.addEventListener("load", () => fitLogo(img));
+            logoResize?.observe(img);
+            if (img.complete) fitLogo(img);
+          }
           img.addEventListener("error", () => {
             if (!img.hasAttribute("data-custom-logo")) return;
             img.dataset.logoFailed = img.getAttribute("src");
             sync();
           });
         }
-        if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+        if (img.getAttribute("src") !== src) {
+          const uploads = window.DigioneRuntime?.apiOrigin;
+          if (selected && uploads && selected.startsWith(uploads + "/uploads/") &&
+              uploads !== location.origin && img.matches(".dg-brand__logo")) {
+            img.crossOrigin = "anonymous";
+          } else img.removeAttribute("crossorigin");
+          img.setAttribute("src", src);
+        }
         img.removeAttribute("srcset");
       });
     const favicon = document.querySelector('link[rel="icon"]');

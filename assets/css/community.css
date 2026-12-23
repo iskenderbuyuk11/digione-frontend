@@ -358,3 +358,15 @@
   .dc-news-card__sample { font-size:10px; top:6px; left:6px; padding:3px 5px; }
   .dc-review { padding:16px; }
 }
+
+.dc-newsletter > *, .dc-subscribe, .dc-subscribe__field { min-width:0; }
+.dc-subscribe__field { box-sizing:border-box; max-width:100%; }
+.dc-subscribe__field input { width:0; }
+.dc-subscribe__field .dc-button { flex:none; min-height:44px; }
+:root .dc-newsletter .dc-subscribe__status { overflow-wrap:anywhere; line-height:1.45; }
+@media(max-width:520px) {
+  .dc-newsletter .dc-subscribe__field { display:grid; grid-template-columns:minmax(0,1fr); padding:8px; }
+  .dc-newsletter .dc-subscribe__field > svg { display:none; }
+  .dc-newsletter .dc-subscribe__field input { box-sizing:border-box; width:100%; padding:10px 6px; }
+  .dc-newsletter .dc-subscribe__field .dc-button { width:100%; justify-content:center; }
+}

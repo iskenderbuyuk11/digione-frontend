@@ -47,6 +47,7 @@
     });
   for (const product of [...catalogue.values()]) {
     for (const variant of product.variants || []) {
+      if (variant.active === false) continue;
       const id = product.id + "::" + encodeURIComponent(variant.sku),
         cents = Math.round(variant.price * 100),
         oldCents = Math.round((variant.oldPrice || variant.price) * 100);
@@ -212,7 +213,8 @@
     if (!value || typeof value !== "object") return normalized;
     if (value.cart && typeof value.cart === "object") {
       Object.entries(value.cart).forEach(([id, quantity]) => {
-        if (catalogue.has(id) && Number.isSafeInteger(quantity) && quantity > 0)
+        const product = catalogue.get(id);
+        if (product && !product.variants?.length && Number.isSafeInteger(quantity) && quantity > 0)
           normalized.cart[id] = Math.min(quantity, 99);
       });
     }
@@ -224,7 +226,10 @@
   }
   function readState() {
     try {
-      return normalize(JSON.parse(localStorage.getItem(storageKey)));
+      const stored = normalize(JSON.parse(localStorage.getItem(storageKey)));
+      // A shared browser cache must never replace another customer's cart.
+      if (window.DigioneApi) stored.cart = {};
+      return stored;
     } catch {
       return normalize(null);
     }
@@ -234,7 +239,7 @@
       localStorage.setItem(
         storageKey,
         JSON.stringify({
-          ...state,
+          cart: window.DigioneApi ? {} : state.cart,
           favorites: favoriteOwner ? guestFavorites : state.favorites,
         }),
       );
@@ -755,7 +760,7 @@
   window.addEventListener("storage", (event) => {
     if (event.key === storageKey || event.key === null) {
       const saved = readState();
-      state.cart = saved.cart;
+      if (!window.DigioneApi) state.cart = saved.cart;
       if (!favoriteOwner) {
         state.favorites = saved.favorites;
         guestFavorites = [...saved.favorites];
@@ -765,7 +770,7 @@
   });
   window.addEventListener("pageshow", () => {
     const saved = readState();
-    state.cart = saved.cart;
+    if (!window.DigioneApi) state.cart = saved.cart;
     if (!favoriteOwner) {
       state.favorites = saved.favorites;
       guestFavorites = [...saved.favorites];

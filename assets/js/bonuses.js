@@ -75,27 +75,17 @@
         )}</div><div class="bn-records" data-bonus-records aria-live="polite" aria-busy="false"></div></section>
       <aside class="bn-rules" id="bonus-rules" aria-labelledby="bn-rules-title"><span class="bn-eyebrow">SADƏ VƏ AYDIN</span><h2 id="bn-rules-title">Necə işləyir?</h2><ol><li><span>01</span><div><h3>Seçimini et</h3><p>Sevdiyin rəqəmsal məhsulları səbətinə əlavə et.</p></div></li><li><span>02</span><div><h3>Alışını tamamla</h3><p>${r.active ? (r.percent > 0 ? `Tamamlanmış alışdan ${number(r.percent)}% standart bonus qazan. Xüsusi məhsul bonusları ayrıca əlavə oluna bilər.` : "Məhsula aid bonus varsa, tamamlanmış alışdan sonra hesabına əlavə edilir.") : "Bonus sistemi hazırda aktiv deyil. Yeni bonus qaydaları aktivləşdirildikdə burada görünəcək."}</p></div></li><li><span>03</span><div><h3>Bonuslarını istifadə et</h3><p>${r.active && r.maxSpendPercent > 0 ? `Növbəti sifarişdə məbləğin ${number(r.maxSpendPercent)}%-dək hissəsini bonusla ödə. ${r.minimumSpend > 0 ? `Minimum istifadə ${number(r.minimumSpend)} xaldır.` : "Minimum istifadə həddi yoxdur."}` : "Bonusla ödəniş aktivləşdirildikdə xallarından sifariş zamanı istifadə edə bilərsən."}</p></div></li></ol>${r.active && (r.registrationBonus > 0 || r.campaignBonus > 0) ? `<div class="bn-rule-highlight">${icon("sparkles")}<p>${r.registrationBonus > 0 ? `Yeni hesablar üçün qeydiyyat bonusu: <b>${number(r.registrationBonus)} xal</b>. ` : ""}${r.campaignBonus > 0 ? `Tamamlanmış alışa əlavə kampaniya bonusu: <b>${number(r.campaignBonus)} xal</b>.` : ""}</p></div>` : ""}<p class="bn-rule-note">Xallar nağd pul balansından ayrıdır. Ləğv, geriödəmə və administrator düzəlişləri tarixçədə əks olunur. Bonusların bitmə tarixi təyin edilməyib.</p></aside></div>`;
     renderRecords();
-    calculate();
-  }
-  function calculate() {
-    const aside = root.querySelector("#bonus-rules");
     if (data.terms) {
-      const rules = document.createElement("details");
-      const title = document.createElement("summary");
-      title.textContent = data.terms.title;
-      const list = document.createElement("ul");
-      for (const rule of data.terms.rules) {
-        const item = document.createElement("li");
-        item.textContent = rule;
-        list.append(item);
-      }
-      rules.append(title, list);
+      const aside = root.querySelector("#bonus-rules");
       const rewards = document.createElement("a");
       rewards.href = "/rewards";
       rewards.textContent = "Mükafatlar mərkəzinə keç";
       rewards.className = "bn-link";
-      aside?.append(rules, rewards);
+      aside?.append(rewards);
     }
+    calculate();
+  }
+  function calculate() {
     const input = root.querySelector("[data-bonus-calculator]");
     if (!input) return;
     const raw = input.value.trim(),
@@ -147,7 +137,11 @@
       if (id !== request) return;
       data = result;
       if (data.terms && !data.terms.acceptedAt) {
-        window.DigioneRewardProgram.showTerms(root, data.terms, () => load(true));
+        root.innerHTML = '<section class="bn-empty"><span>' + icon("gift") +
+          '</span><h1>Bonuslarım</h1><p>Bonus proqramına qoşulmaq üçün şərtləri nəzərdən keçir və təsdiqlə.</p>' +
+          '<button type="button" class="bn-button bn-button--gold" data-review-terms>Şərtlərə bax</button></section>';
+        root.querySelector("[data-review-terms]").onclick = () =>
+          window.DigioneRewardProgram.showTerms(root, data.terms, () => load(true));
         return;
       }
       const lastPage = Math.max(1, Math.ceil(data.total / data.limit));

@@ -10,13 +10,24 @@
         ? localStorage.getItem(muteKey)
         : null) === "true";
   } catch {}
-  const sound = new Audio("/assets/audio/notification-chime.mp3");
-  sound.preload = "auto";
-  sound.volume = 0.45;
+  const settings = window.DigioneSite?.mood || {};
+  const enabled = settings.chimeEnabled !== false;
+  const track = settings.chimeTrack || "";
+  const fallback = "/assets/audio/digione-notice.wav";
+  const sound = new Audio();
+  sound.preload = enabled ? "auto" : "none";
+  if (enabled) {
+    sound.src = /^(?:https:\/\/|\/(?:uploads|assets)\/audio\/)[^\s\\]+\.mp3(?:\?\S*)?$/i.test(track) ? track : fallback;
+    sound.addEventListener("error", () => {
+      if (sound.getAttribute("src") !== fallback) sound.src = fallback;
+    }, {once: true});
+  }
+  sound.volume = Math.max(0, Math.min(100, Number(settings.chimeVolume ?? 45))) / 100;
+  let finishPrevious;
   let primed = false,
     priming = Promise.resolve();
   function unlock() {
-    if (primed || muted) return;
+    if (!enabled || primed || muted) return;
     primed = true;
     sound.muted = true;
     priming = Promise.resolve(sound.play())
@@ -41,12 +52,15 @@
     { capture: true },
   );
   function chime() {
-    if (muted) return Promise.resolve();
+    if (!enabled || muted) return Promise.resolve();
+    finishPrevious?.();
     return new Promise((resolve) => {
       let ended = false;
       const finish = () => {
         if (ended) return;
         ended = true;
+        finishPrevious = null;
+        sound.pause();
         clearTimeout(timer);
         sound.removeEventListener("ended", finish);
         document.dispatchEvent(
@@ -56,6 +70,7 @@
         );
         resolve();
       };
+      finishPrevious = finish;
       const timer = setTimeout(finish, 2600);
       (async () => {
         await priming;
@@ -104,7 +119,7 @@
   function setMuted(value) {
     muted = !!value;
     sound.muted = muted;
-    if (muted) sound.pause();
+    if (muted) { sound.pause(); finishPrevious?.(); }
     try {
       window.DigioneLegal?.allows("functional") &&
         localStorage.setItem(muteKey, String(muted));
@@ -115,7 +130,7 @@
     if (e.key === muteKey) {
       muted = e.newValue === "true";
       sound.muted = muted;
-      if (muted) sound.pause();
+      if (muted) { sound.pause(); finishPrevious?.(); }
       updateSoundControls();
     }
   });
@@ -199,6 +214,7 @@
     node.addEventListener("focusin", pause);
     node.addEventListener("focusout", () => setTimeout(resume, 0));
     node.querySelector("[data-notice-close]").onclick = close;
+    if (!enabled) node.querySelector("[data-notice-sound]").hidden = true;
     node.querySelector("[data-notice-sound]").onclick = () => {
       const wasMuted = muted;
       setMuted(!muted);
@@ -266,3 +282,23 @@
     }
   } catch {}
 })();
+
+// Resolve only the explicit positive action, including when Escape closes the dialog.
+window.DigioneConfirm = (message, action = "Təsdiqlə") => new Promise(resolve => {
+  if (document.querySelector(".dg-confirm[open]")) return resolve(false);
+  const dialog = document.createElement("dialog");
+  dialog.className = "dg-confirm";
+  dialog.setAttribute("aria-labelledby", "dg-confirm-title");
+  dialog.innerHTML = '<form method="dialog"><svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg#shield-check"></use></svg><h2 id="dg-confirm-title"></h2><div><button value="cancel" autofocus>Ləğv et</button><button value="yes"></button></div></form>';
+  dialog.querySelector("h2").textContent = message;
+  dialog.querySelector('[value="yes"]').textContent = action;
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    resolve(dialog.returnValue === "yes");
+  }, {once:true});
+  dialog.addEventListener("click", e => {
+    if (e.target === dialog) dialog.close();
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+});
