@@ -324,7 +324,7 @@ async function render() {
     } else if (
       ["product-subscriptions", "gifts", "upsell"].includes(module.id)
     ) {
-      const { salesPage } = await import("./sales-workspace.js?v=1");
+      const { salesPage } = await import("./sales-workspace.js?v=2");
       if (ctx.current()) await salesPage(main, heading(module), module, ctx);
     } else if (module.id === "rewards") {
       const { rewardPage } =

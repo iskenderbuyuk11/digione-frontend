@@ -15,6 +15,13 @@ const subscriptions = {
   suspended: "Dayandırılıb",
   cancelled: "Ləğv edilib",
 };
+const subscriptionIcons = {
+  active: "circle-check",
+  expiring: "clock",
+  expired: "info",
+  suspended: "pause",
+  cancelled: "x",
+};
 const gifts = {
   pending: "Gözləyir",
   ready: "Göndərilib",
@@ -51,11 +58,14 @@ const paidHistory = (ctx, r) =>
     .join("");
 function subRow(r, write) {
   const remaining = Math.max(0, +new Date(r.expires_at) - Date.now()),
-    duration = new Date(r.expires_at) - new Date(r.started_at);
+    duration = Math.max(1, new Date(r.expires_at) - new Date(r.started_at)),
+    pct = Math.max(0, Math.min(100, Math.round((100 * remaining) / duration))),
+    daysLeft = remaining ? Math.ceil(remaining / 86400000) : 0,
+    tone = !daysLeft ? "danger" : daysLeft <= 7 ? "warn" : "ok";
   return `<td><div class="sw-item">${pic(r)}<div><strong>${esc(r.name)}</strong><small>${esc(r.variant_name)} · Yer ${r.seat}</small></div></div></td>
   <td>${person(r.customer_name, r.customer_email, r.customer_number)}</td>
-  <td><b>${date(r.expires_at)}</b><small>Başlayıb · ${date(r.started_at)}</small>${r.status === "active" ? `<progress max="100" value="${Math.min(100, (100 * remaining) / duration)}"></progress><small>${remaining ? Math.ceil(remaining / 86400000) + " gün qalıb" : r.access_status === "suspended" ? "Giriş dayandırılıb" : "Müddət bitib"}</small>` : ""}</td>
-  <td>${tag(r.current_status, subscriptions[r.current_status])}</td><td>${money(r.renewal_cents)}<small>${r.duration} ${labels[r.duration_unit]} · ${r.auto_renew_available ? "Avtomatik mümkündür" : "Manual"}</small></td>
+  <td><div class="sw-expiry"><b>${date(r.expires_at)}</b><small>Başlayıb · ${date(r.started_at)}</small>${r.status === "active" ? `<div class="sw-progress" data-tone="${tone}" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div><small class="sw-remaining" data-tone="${tone}">${daysLeft ? daysLeft + " gün qalıb" : r.access_status === "suspended" ? "Giriş dayandırılıb" : "Müddət bitib"}</small>` : ""}</div></td>
+  <td>${tag(r.current_status, subscriptions[r.current_status])}</td><td><div class="sw-price"><b>${money(r.renewal_cents)}</b><small>${r.duration} ${labels[r.duration_unit]} · ${r.auto_renew_available ? "Avtomatik mümkündür" : "Manual"}</small></div></td>
   <td><div class="sw-actions">${action("events", "Tarixçə", "history")}${write ? `${r.status === "active" ? action("extend", "Müddəti uzat", "plus") : ""}${action("edit", "Redaktə et", "sliders-horizontal")}${action("notify", "Bildiriş göndər", "send")}${r.status !== "active" ? action("active", "Aktiv et", "play") : action("suspended", "Dayandır", "pause")}${r.status !== "cancelled" ? action("cancelled", "Abunəliyi ləğv et", "x") : ""}` : ""}</div></td>`;
 }
 function giftRow(r, ctx) {
@@ -97,7 +107,7 @@ async function subAction(r, key, path, ctx, reload) {
     };
     const done = modal(
       "Abunəlik tarixçəsi",
-      `<div class="sw-details"><strong>${esc(r.name)} · ${esc(r.customer_name)}</strong><ol>${paidHistory(ctx, r)}</ol><strong>İdarəetmə tarixçəsi</strong><ol data-events></ol><button class="a-button" data-more>Daha çox</button></div>`,
+      `<div class="sw-details"><div class="sw-modal-head"><strong>${esc(r.name)}</strong><small>${esc(r.customer_name)}${r.customer_email ? " · " + esc(r.customer_email) : ""}</small></div><div class="sw-timeline-group"><span class="sw-section-label">Ödəniş tarixçəsi</span><ol class="sw-timeline">${paidHistory(ctx, r) || "<li>Qeyd yoxdur</li>"}</ol></div><div class="sw-timeline-group"><span class="sw-section-label">İdarəetmə tarixçəsi</span><ol class="sw-timeline" data-events></ol><button class="a-button" data-more>Daha çox</button></div></div>`,
     );
     let page = 1;
     const more = document.querySelector("[data-dialog] [data-more]"),
@@ -164,10 +174,10 @@ async function subAction(r, key, path, ctx, reload) {
       : key === "notify"
         ? `<label>Hesaba göndəriləcək bildiriş<textarea name="message" required maxlength="500" rows="5">${esc(r.name)} abunəliyinizin bitmə tarixi ${date(r.expires_at)}.</textarea></label>`
         : `<label>Yenilənmə qiyməti (₼)<input type="number" name="price" min="0.01" step="0.01" max="1000000" required value="${r.renewal_cents / 100}"></label>
-   <label>Müddət<input type="number" name="duration" required min="1" max="3650" value="${r.duration}"></label>
-   <label>Dövr<select name="unit">${pick({ day: "Gün", week: "Həftə", month: "Ay", year: "İl" }, r.duration_unit)}</select></label>
+   <div class="sw-form-grid"><label>Müddət<input type="number" name="duration" required min="1" max="3650" value="${r.duration}"></label>
+   <label>Dövr<select name="unit">${pick({ day: "Gün", week: "Həftə", month: "Ay", year: "İl" }, r.duration_unit)}</select></label></div>
    <label>Müddət bitəndə<select name="expiryAction">${pick({ expired: "Bitmiş kimi göstər", suspended: "Girişi dayandır" }, r.expiry_action)}</select></label>
-   <label><input name="autoRenew" type="checkbox" ${r.auto_renew_available ? "checked" : ""}> Avtomatik yenilənməyə uyğundur</label><small>Yeni şərtlər növbəti yenilənməyə tətbiq edilir.</small>`;
+   <label class="sw-check"><input name="autoRenew" type="checkbox" ${r.auto_renew_available ? "checked" : ""}><span>Avtomatik yenilənməyə uyğundur</span></label><small>Yeni şərtlər növbəti yenilənməyə tətbiq edilir.</small>`;
   const done = modal(
     title,
     `<form class="sw-details" data-sub-form>${form}</form>`,
@@ -208,11 +218,31 @@ async function subAction(r, key, path, ctx, reload) {
 
 function expiryChart(days) {
   if (!days?.length) return "";
-  const peak = Math.max(1,...days.map(d=>d.count));
-  const sum = days.reduce((n,d)=>n+d.count,0);
+  const peak = Math.max(1, ...days.map((d) => d.count));
+  const sum = days.reduce((n, d) => n + d.count, 0);
   return `<section class="sw-forecast a-panel" aria-label="Abunəliklərin bitmə qrafiki">
-    <header><h2>Növbəti 14 gündə bitəcək abunəliklər</h2><strong>${sum} abunəlik</strong></header>
-    <div>${days.map(d=>`<div title="${esc(d.day)} · ${d.count} abunəlik"><b>${d.count}</b><meter min="0" max="${peak}" value="${d.count}" aria-label="${esc(d.day)}"></meter><small>${esc(d.day)}</small></div>`).join("")}</div>
+    <header class="sw-forecast-head">
+      <div class="sw-forecast-title">
+        <span class="sw-forecast-icon">${icon("clock")}</span>
+        <div>
+          <h2>Növbəti 14 gündə bitəcək abunəliklər</h2>
+          <small>Aktiv abunəliklərin gündəlik bitmə proqnozu</small>
+        </div>
+      </div>
+      <span class="sw-forecast-total">${sum} abunəlik</span>
+    </header>
+    <div class="sw-forecast-scroll">
+      <div class="sw-forecast-bars">${days
+        .map((d, i) => {
+          const pct = d.count ? Math.max(10, Math.round((d.count / peak) * 100)) : 0;
+          return `<div class="sw-forecast-col${d.count ? " is-active" : ""}${i === 0 ? " is-today" : ""}" title="${esc(d.day)} · ${d.count} abunəlik">
+            <b class="sw-forecast-val">${d.count}</b>
+            <div class="sw-forecast-track"><span class="sw-forecast-bar" style="height:${pct}%"></span></div>
+            <small class="sw-forecast-day">${esc(d.day)}</small>
+          </div>`;
+        })
+        .join("")}</div>
+    </div>
   </section>`;
 }
 export async function salesPage(main, headingHtml, module, ctx) {
@@ -240,7 +270,7 @@ export async function salesPage(main, headingHtml, module, ctx) {
   main.innerHTML =
     headingHtml +
     `<div class="sw"><div class="sw-cards"></div><div data-sales-insights></div><section class="a-panel">
-    <form class="sw-filters"><input name="q" type="search" aria-label="Axtarış" placeholder="Məhsul, müştəri, e-poçt, ID" value="${esc(ctx.query || saved.q)}">
+    <form class="sw-filters"><div class="sw-search">${icon("search")}<input name="q" type="search" aria-label="Axtarış" placeholder="Məhsul, müştəri, e-poçt, ID" value="${esc(ctx.query || saved.q)}"></div>
     <select name="status" aria-label="Status">${pick({ "": "Bütün statuslar", ...statuses }, saved.status)}</select>
     ${
       sub
@@ -288,10 +318,15 @@ export async function salesPage(main, headingHtml, module, ctx) {
       if (sub) {
         const sum = Object.values(stats).reduce((a, b) => a + b, 0);
         cards.innerHTML = Object.entries(subscriptions)
-          .map(
-            ([k, label]) =>
-              `<button type="button" data-state="${k}" aria-pressed="${form.elements.status.value === k}"><span>${label}</span><strong>${stats[k] || 0}</strong><progress max="${sum || 1}" value="${stats[k] || 0}"></progress></button>`,
-          )
+          .map(([k, label]) => {
+            const count = stats[k] || 0;
+            const pct = sum ? Math.round((count / sum) * 100) : 0;
+            return `<button type="button" data-state="${k}" aria-pressed="${form.elements.status.value === k}">
+              <div class="sw-card-top"><span>${label}</span><span class="sw-card-icon">${icon(subscriptionIcons[k] || "circle-dot")}</span></div>
+              <div class="sw-card-num"><strong>${count}</strong><em>${pct}%</em></div>
+              <div class="sw-card-bar"><span style="width:${pct}%"></span></div>
+            </button>`;
+          })
           .join("");
         cards.onclick = (e) => {
           const k = e.target.closest("button")?.dataset.state;
