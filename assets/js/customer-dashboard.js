@@ -514,7 +514,7 @@
             <label><span class="cd-player-title">${icon("trophy")}<strong>Liderlər sıralaması</strong></span>
               <input type="checkbox" role="switch" aria-label="Liderlər sıralamasında görün" data-leaderboard-visibility ${c.leaderboard_visible !== false ? "checked" : ""}>
             </label>
-            <p>Yalnız qısa adınız və profil şəkliniz görünür. Alış məbləği və ID yayımlanmır.</p>
+            <p>İlk üçlükdə adınız, profil şəkliniz və aylıq və ya bütün dövr üzrə ümumi alış məbləğiniz hamıya görünür. Hesab ID-niz gizli qalır.</p>
             <p role="status" data-leaderboard-message></p>
           </section>
         </div>

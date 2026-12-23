@@ -4,6 +4,10 @@
   if (!section) return;
   const list = section.querySelector("[data-leaderboard-list]");
   const status = section.querySelector("[data-leaderboard-status]");
+  const money = (cents) => {
+    const whole = Math.floor(cents / 100).toLocaleString("en-US").replaceAll(",", ".");
+    return whole + "," + String(cents % 100).padStart(2, "0") + " ₼";
+  };
   let period = "month", generation = 0;
   async function refresh() {
     const version = ++generation;
@@ -18,7 +22,9 @@
           item.className = "dg-leaderboard-row rank-" + Number(row.rank);
           const medal = document.createElement("span");
           medal.className = "dg-leaderboard-medal";
-          medal.innerHTML = '<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg?v=leaderboard#medal"></use></svg>';
+          if (row.rank === 1) {
+            medal.innerHTML = '<svg viewBox="0 0 32 24" aria-hidden="true"><path fill="currentColor" d="M2 5l8 5L16 1l6 9 8-5-4 13H6zm5 15h18v3H7z"/></svg>';
+          }
           const rank = document.createElement("b");
           rank.textContent = String(row.rank);
           medal.append(rank);
@@ -27,14 +33,23 @@
           avatar.textContent = (row.name || "D").slice(0,1).toLocaleUpperCase("az-AZ");
           if (row.avatar) {
             const img = document.createElement("img");
-            img.src = row.avatar; img.alt = ""; img.width = 40; img.height = 40;
+            img.src = row.avatar; img.alt = ""; img.width = 72; img.height = 72;
             img.referrerPolicy = "no-referrer";
             img.addEventListener("error", () => img.remove(), { once:true });
             avatar.append(img);
           }
           const name = document.createElement("strong");
           name.textContent = row.name;
-          item.append(medal, avatar, name);
+          const portrait = document.createElement("div");
+          portrait.className = "dg-leaderboard-portrait";
+          portrait.append(avatar, medal);
+          item.append(portrait, name);
+          if (Number.isSafeInteger(row.totalCents) && row.totalCents > 0) {
+            const total = document.createElement("span");
+            total.className = "dg-leaderboard-total";
+            total.textContent = money(row.totalCents);
+            item.append(total);
+          }
           return item;
         }));
         list.dataset.signature = signature;
