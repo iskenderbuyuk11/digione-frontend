@@ -1,3 +1,5 @@
+import { exportButton } from "./admin-exports.js?v=1";
+import { inventoryDialog } from "./inventory-dialog.js?v=1";
 import {
   api,
   adminBase,
@@ -19,20 +21,19 @@ import {
   fieldsMarkup,
   wireFields,
   readFields,
-  categoryLabel,
   usesProductPicker,
 } from "./ui.js?v=bfeb11417de5";
 import {
   navigation,
   commandPalette,
   enhanceRowActions,
-} from "./workspace.js?v=mail-1";
+} from "./workspace.js?v=workspace-2";
 import { settingsPage, canLeave } from "./settings.js?v=1c0a2108d137";
-import { renderDashboardPro } from "./dashboard-pro.js?v=d34b45d63597";
+import { renderDashboardPro } from "./dashboard-pro.js?v=workspace-2";
 const visibleMeta = (meta) => ({
   ...meta,
   permissionModules: meta.modules,
-  modules: meta.modules.filter((m) => m.id !== "inventory"),
+  modules: meta.modules,
 });
 const main = document.querySelector("[data-main]");
 const layout = document.querySelector("[data-layout]");
@@ -116,16 +117,37 @@ const route = (id = "dashboard", record = "", action = "") =>
   adminPath(id === "dashboard" ? "" : id) +
   (record ? "/" + record : "") +
   (action ? "/" + action : "");
+const filterValues = () => ({
+  q: state.q,
+  status: state.status,
+  categoryId: state.categoryId,
+  rating: state.rating,
+  sort: state.sort || "position",
+});
+function filterKey(module) {
+  return "digione:list:" + state.user.id + ":" + module;
+}
+function restoreFilters(module) {
+  clearTimeout(filterTimer);
+  state.selected.clear();
+  state.restoreSearch = null;
+  const query = new URL(location.href).searchParams;
+  let previous = {};
+  try {
+    previous = JSON.parse(sessionStorage.getItem(filterKey(module))) || {};
+  } catch {}
+  for (const key of Object.keys(filterValues()))
+    state[key] = query.has("q") ? "" : previous[key] || "";
+  if (query.has("q")) state.q = query.get("q");
+  state.page = query.has("q") ? 1 : Number(previous.page) || 1;
+}
 async function navigate(url) {
   if (!(await canLeave())) return;
   history.pushState({}, "", url);
   lastPath = location.href;
-  state.page = 1;
-  state.q = new URL(url, location.origin).searchParams.get("q") || "";
-  state.status = "";
-  state.categoryId = "";
-  state.rating = "";
-  state.selected.clear();
+  restoreFilters(
+    location.pathname.slice(adminBase.length).split("/").filter(Boolean)[0],
+  );
   setSidebar(false);
   setProfileMenu(false);
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -134,12 +156,8 @@ async function navigate(url) {
 }
 const link = (label, url) =>
   `<a href="${esc(url)}" data-route>${esc(label)}</a>`;
-function heading(
-  module,
-  extra = "",
-  subtitle = "Məlumatları izləyin, yeniləyin və idarə edin.",
-) {
-  return `<div class="a-breadcrumb">${link("İdarəetmə", route())}<span>/</span><span>${esc(module.title)}</span></div><div class="a-page-heading"><div class="a-heading-copy"><span class="a-heading-icon">${icon(module.icon || "layers-2")}</span><div><h1>${esc(module.title)}</h1><p>${esc(subtitle)}</p></div></div><div class="a-heading-actions">${extra}</div></div>`;
+function heading(module, extra = "", subtitle = "") {
+  return `<div class="a-breadcrumb">${link("İdarəetmə", route())}<span>/</span><span>${esc(module.title)}</span></div><div class="a-page-heading"><div class="a-heading-copy"><span class="a-heading-icon">${icon(module.icon || "layers-2")}</span><div><h1>${esc(module.title)}</h1>${subtitle ? `<p>${esc(subtitle)}</p>` : ""}</div></div><div class="a-heading-actions">${extra}</div></div>`;
 }
 const actionIcons = {
   roles: "shield-check",
@@ -153,12 +171,17 @@ function nav() {
   navigation(navModules(), state.module, state.unread || 0);
 }
 function busy() {
+  main.setAttribute("aria-busy", "true");
   main.innerHTML =
     '<div class="a-skeleton"></div><div class="a-skeleton a-skeleton--large"></div>';
 }
 async function render() {
   const focused = document.activeElement;
-  if (focused?.matches("[data-filter-q]"))
+  if (
+    focused?.matches("[data-filter-q]") &&
+    state.module ===
+      location.pathname.slice(adminBase.length).split("/").filter(Boolean)[0]
+  )
     state.restoreSearch = {
       start: focused.selectionStart,
       end: focused.selectionEnd,
@@ -192,6 +215,21 @@ async function render() {
   busy();
   try {
     const module = moduleBy(state.module);
+    const ctx = {
+      current: () => version === loadVersion,
+      allowed,
+      navigate,
+      user: state.user,
+      meta: state.meta,
+      query: state.q,
+      exportButton,
+      inventory: (id, product) =>
+        inventoryDialog(id, product, allowed, () => {
+          if (version === loadVersion) render();
+        }),
+      refresh: render,
+      heading,
+    };
     if (module.id === "settings") {
       await settingsPage(
         main,
@@ -214,8 +252,7 @@ async function render() {
         },
       );
     } else if (module.id.startsWith("legal-")) {
-      const { legalPage } =
-        await import("./legal-management.js?v=4184b593e24c");
+      const { legalPage } = await import("./legal-management.js?v=1");
       await legalPage(main, heading(module), module.id);
     } else if (["streamers", "streamer-widgets"].includes(module.id)) {
       const { streamerPage } =
@@ -263,12 +300,30 @@ async function render() {
           ),
         () => version === loadVersion,
       );
-    } else if (["families","family-bonuses","gifts","upsell","telegram-catalog","telegram-orders"].includes(module.id)) {
-      const { extensionsPage } = await import("./extensions-management.js?v=d3ebe28415b3");
-      if(version !== loadVersion) return;
-      await extensionsPage(main,heading(module),module.id,allowed(module.id,"update"),()=>version===loadVersion,toast);
-    } else if (module.id === "product-subscriptions") {
-      await subscriptionsPage(module, version);
+    } else if (
+      [
+        "families",
+        "family-bonuses",
+        "telegram-catalog",
+        "telegram-orders",
+      ].includes(module.id)
+    ) {
+      const { extensionsPage } = await import("./extensions-management.js?v=2");
+      if (version !== loadVersion) return;
+      await extensionsPage(
+        main,
+        heading(module),
+        module.id,
+        allowed(module.id, "update"),
+        () => version === loadVersion,
+        toast,
+        state.user.id,
+      );
+    } else if (
+      ["product-subscriptions", "gifts", "upsell"].includes(module.id)
+    ) {
+      const { salesPage } = await import("./sales-workspace.js?v=1");
+      if (ctx.current()) await salesPage(main, heading(module), module, ctx);
     } else if (module.id === "rewards") {
       const { rewardPage } =
         await import("./reward-management.js?v=71f6ca8e3c0b");
@@ -287,8 +342,7 @@ async function render() {
         () => version === loadVersion,
       );
     } else if (module.id === "wheel") {
-      const { wheelPage } =
-        await import("./wheel-management.js?v=e882f954da1a");
+      const { wheelPage } = await import("./wheel-management.js?v=1");
       await wheelPage(
         main,
         heading(module),
@@ -328,9 +382,15 @@ async function render() {
         module.singleton ? "main" : parts[1] === "new" ? null : parts[1],
         version,
       );
-    else if (module.id === "orders" && parts[1])
-      await orderPage(parts[1], version);
-    else await listing(module, version);
+    else if (module.id === "orders") {
+      const { ordersPage } = await import("./order-workspace.js?v=1");
+      if (ctx.current()) await ordersPage(main, module, parts[1], ctx);
+    } else if (
+      ["products", "categories", "subcategories"].includes(module.id)
+    ) {
+      const { catalogPage } = await import("./catalog-workspace.js?v=1");
+      if (ctx.current()) await catalogPage(main, heading(module), module, ctx);
+    } else await listing(module, version);
     if (version === loadVersion) enhanceRowActions(main);
   } catch (e) {
     if (version !== loadVersion) return;
@@ -339,107 +399,9 @@ async function render() {
       return;
     }
     main.innerHTML = `<div class="a-error">${esc(e.message)}<br><button class="a-button" type="button" data-command="retry">${icon("arrow-right")}Yenidən cəhd et</button></div>`;
+  } finally {
+    if (version === loadVersion) main.removeAttribute("aria-busy");
   }
-}
-async function subscriptionsPage(module, version) {
-  const statusLabels = {
-    active: "Aktiv",
-    expiring: "Bitmə vaxtı yaxınlaşır",
-    expired: "Bitmiş",
-    suspended: "Dayandırılmış",
-    cancelled: "Ləğv edilmiş",
-  };
-  const write = allowed(module.id, "update");
-  let page = 1,
-    sequence = 0;
-  main.innerHTML =
-    heading(
-      module,
-      "",
-      "Müştərilərin abunəliklərini, müddətlərini və yenilənmələrini idarə edin.",
-    ) +
-    `<section class="a-panel"><form data-sub-search class="a-panel-body a-sub-filters"><label>Axtarış<input name="q" type="search" placeholder="Məhsul, müştəri və ya ID"></label><label>Status<select name="status"><option value="">Hamısı</option>${Object.entries(
-      statusLabels,
-    )
-      .map(([k, v]) => `<option value="${k}">${v}</option>`)
-      .join(
-        "",
-      )}</select></label><button class="a-button a-button--primary" type="submit">Axtar</button></form><div data-sub-table class="a-panel-body" aria-live="polite"></div></section>`;
-  const filters = main.querySelector("[data-sub-search]"),
-    target = main.querySelector("[data-sub-table]");
-  const load = async () => {
-    const current = ++sequence;
-    target.textContent = "Yüklənir…";
-    try {
-      const q = new URLSearchParams({
-        q: filters.elements.q.value,
-        status: filters.elements.status.value,
-        page,
-      });
-      const { rows, total } = await api("admin/product-subscriptions?" + q);
-      if (version !== loadVersion || current !== sequence) return;
-      target.innerHTML = rows.length
-        ? `<div class="a-sub-table"><table class="a-table"><thead><tr><th>Məhsul</th><th>Müştəri</th><th>Başlanğıc</th><th>Bitmə tarixi</th><th>Status</th><th>Yenilənmə</th><th>Əməliyyatlar</th></tr></thead><tbody>${rows.map((s) => `<tr><td><strong>${esc(s.name)}</strong><small>${esc(s.variant_name || "")}</small><details><summary>Tarixçə (${s.history.length})</summary>${s.history.map((h) => `<p><a data-route href="${route("orders", h.order_id)}">DGN-${esc(h.number)}</a><small>${date(h.starts_at)} – ${date(h.ends_at)}${h.refunded_at ? " · Geri ödənilib" : ""}</small></p>`).join("")}</details></td><td><strong>${esc(s.customer_name)}</strong><small>${esc(s.customer_email)}</small></td><td>${date(s.started_at)}</td><td>${date(s.expires_at)}</td><td><span class="a-sub-status" data-status="${esc(s.current_status)}">${statusLabels[s.current_status]}</span>${s.current_status==="expired" && s.access_status==="suspended"?'<small>Giriş dayandırılıb</small>':""}</td><td>${money(s.renewal_cents)}<small>${s.auto_renew_available ? "Avtomatik yenilənməyə uyğundur" : "Manual yenilənmə"}</small></td><td>${write ? `<form data-sub-status="${esc(s.id)}"><select name="status" aria-label="Abunəlik statusu">${["active", "suspended", "cancelled"].map((k) => `<option value="${k}" ${s.status === k ? "selected" : ""}>${statusLabels[k]}</option>`).join("")}</select><button type="submit" class="a-button">Saxla</button></form>` : "—"}</td></tr>`).join("")}</tbody></table></div><div class="a-sub-pagination"><span>${total} abunəlik · Səhifə ${page}</span><button class="a-button" data-sub-page="-1" ${page === 1 ? "disabled" : ""}>Əvvəlki</button><button class="a-button" data-sub-page="1" ${page * 25 >= total ? "disabled" : ""}>Növbəti</button></div>`
-        : empty("Abunəlik tapılmadı", "Axtarış və filtrləri yoxlayın.") +
-          (page > 1
-            ? '<button data-sub-page="-1" class="a-button">Əvvəlki səhifə</button>'
-            : "");
-    } catch (e) {
-      if (version === loadVersion && current === sequence)
-        target.textContent = e.message;
-    }
-  };
-  filters.onsubmit = (e) => {
-    e.preventDefault();
-    page = 1;
-    load();
-  };
-  filters.elements.status.onchange = () => {
-    page = 1;
-    load();
-  };
-  target.onclick = (e) => {
-    const b = e.target.closest("[data-sub-page]");
-    if (b) {
-      page = Math.max(1, page + Number(b.dataset.subPage));
-      load();
-    }
-  };
-  target.onsubmit = async (e) => {
-    const form = e.target.closest("[data-sub-status]");
-    if (!form) return;
-    e.preventDefault();
-    const b = form.querySelector("button");
-    b.disabled = true;
-    try {
-      await api("admin/product-subscriptions/" + form.dataset.subStatus, {
-        method: "PATCH",
-        body: { status: form.elements.status.value },
-      });
-      toast("Abunəlik statusu saxlanıldı.");
-      await load();
-    } catch (err) {
-      toast(err.message, "error");
-      b.disabled = false;
-    }
-  };
-  await load();
-}
-function chart(points, key, currency = false) {
-  if (!points.length)
-    return empty(
-      "Bu dövrdə məlumat yoxdur",
-      "Real əməliyyatlar baş verdikdə qrafik burada görünəcək.",
-    );
-  const values = points.map((p) => Number(p[key]));
-  const max = Math.max(...values, 1),
-    min = Math.min(...values, 0),
-    span = max - min || 1;
-  const xy = points.map((p, i) => [
-    35 + (i * 500) / Math.max(points.length - 1, 1),
-    180 - ((Number(p[key]) - min) / span) * 150,
-  ]);
-  return `<svg class="a-chart" viewBox="0 0 570 225" role="img" aria-label="${currency ? "Gəlir" : "Sifariş"} qrafiki"><line x1="35" y1="30" x2="535" y2="30"/><line x1="35" y1="105" x2="535" y2="105"/><line x1="35" y1="180" x2="535" y2="180"/><text x="0" y="25">${esc(currency ? money(max) : max)}</text><polyline points="${xy.map((p) => p.join(",")).join(" ")}"/>${xy.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="4"><title>${esc(date(points[i].day))}: ${currency ? money(points[i][key]) : points[i][key]}</title></circle>`).join("")}<text x="35" y="212">${esc(new Date(points[0].day).toLocaleDateString("az-AZ"))}</text><text x="535" y="212" text-anchor="end">${esc(new Date(points.at(-1).day).toLocaleDateString("az-AZ"))}</text></svg>`;
 }
 const panel = (title, body, small = "") =>
   `<section class="a-panel"><div class="a-panel-header"><h2>${esc(title)}</h2>${small ? `<small>${esc(small)}</small>` : ""}</div><div class="a-panel-body">${body}</div></section>`;
@@ -487,25 +449,28 @@ function tableColumns(module) {
     ];
   if (module.id === "sandbox-payments")
     return ["Test əməliyyatı", "Müştəri", "Səbət", "Məbləğ", "Nəticə", "Tarix"];
-  if (module.id === "products")
-    return ["Məhsul", "Qiymət", "Satış", "Ehtiyat", "Status"];
-  if (module.id === "categories") return ["Kateqoriya", "Ana səhifə", "Status"];
-  if (module.id === "subcategories")
-    return ["Alt kateqoriya", "Əsas kateqoriya", "Status"];
-  if (module.id === "orders")
+  if (module.id === "inventory")
     return [
-      "Sifariş",
-      "Müştəri",
-      "Məbləğ",
-      "Sifariş statusu",
-      "Ödəniş",
-      "Tarix",
+      "Məhsul",
+      "Variant",
+      "Kod izi",
+      "Vəziyyət",
+      "Əlavə edilib",
+      "Təhvil verilib",
     ];
   if (module.id === "payments")
     return ["Sifariş", "Provayder / istinad", "Məbləğ", "Status", "Tarix"];
 
   if (module.id === "customers")
-    return ["Müştəri", "Telefon", "Alış məbləği", "Sifariş", "Pul balansı", "Bonus", "Status"];
+    return [
+      "Müştəri",
+      "Telefon",
+      "Alış məbləği",
+      "Sifariş",
+      "Pul balansı",
+      "Bonus",
+      "Status",
+    ];
   if (module.id === "audit")
     return ["Administrator", "Əməliyyat", "Bölmə", "Qeyd", "Tarix"];
   if (module.id === "notifications")
@@ -544,41 +509,19 @@ function rowCells(module, row) {
         '<small class="a-sandbox-label">SINAQ UĞURLU · ÖDƏNİŞ DEYİL</small>',
         date(d.created_at),
       ];
-    case "products":
+    case "inventory":
       return [
-        `<div class="a-cell-name"><img src="${esc(asset(d.image))}" alt=""><span>${esc(d.name)}<small>${esc(state.meta.categories.find((c) => c.id === d.categoryId)?.name || d.category || "")}</small></span></div>`,
-        `<b>${money(d.price * 100)}</b>${d.oldPrice > d.price ? `<s>${money(d.oldPrice * 100)}</s>` : ""}`,
-        row.salesCount ?? 0,
-        `${d.delivery === "automatic" ? row.availableCodes : Number(d.stock || 0)} <small>${labels[d.delivery] || "Manual"}</small>`,
-        badge(d.active !== false),
-      ];
-    case "categories":
-    case "subcategories":
-      return [
-        `<div class="a-cell-name">${d.logo || d.image ? `<img src="${esc(asset(d.logo || d.image))}" alt="">` : ""}<span>${esc(d.name)}</span></div>`,
-        module.id === "subcategories"
-          ? esc(
-              state.meta.categories.find((c) => c.id === d.parentId)?.name ||
-                "—",
-            )
-          : d.showSection
-            ? `${d.count || 6} məhsul`
-            : "—",
-        badge(d.active !== false),
-      ];
-    case "orders":
-      return [
-        link("DGN-" + d.number, route("orders", d.id)),
-        `<span>${esc(d.customer_name)}<small>${esc(d.customer_email)}</small></span>`,
-        money(d.total_cents),
-        badge(d.status),
-        badge(d.payment_status),
+        esc(d.name || d.product_id),
+        esc(d.variant_sku || "—"),
+        "•••• " + esc(d.fingerprint),
+        badge(d.state),
         date(d.created_at),
+        date(d.delivered_at),
       ];
     case "payments":
       return [
         link("DGN-" + d.number, route("orders", d.order_id)),
-        `${esc(({wallet:"DIGIONE balansı",wallet_refund:"Balansa geri ödəniş"})[d.provider]||d.provider)}<small>${esc(d.reference)}</small>`,
+        `${esc({ wallet: "DIGIONE balansı", wallet_refund: "Balansa geri ödəniş" }[d.provider] || d.provider)}<small>${esc(d.reference)}</small>`,
         money(d.amount_cents),
         badge(d.status),
         date(d.verified_at),
@@ -631,8 +574,15 @@ function rowActions(module, row) {
     return ico("eye", "detail", "Test ödənişinə bax");
   if (module.id === "payments")
     return ico("eye", "payment-order", "Sifarişə bax");
-  if (module.id === "orders") return ico("eye", "detail", "Sifarişə bax");
-  if (module.id === "customers") return ico("eye", "detail", "Müştəriyə bax")+(canEditWallet()?ico("wallet-cards","wallet-edit","Balansı redaktə et"):"");
+  if (module.id === "inventory")
+    return ico("layers-2", "stock", "Məhsulun stok kodları");
+  if (module.id === "customers")
+    return (
+      ico("eye", "detail", "Müştəriyə bax") +
+      (canEditWallet()
+        ? ico("wallet-cards", "wallet-edit", "Balansı redaktə et")
+        : "")
+    );
   return (
     ico("eye", "edit", "Bax və ya redaktə et") +
     (allowed(module.id, "create")
@@ -642,6 +592,12 @@ function rowActions(module, row) {
   );
 }
 async function listing(module, version) {
+  try {
+    sessionStorage.setItem(
+      filterKey(module.id),
+      JSON.stringify({ ...filterValues(), page: state.page }),
+    );
+  } catch {}
   if (state.sort && state.sort !== "position")
     module = { ...module, sortable: false };
   let url =
@@ -660,74 +616,69 @@ async function listing(module, version) {
     });
   const data = await api(url);
   if (version !== loadVersion) return;
+  if (!data.items?.length && state.page > 1) {
+    state.page = 1;
+    return render();
+  }
   state.rows = data.items || [];
   state.selected.clear();
   const editable = module.fields.length && !module.singleton;
+  const selectable =
+    editable ||
+    [
+      "payments",
+      "demo-orders",
+      "sandbox-payments",
+      "customers",
+      "notifications",
+      "audit",
+    ].includes(module.id);
   const canBulk =
     editable && (allowed(module.id, "update") || allowed(module.id, "delete"));
   let actions = "";
   if (editable && allowed(module.id, "create"))
-    actions += actionButton(
-      module.id === "subcategories" ? "Yeni alt kateqoriya" : "Əlavə et",
-      "new",
-      true,
-    );
+    actions += actionButton("Əlavə et", "new", true);
 
   if (module.id === "payments" && allowed("payments", "update"))
     actions += actionButton("Ödənişi qeyd et", "payment");
+  if (module.id === "inventory" && allowed("products"))
+    actions +=
+      '<a class="a-button a-button--primary" data-route href="' +
+      route("products") +
+      '">' +
+      icon("shopping-bag") +
+      "Məhsullara keç</a>";
   const columns = tableColumns(module);
   const statuses =
     module.id === "reviews"
       ? ["pending", "published", "hidden"]
-      : module.id === "orders"
-        ? [
-            "pending",
-            "payment_confirmed",
-            "preparing",
-            "delivering",
-            "failed",
-            "refund_pending",
-            "completed",
-            "cancelled",
-            "refunded",
-          ]
-        : module.id === "news"
-          ? ["draft", "published", "scheduled"]
-          : editable
-            ? ["true", "false"]
-            : [];
+      : module.id === "inventory"
+        ? ["available", "reserved", "delivered", "revoked"]
+        : module.id === "payments"
+          ? ["paid", "refunded"]
+          : module.id === "news"
+            ? ["draft", "published", "scheduled"]
+            : editable
+              ? ["true", "false"]
+              : [];
   main.innerHTML =
     heading(
       module,
       actions,
-      module.id === "subcategories"
-        ? "Alt kateqoriyaları əlavə edin, əsas kateqoriyaya bağlayın və idarə edin."
-        : module.id === "categories"
-          ? "Əsas kateqoriyalar. Alt kateqoriyalar ayrıca bölmədə idarə olunur."
-          : module.id === "products"
-            ? "Məhsulları idarə edin. Sıra dəyişiklikləri avtomatik saxlanılır."
-            : undefined,
+      module.id === "inventory"
+        ? "Kodları məhsul adı, ID və ya kod izi ilə tapın."
+        : undefined,
     ) +
-    `${module.id === "payments" ? '<p class="a-note">Bu bölmə real ödəniş reyestridir. Manual təsdiq yalnız real bank köçürməsi yoxlandıqdan sonra edilməlidir. Bu panel bankdan pul çəkmir və geriödəmə köçürməsi etmir.</p>' : ""}<div class="a-toolbar"><label class="a-filter-search">${icon("search")}<input type="search" value="${esc(state.q)}" placeholder="Bu bölmədə axtar…" aria-label="Cədvəldə axtar" data-filter-q></label>${statuses.length ? `<select data-filter-status aria-label="Status"><option value="">Bütün statuslar</option>${statuses.map((v) => `<option value="${v}" ${state.status === v ? "selected" : ""}>${labels[v]}</option>`).join("")}</select>` : ""}${
-      ["products", "subcategories"].includes(module.id)
-        ? `<select data-filter-category aria-label="Kateqoriya"><option value="">Hamısı</option>${state.meta.categories
-            .filter((o) => module.id !== "subcategories" || !o.parentId)
-            .map(
-              (o) =>
-                `<option value="${esc(o.id)}" ${state.categoryId === o.id ? "selected" : ""}>${esc(categoryLabel(o, state.meta.categories))}</option>`,
-            )
-            .join("")}</select>`
-        : ""
-    }${module.id === "reviews" ? `<select data-filter-rating aria-label="Ulduz filtri"><option value="">Bütün ulduzlar</option>${[1, 2, 3, 4, 5].map((i) => `<option value="${i}" ${state.rating === String(i) ? "selected" : ""}>${i} ulduz</option>`).join("")}</select>` : ""}${canBulk ? `<select data-bulk-action aria-label="Toplu əməliyyat"><option value="">Toplu əməliyyat</option>${allowed(module.id, "update") ? '<option value="publish">Aktiv et</option><option value="hide">Gizlət</option>' : ""}${allowed(module.id, "delete") ? '<option value="delete">Sil</option>' : ""}</select><button class="a-button" type="button" data-command="bulk" disabled>${icon("check")}Tətbiq et <span data-selected-count></span></button>` : ""}${canBulk && state.rows.length ? '<label class="a-select-all"><input type="checkbox" data-select-all>Hamısını seç</label>' : ""}<span class="a-count">${data.total || 0} qeyd${module.sortable && allowed(module.id, "update") ? " · sürüklə və ya yuxarı/aşağı düymələri ilə sırala" : ""}</span></div><section class="a-panel">${
+    `${module.id === "payments" ? '<p class="a-note">Bu bölmə real ödəniş reyestridir. Manual təsdiq yalnız real bank köçürməsi yoxlandıqdan sonra edilməlidir. Bu panel bankdan pul çəkmir və geriödəmə köçürməsi etmir.</p>' : ""}<div class="a-toolbar"><label class="a-filter-search">${icon("search")}<input type="search" value="${esc(state.q)}" placeholder="Bu bölmədə axtar…" aria-label="Cədvəldə axtar" data-filter-q></label>${statuses.length ? `<select data-filter-status aria-label="Status"><option value="">Bütün statuslar</option>${statuses.map((v) => `<option value="${v}" ${state.status === v ? "selected" : ""}>${labels[v]}</option>`).join("")}</select>` : ""}${module.id === "reviews" ? `<select data-filter-rating aria-label="Ulduz filtri"><option value="">Bütün ulduzlar</option>${[1, 2, 3, 4, 5].map((i) => `<option value="${i}" ${state.rating === String(i) ? "selected" : ""}>${i} ulduz</option>`).join("")}</select>` : ""}${canBulk ? `<select data-bulk-action aria-label="Toplu əməliyyat"><option value="">Toplu əməliyyat</option>${allowed(module.id, "update") ? '<option value="publish">Aktiv et</option><option value="hide">Gizlət</option>' : ""}${allowed(module.id, "delete") ? '<option value="delete">Sil</option>' : ""}</select><button class="a-button" type="button" data-command="bulk" disabled>${icon("check")}Tətbiq et <span data-selected-count></span></button>` : ""}${selectable && state.rows.length ? '<label class="a-select-all"><input type="checkbox" data-select-all>Hamısını seç</label>' : ""}<span class="a-count">${data.total || 0} qeyd${module.sortable && allowed(module.id, "update") ? " · sürüklə və ya yuxarı/aşağı düymələri ilə sırala" : ""}</span></div><section class="a-panel">${
       state.rows.length
-        ? `<div class="a-table-wrap"><table class="a-table a-card-table" role="table" aria-label="${esc(module.title)}"><thead role="rowgroup"><tr role="row">${canBulk ? '<th scope="col">Seçim</th>' : ""}${module.sortable ? '<th scope="col">Sıra</th>' : ""}${columns
+        ? `<div class="a-table-wrap"><table class="a-table a-card-table" role="table" aria-label="${esc(module.title)}"><thead role="rowgroup"><tr role="row">${selectable ? '<th scope="col">Seçim</th>' : ""}${module.sortable ? '<th scope="col">Sıra</th>' : ""}${columns
             .map((c) => `<th scope="col">${esc(c)}</th>`)
             .join(
               "",
             )}<th scope="col">Əməliyyatlar</th></tr></thead><tbody role="rowgroup">${state.rows
             .map(
               (row) =>
-                `<tr role="row" data-record-id="${esc(row.id)}" ${module.sortable && allowed(module.id, "update") ? 'draggable="true"' : ""}>${canBulk ? `<td role="cell" class="a-card-select"><label class="a-select-record"><input type="checkbox" data-select="${esc(row.id)}" aria-label="Sətri seç"><span aria-hidden="true">Seç</span></label></td>` : ""}${module.sortable ? `<td role="cell" class="a-card-sort"><span class="a-mobile-cell-label" aria-hidden="true">Sıra</span><div class="a-sort-controls"><span class="a-sort-number">${(state.page - 1) * data.limit + state.rows.indexOf(row) + 1}</span>${allowed(module.id, "update") ? `<button type="button" class="a-icon-button" data-sort-step="-1" aria-label="${esc(row.data.name || row.data.title || "Qeyd")} yuxarı daşı" ${row === state.rows[0] ? "disabled" : ""}>${icon("chevron-down")}</button><button type="button" class="a-icon-button" data-sort-step="1" aria-label="${esc(row.data.name || row.data.title || "Qeyd")} aşağı daşı" ${row === state.rows.at(-1) ? "disabled" : ""}>${icon("chevron-down")}</button>` : ""}</div></td>` : ""}${rowCells(
+                `<tr role="row" data-record-id="${esc(row.id)}" ${module.sortable && allowed(module.id, "update") ? 'draggable="true"' : ""}>${selectable ? `<td role="cell" class="a-card-select"><label class="a-select-record"><input type="checkbox" data-select="${esc(row.id)}" aria-label="Sətri seç"><span aria-hidden="true">Seç</span></label></td>` : ""}${module.sortable ? `<td role="cell" class="a-card-sort"><span class="a-mobile-cell-label" aria-hidden="true">Sıra</span><div class="a-sort-controls"><span class="a-sort-number">${(state.page - 1) * data.limit + state.rows.indexOf(row) + 1}</span>${allowed(module.id, "update") ? `<button type="button" class="a-icon-button" data-sort-step="-1" aria-label="${esc(row.data.name || row.data.title || "Qeyd")} yuxarı daşı" ${row === state.rows[0] ? "disabled" : ""}>${icon("chevron-down")}</button><button type="button" class="a-icon-button" data-sort-step="1" aria-label="${esc(row.data.name || row.data.title || "Qeyd")} aşağı daşı" ${row === state.rows.at(-1) ? "disabled" : ""}>${icon("chevron-down")}</button>` : ""}</div></td>` : ""}${rowCells(
                   module,
                   row,
                 )
@@ -764,36 +715,14 @@ async function listing(module, version) {
       render();
     };
     main.querySelector(".a-toolbar").append(sort);
-    const exportButton = document.createElement("button");
-    exportButton.type = "button";
-    exportButton.className = "a-button";
-    exportButton.innerHTML = `${icon("download")}CSV ixracı`;
-    exportButton.onclick = async () => {
-      exportButton.disabled = true;
-      try {
-        const url = new URL(
-          "/api/admin/export/" + module.id,
-          window.DigioneRuntime?.apiOrigin || location.origin,
-        );
-        url.searchParams.set("q", state.q || "");
-        const response = await fetch(url, { credentials: "include" });
-        if (!response.ok)
-          throw Error((await response.json()).error || "İxrac alınmadı.");
-        const objectUrl = URL.createObjectURL(await response.blob()),
-          link = document.createElement("a");
-        link.href = objectUrl;
-        link.download = module.id + ".csv";
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-        toast("Maksimum 10 000 qeyd ixrac edildi.");
-      } catch (error) {
-        toast(error.message, true);
-      } finally {
-        exportButton.disabled = false;
-      }
-    };
-    main.querySelector(".a-toolbar").append(exportButton);
   }
+  if (selectable)
+    exportButton(
+      main.querySelector(".a-toolbar"),
+      module.id,
+      () => filterValues(),
+      () => [...state.selected],
+    );
   const search = main.querySelector("[data-filter-q]");
   if (state.restoreSearch) {
     search.focus();
@@ -810,7 +739,6 @@ async function listing(module, version) {
   });
   for (const [attr, key] of [
     ["status", "status"],
-    ["category", "categoryId"],
     ["rating", "rating"],
   ])
     main
@@ -1019,37 +947,6 @@ async function editor(module, id, version) {
       error.scrollIntoView({ block: "center" });
     } finally {
       b.disabled = !write;
-    }
-  };
-}
-async function orderPage(id, version) {
-  const o = await api("admin/orders/" + id);
-  if (version !== loadVersion) return;
-  main.innerHTML =
-    heading(
-      { title: `Sifariş DGN-${o.number}` },
-      `<a class="a-button" href="${route("orders")}" data-route>Sifarişlərə qayıt</a>`,
-      `${date(o.created_at)} · Ödəniş və sifariş statusları ayrıca saxlanılır.`,
-    ) +
-    `<div class="a-detail-grid">${panel("Sifariş məlumatları", `<div class="a-detail-row"><span>Müştəri</span><strong>${esc(o.customer_name)}</strong></div><div class="a-detail-row"><span>E-poçt</span><strong>${esc(o.customer_email)}</strong></div><div class="a-detail-row"><span>Telefon</span><strong>${esc(o.customer_phone || "—")}</strong></div><div class="a-detail-row"><span>Sifariş statusu</span>${badge(o.status)}</div><div class="a-detail-row"><span>Ödəniş statusu</span>${badge(o.payment_status)}</div><div class="a-detail-row"><span>Ödəniş üsulu</span><strong>${esc(o.payment_method==="wallet"?"DIGIONE balansı":labels[o.payment_method] || o.payment_method)}</strong></div><div class="a-detail-row"><span>Yekun</span><strong>${money(o.total_cents)}</strong></div><div class="a-detail-row"><span>Bonus istifadəsi</span><strong>${o.bonus_spent} xal</strong></div><div class="a-heading-actions" style="margin-top:20px">${allowed("payments", "update") && o.payment_method!=="wallet" && ["unpaid", "failed"].includes(o.payment_status) ? `<button class="a-button" type="button" data-order-payment="${o.id}">${icon("wallet-cards")}Ödənişi qeyd et</button>` : ""}${allowed("payments", "update") && o.payment_status === "paid" ? `<button class="a-button" type="button" data-order-refund="${o.id}" data-payment-method="${esc(o.payment_method)}">${o.payment_method==="wallet"?"Balansa geri qaytar":"Real geriödəməni qeyd et"}</button>` : ""}</div>`)}${panel(
-      "Məhsullar",
-      simpleList(
-        o.items,
-        (i) =>
-          `<div>${esc(i.name)}<small>${i.quantity} ədəd · ${esc(labels[i.delivery] || i.delivery)}</small>${i.game_account?.playerId ? `<small><strong>Oyunçu ID: ${esc(i.game_account.playerId)}${i.game_account.serverId ? " · Server: " + esc(i.game_account.serverId) : ""}</strong><br>Oyunçu: ${esc(i.game_account.nickname || "Təsdiqlənməyib")} · ${i.game_account.verified ? "ID yoxlanılıb" : "ID yoxlanılmayıb"}</small>` : ""}</div><strong>${money(i.unit_cents * i.quantity)}</strong>`,
-      ),
-    )}${panel("Status və administrator qeydi", `<form data-order-form><div class="a-field"><label>Sifariş statusu</label><select name="status">${[...new Set([o.status, ...({ pending: ["cancelled", "failed"], payment_confirmed: ["preparing", "completed", "refund_pending"], preparing: ["payment_confirmed", "completed", "delivering", "refund_pending"], delivering: ["preparing", "completed", "refund_pending"], completed: ["refund_pending"] }[o.status] || [])])].map((s) => `<option value="${s}" ${o.status === s ? "selected" : ""}>${labels[s]}</option>`).join("")}</select></div><div class="a-field" style="margin-top:18px"><label>Administrator qeydi / manual çatdırılma təsviri</label><textarea name="note" maxlength="8000">${esc(o.note || "")}</textarea></div><p class="a-field-hint">Manual çatdırılmanı tamamlamadan əvvəl həqiqi çatdırılma təsvirini qeyd edin. Ödənilməmiş sifariş tamamlana bilməz.</p><div class="a-form-actions"><button class="a-button a-button--primary" type="submit" ${allowed("orders", "update") ? "" : "disabled"}>${icon("check")}Statusu saxla</button><button class="a-button" type="button" data-order-notify="${o.id}" ${allowed("orders", "update") ? "" : "disabled"}>${icon("send")}Müştəriyə bildiriş</button></div></form>`)}${panel("Sifariş tarixçəsi", `<ul class="a-timeline">${o.history.map((h) => `<li><strong>${esc(labels[h.status] || h.status)}</strong><p>${esc(h.note)}</p><small>${date(h.created_at)}</small></li>`).join("")}</ul>`)}</div>`;
-  main.querySelector("[data-order-form]").onsubmit = async (e) => {
-    e.preventDefault();
-    try {
-      await api("admin/orders/" + id, {
-        method: "PATCH",
-        body: Object.fromEntries(new FormData(e.currentTarget)),
-      });
-      toast("Sifariş yeniləndi.");
-      render();
-    } catch (e) {
-      toast(e.message, true);
     }
   };
 }
@@ -1512,12 +1409,32 @@ async function rowAction(action, id) {
     row = state.rows.find((r) => String(r.id) === String(id));
   if (!row) return;
   switch (action) {
+    case "stock": {
+      const product =
+        allowed("products") && allowed("inventory", "create")
+          ? await api(
+              "admin/products/" + encodeURIComponent(row.product_id),
+            ).catch((error) => {
+              if (error.status !== 404) throw error;
+              return null;
+            })
+          : null;
+      await inventoryDialog(
+        row.product_id,
+        product?.data || { name: row.name || row.product_id },
+        (resource, permission) =>
+          (permission !== "create" || !!product) &&
+          allowed(resource, permission),
+        render,
+        row.id,
+      );
+      break;
+    }
     case "edit":
       navigate(route(module.id, id, "edit"));
       break;
     case "detail":
-      if (module.id === "orders") navigate(route("orders", id));
-      else if (module.id === "demo-orders") {
+      if (module.id === "demo-orders") {
         const order = await api("admin/demo-orders/" + encodeURIComponent(id));
         modal(
           `DMO-${order.number}`,
@@ -1590,7 +1507,12 @@ document.addEventListener("click", async (e) => {
     const payment = e.target.closest("[data-order-payment]");
     if (payment) return paymentDialog(payment.dataset.orderPayment);
     const refund = e.target.closest("[data-order-refund]");
-    if (refund) return paymentDialog(refund.dataset.orderRefund, true, refund.dataset.paymentMethod === "wallet");
+    if (refund)
+      return paymentDialog(
+        refund.dataset.orderRefund,
+        true,
+        refund.dataset.paymentMethod === "wallet",
+      );
     const notify = e.target.closest("[data-order-notify]");
     if (notify)
       return modal(
@@ -1653,8 +1575,8 @@ document.addEventListener("click", async (e) => {
         ],
       );
     }
-    const wallet=e.target.closest("[data-customer-wallet]");
-    if(wallet)return walletDialog(wallet.dataset.customerWallet);
+    const wallet = e.target.closest("[data-customer-wallet]");
+    if (wallet) return walletDialog(wallet.dataset.customerWallet);
     const bonus = e.target.closest("[data-customer-bonus]");
     if (bonus) {
       const customer = state.rows.find(
@@ -1696,7 +1618,35 @@ const palette = commandPalette({
 document.querySelector("[data-command-close]").addEventListener("click", () => {
   document.querySelector("[data-command-palette]").close();
 });
+document.addEventListener("pointerover", (event) => {
+  const control = event.target.closest(
+    ".a-icon-button[aria-label], .a-row-actions button[aria-label]",
+  );
+  if (control && !control.title)
+    control.title = control.getAttribute("aria-label");
+});
 document.addEventListener("keydown", (e) => {
+  if (
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey &&
+    !document.querySelector("dialog[open]") &&
+    !e.target.closest("input,textarea,select,[contenteditable]")
+  ) {
+    if (e.key === "/") {
+      const open = main.querySelector("[data-order-search]");
+      const field = main.querySelector('input[type="search"],[data-filter-q]');
+      if (open || field) {
+        e.preventDefault();
+        if (open) open.click();
+        else field.focus();
+      }
+    }
+    if (e.key === "[") {
+      e.preventDefault();
+      sidebarToggle.click();
+    }
+  }
   if (e.key === "Escape") {
     if (layout.classList.contains("is-mobile-open")) setSidebar(false, true);
     if (!profileMenu.hidden) setProfileMenu(false, true);
@@ -1713,6 +1663,9 @@ window.addEventListener("popstate", async () => {
     return;
   }
   lastPath = next;
+  restoreFilters(
+    location.pathname.slice(adminBase.length).split("/").filter(Boolean)[0],
+  );
   setSidebar(false);
   setProfileMenu(false);
   render();
@@ -1722,8 +1675,10 @@ async function updateNotifications() {
   if (!allowed("notifications")) return;
   try {
     const result = await api("admin/notifications?limit=1");
-    state.unread = result.unread;
-    nav();
+    if (state.unread !== result.unread) {
+      state.unread = result.unread;
+      nav();
+    }
   } catch {}
 }
 try {
@@ -1733,6 +1688,9 @@ try {
     location.replace(adminPath("login"));
   } else {
     state.user = session.admin;
+    restoreFilters(
+      location.pathname.slice(adminBase.length).split("/").filter(Boolean)[0],
+    );
     state.meta = visibleMeta(await api("admin/meta?products=omit"));
 
     if (state.meta.environment === "test")

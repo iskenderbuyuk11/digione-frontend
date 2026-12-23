@@ -92,9 +92,15 @@
       quotedBody = "",
       quoteGeneration = 0,
       quoteTimer;
+    let appliedOffers=new Map(), pricedCart="";
     function totals() {
       const items = entries(),
-        current = items.reduce(
+        priceKey=items.map(i=>i.id).join(",");
+      if(!checkout&&pricedCart===priceKey)for(const item of items){
+        const cents=appliedOffers.get(item.id);
+        if(cents)item.product={...item.product,cents,savedCents:item.product.oldCents-cents};
+      }
+      const current = items.reduce(
           (sum, item) => sum + item.product.cents * item.quantity,
           0,
         ),
@@ -141,7 +147,7 @@
         : checkout
           ? ""
           : `<div class="ct-page-heading"><div><span class="ct-eyebrow">BİR AZDAN SƏNİN OLACAQ</span><h1>Səbətin<span>.</span></h1><p>Seçimlərini nəzərdən keçir, rəqəmsal dünyanı tamamla.</p></div><a class="ct-text-link" href="/#all-products">${icon("arrow-left")}Alış-verişə davam et</a></div>`;
-    function render(focus) {
+    function render(focus, offerData) {
       if (busy || signal.aborted) return;
       destroyGameLookups();
       const t = totals();
@@ -254,19 +260,28 @@
           scheduleQuote();
         }
       }
-      if (!modal && t.items.length) renderUpsell();
+      if (t.items.length && (!modal||t.items.length>1)) renderUpsell(offerData,focus);
     }
-    async function renderUpsell() {
+    async function renderUpsell(offerData,focus) {
       const generation=++upsellGeneration;
       host.querySelector("[data-upsell]")?.remove();
-      if(upsellDismissed||!window.DigioneApi)return;
+      if(!window.DigioneApi)return;
       const box=document.createElement("section");
       box.className="ct-upsell";box.dataset.upsell="";
       host.querySelector(checkout ? ".ct-discount-panel" : ".ct-items")?.after(box);
       try{
         const query=new URLSearchParams({items:entries().map(i=>i.id).join(","),gift:giftEnabled?"1":"0"});
-        const {rows}=await window.DigioneApi.request("upsell?"+query,{signal});
+        const response=offerData||await window.DigioneApi.request("upsell?"+query,{signal});
+        const {rows,applied=[]}=response;
         if(signal.aborted||generation!==upsellGeneration||!box.isConnected)return;
+        if(!checkout&&!offerData){
+          const key=query.get("items");
+          const changed=applied.length || (pricedCart===key && appliedOffers.size);
+          pricedCart=key;
+          appliedOffers=new Map(applied.map(o=>[o.id,o.cents]));
+          if(changed){render(focus,response);return;}
+        }
+        if(upsellDismissed||modal){box.remove();return;}
         const available=rows.filter(r=>r.inStock&&products.has(r.id)&&!products.get(r.id).variants?.length&&!shop.getCart()[r.id]);
         if(!available.length){box.remove();return;}
         box.innerHTML='<header><div><h3>Alışını tamamla</h3><p>Uyğun əlavə məhsullar</p></div><button type="button" data-upsell-dismiss class="ct-clear">Keç</button></header><div class="ct-upsell-grid">'+available.map(r=>'<article><img src="'+esc(image(r))+'" alt="" loading="lazy" width="54" height="54"><div><strong>'+esc(r.name)+'</strong><span>'+money(Math.round(r.price*100))+' · Stokda</span></div><button type="button" class="ct-icon-button" data-upsell-add="'+esc(r.id)+'" aria-label="'+esc(r.name)+' əlavə et">'+icon("plus")+'</button></article>').join("")+'</div>';

@@ -16,7 +16,7 @@
       rel="stylesheet"
       href="/ui/developer-access.css?v=174733032310"
     />
-    <script src="/ui/admin.js?v=mail-1" type="module"></script>
+    <script src="/ui/admin.js?v=workspace-2" type="module"></script>
     <link rel="stylesheet" href="/ui/mail-center.css?v=1" />
     <link rel="stylesheet" href="/assets/css/brand-logos.css?v=8aeadf90cdbb" />
     <script src="/assets/js/branding.js?v=0400702f9c18" defer></script>
@@ -37,10 +37,15 @@
     <link rel="stylesheet" href="/ui/reward-management.css?v=e1ad1dd74e37" />
     <link rel="stylesheet" href="/ui/admin-premium.css?v=admin-pro-20261217-2" />
     <link rel="stylesheet" href="/ui/admin-interface.css?v=16d051f88dff" />
+    <link rel="stylesheet" href="/ui/admin-exports.css?v=1" />
+    <link rel="stylesheet" href="/ui/catalog-workspace.css?v=1" />
+    <link rel="stylesheet" href="/ui/sales-workspace.css?v=1" />
+    <link rel="stylesheet" href="/ui/order-workspace.css?v=1" />
+    <link rel="stylesheet" href="/ui/admin-system.css?v=1" />
   </head>
   <body class="a-interface">
     <div class="a-layout" data-layout>
-      <aside class="a-sidebar" id="a-sidebar" aria-label="İdarəetmə menyusu">
+      <aside class="a-sidebar" data-logo-theme="dark" id="a-sidebar" aria-label="İdarəetmə menyusu">
         <button class="a-icon-button a-sidebar-close" type="button" data-command="sidebar" aria-label="Menyunu bağla"><svg aria-hidden="true"><use href="/ui/icons.svg#x"></use></svg></button>
         <a
           class="a-brand"
@@ -80,7 +85,7 @@
           <button
             class="a-icon-button"
             type="button"
-            data-command="sidebar"
+            data-command="sidebar" title="Menyunu yığ və ya genişləndir ([)" aria-keyshortcuts="["
             aria-controls="a-sidebar"
             aria-expanded="true"
             aria-label="Menyunu aç və ya bağla"

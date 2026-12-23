@@ -1,0 +1,463 @@
+import {
+  api,
+  adminPath,
+  esc,
+  icon,
+  money,
+  date,
+  labels,
+} from "./api.js?v=30c70c0169cd";
+import { asset, empty, toast, confirm } from "./ui.js?v=bfeb11417de5";
+
+const methods = {
+  manual: "Bank köçürməsi",
+  wallet: "DIGIONE balansı",
+  online: "Onlayn",
+  card: "Kart",
+};
+const statuses = [
+  "pending",
+  "payment_confirmed",
+  "preparing",
+  "delivering",
+  "completed",
+  "refund_pending",
+  "refunded",
+  "failed",
+  "cancelled",
+];
+const transitions = {
+  pending: ["cancelled", "failed"],
+  payment_confirmed: ["preparing", "completed", "refund_pending"],
+  preparing: ["payment_confirmed", "delivering", "completed", "refund_pending"],
+  delivering: ["preparing", "completed", "refund_pending"],
+  completed: ["refund_pending"],
+};
+const captions = {
+  ...labels,
+  queued: "Növbədə",
+  sent: "Göndərilib",
+  blocked: "Bloklanıb",
+  skipped: "Ötürülüb",
+  processing: "İşlənir",
+};
+const badge = (s) =>
+  `<span class="ow-badge" data-state="${esc(s)}">${esc(captions[s] || s)}</span>`;
+const options = (items, current, dict = labels) =>
+  items
+    .map(
+      (v) =>
+        `<option value="${esc(v)}" ${v === current ? "selected" : ""}>${esc(dict[v] || v)}</option>`,
+    )
+    .join("");
+const orderUrl = (id) => adminPath("orders/" + id);
+const button = (name, label, attr, primary = false) =>
+  `<button type="button" class="a-button ${primary ? "a-button--primary" : ""}" ${attr}>${icon(name)}${esc(label)}</button>`;
+
+function orderRow(o) {
+  const href = orderUrl(o.id);
+  return `<tr>
+    <td><input type="checkbox" data-pick="${o.id}" aria-label="DGN-${o.number} seç"></td>
+    <td><a data-route href="${href}">DGN-${o.number}</a><small>${date(o.created_at)}</small></td>
+    <td><strong>${esc(o.customer_name)}</strong><small>${esc(o.customer_email)}</small></td>
+    <td>${esc(o.product || "—")}<small>${o.quantity || 0} ədəd</small></td>
+    <td>${badge(o.status)}</td>
+    <td>${badge(o.payment_status)}<small>${esc(methods[o.payment_method] || o.payment_method)}</small></td>
+    <td><strong>${money(o.total_cents)}</strong></td>
+    <td><a data-route class="a-icon-button" href="${href}" aria-label="DGN-${o.number} sifarişinə bax">${icon("chevron-right")}</a></td>
+  </tr>`;
+}
+export async function ordersPage(main, module, id, ctx) {
+  if (id) return detail(main, id, ctx);
+  const key = "digione:orders:" + ctx.user.id;
+  const defaults = {
+    status: "",
+    paymentStatus: "",
+    paymentMethod: "",
+    from: "",
+    to: "",
+    q: "",
+    sort: "newest",
+    page: 1,
+    limit: 20,
+  };
+  const f = { ...defaults };
+  try {
+    Object.assign(f, JSON.parse(sessionStorage.getItem(key)));
+  } catch {}
+  if (new URL(location.href).searchParams.has("q"))
+    Object.assign(f, defaults, { q: ctx.query });
+  const searchButton = button(
+    "search",
+    "Axtar",
+    'data-order-search aria-controls="ow-search" aria-keyshortcuts="/" title="Sifariş axtar (/)"',
+    true,
+  );
+  main.innerHTML =
+    ctx.heading(module, searchButton) +
+    `
+    <section class="ow">
+    <div id="ow-search" ${f.q ? "" : "hidden"}>${icon("search")}
+      <input type="search" value="${esc(f.q)}" maxlength="200" placeholder="Sifariş nömrəsi, istifadəçi ID-si, ad və ya e-poçt" aria-label="Sifariş axtar">
+      <button type="button" class="a-icon-button" data-close-search aria-label="Axtarışı bağla">${icon("x")}</button>
+    </div>
+    <div class="ow-metrics" aria-live="polite"></div>
+    <div class="ow-tools">
+      <select name="status" aria-label="Sifariş statusu"><option value="">Bütün statuslar</option>${options(statuses, f.status)}</select>
+      <select name="paymentStatus" aria-label="Ödəniş statusu"><option value="">Bütün ödənişlər</option>${options(["paid", "unpaid", "failed", "refunded"], f.paymentStatus)}</select>
+      ${button("sliders-horizontal", "Filtrlər", 'data-filters aria-controls="ow-advanced"')}
+      <select name="sort" aria-label="Sıralama">${options(["newest", "oldest", "high", "low"], f.sort, { newest: "Ən yeni", oldest: "Ən köhnə", high: "Məbləğ azalan", low: "Məbləğ artan" })}</select>
+      <button type="button" class="a-button" data-clear>Sıfırla</button>
+    </div>
+    <div id="ow-advanced" class="ow-tools" hidden>
+      <label>Ödəniş üsulu<select name="paymentMethod"><option value="">Hamısı</option>${options(Object.keys(methods), f.paymentMethod, methods)}</select></label>
+      <label>Başlanğıc<input name="from" type="date" value="${esc(f.from)}"></label>
+      <label>Son tarix<input name="to" type="date" value="${esc(f.to)}"></label>
+    </div>
+    <div class="ow-tools ow-bulk" hidden></div>
+    <div class="a-panel ow-results"><div class="a-skeleton a-skeleton--large"></div></div></section>`;
+  const get = (s) => main.querySelector(s);
+  const selected = new Set();
+  const search = get("#ow-search"),
+    input = search.querySelector("input"),
+    toggle = get("[data-order-search]");
+  const advanced = get("#ow-advanced"),
+    filters = get("[data-filters]"),
+    results = get(".ow-results"),
+    bulk = get(".ow-bulk");
+  const showAdvanced = (open) => {
+    advanced.hidden = !open;
+    filters.setAttribute("aria-expanded", String(open));
+  };
+  showAdvanced(Boolean(f.paymentMethod || f.from || f.to));
+  filters.onclick = () => showAdvanced(advanced.hidden);
+  toggle.setAttribute("aria-expanded", String(!search.hidden));
+  toggle.onclick = () => {
+    search.hidden = false;
+    toggle.setAttribute("aria-expanded", "true");
+    input.focus();
+  };
+  const exportFilters = () => {
+    const { limit, page, ...filters } = f;
+    return filters;
+  };
+  ctx.exportButton(get(".a-heading-actions"), "orders", exportFilters, () => [
+    ...selected,
+  ]);
+  let delay,
+    seq = 0,
+    request;
+  function select(items) {
+    const all = get("[data-all]");
+    all.checked = items.length === selected.size;
+    all.indeterminate = selected.size > 0 && !all.checked;
+    bulk.hidden = !selected.size;
+    if (!selected.size) return;
+    const chosen = items.filter((o) => selected.has(o.id));
+    const moves = ["preparing", "delivering", "cancelled"].filter((s) =>
+      chosen.every((o) => transitions[o.status]?.includes(s)),
+    );
+    bulk.innerHTML = `<strong>${selected.size} sifariş seçildi</strong>${
+      ctx.allowed("orders", "update")
+        ? moves.length
+          ? `<select aria-label="Yeni status">${options(moves)}</select>${button("check", "Tətbiq et", "data-apply", true)}`
+          : "<span>Ortaq status keçidi yoxdur</span>"
+        : ""
+    }
+      <button class="a-button" data-unpick>Seçimi sil</button>`;
+    get("[data-unpick]").onclick = () => {
+      all.checked = false;
+      all.onchange();
+    };
+    if (get("[data-apply]"))
+      get("[data-apply]").onclick = () => {
+        const status = bulk.querySelector("select").value,
+          ids = [...selected];
+        confirm(
+          "Status dəyişikliyi",
+          `${ids.length} sifariş üçün “${labels[status]}” statusunu təsdiqləyirsiniz?`,
+          async () => {
+            await api("admin/orders/bulk", {
+              method: "POST",
+              body: { ids, status, confirmed: true },
+            });
+            toast("Seçilmiş sifarişlər yeniləndi.");
+            await load();
+          },
+        );
+      };
+  }
+  async function load() {
+    clearTimeout(delay);
+    if (!ctx.current()) return;
+    const token = ++seq;
+    request?.abort();
+    request = new AbortController();
+    selected.clear();
+    bulk.hidden = true;
+    try {
+      sessionStorage.setItem(key, JSON.stringify(f));
+    } catch {}
+    results.inert = true;
+    results.setAttribute("aria-busy", "true");
+    try {
+      const { items, summary, total, limit } = await api(
+        "admin/orders?" + new URLSearchParams(f),
+        { signal: request.signal },
+      );
+      if (!ctx.current() || token !== seq) return;
+      if (!items.length && f.page > 1) {
+        f.page = 1;
+        return load();
+      }
+      const metrics = [
+        ["shopping-bag", "Sifarişlər", total],
+        ["clock", "Gözləyir", summary.pending],
+        ["package-check", "İcradadır", summary.processing],
+        ["wallet-cards", "Ödənilmiş məbləğ", money(summary.paid)],
+      ];
+      get(".ow-metrics").innerHTML = metrics
+        .map(
+          ([name, label, value]) =>
+            `<div>${icon(name)}<span>${label}</span><strong>${value}</strong></div>`,
+        )
+        .join("");
+      if (!items.length) {
+        results.innerHTML = empty(
+          "Sifariş tapılmadı",
+          "Axtarış sözünü və ya filtrləri dəyişin.",
+        );
+        return;
+      }
+      const pages = Math.ceil(total / limit);
+      results.innerHTML = `<div class="a-table-wrap"><table class="a-table ow-table" aria-label="Sifarişlər"><thead><tr>
+        <th><input data-all type="checkbox" aria-label="Səhifədəkiləri seç"></th>
+        <th>Sifariş</th><th>Müştəri</th><th>Məhsul</th><th>Status</th><th>Ödəniş</th><th>Yekun</th><th></th>
+        </tr></thead><tbody>${items.map(orderRow).join("")}</tbody></table></div>
+        <div class="a-pagination"><span>${(f.page - 1) * limit + 1}–${Math.min(f.page * limit, total)} / ${total}</span>
+        <div><select name="limit" aria-label="Sətir sayı">${options([20, 50, 100], limit)}</select>
+        <button class="a-icon-button" aria-label="Əvvəlki səhifə" data-prev ${f.page <= 1 ? "disabled" : ""}>${icon("chevron-left")}</button>
+        ${f.page} / ${pages}
+        <button class="a-icon-button" aria-label="Növbəti səhifə" data-next ${f.page >= pages ? "disabled" : ""}>${icon("chevron-right")}</button></div></div>`;
+      get("[data-prev]").onclick = () => {
+        f.page--;
+        load();
+      };
+      get("[data-next]").onclick = () => {
+        f.page++;
+        load();
+      };
+      get('[name="limit"]').onchange = (e) => {
+        f.limit = Number(e.target.value);
+        resetPage();
+      };
+      const checks = results.querySelectorAll("[data-pick]");
+      get("[data-all]").onchange = () => {
+        checks.forEach((el) => {
+          el.checked = get("[data-all]").checked;
+          if (el.checked) selected.add(el.dataset.pick);
+          else selected.delete(el.dataset.pick);
+        });
+        select(items);
+      };
+      checks.forEach(
+        (el) =>
+          (el.onchange = () => {
+            if (el.checked) selected.add(el.dataset.pick);
+            else selected.delete(el.dataset.pick);
+            select(items);
+          }),
+      );
+    } catch (error) {
+      if (!ctx.current() || token !== seq) return;
+      get(".ow-metrics").replaceChildren();
+      results.innerHTML = `<div class="a-error">${esc(error.message)} ${button("arrow-right", "Yenidən cəhd et", "data-retry")}</div>`;
+      get("[data-retry]").onclick = load;
+    } finally {
+      if (token === seq) {
+        results.inert = false;
+        results.removeAttribute("aria-busy");
+      }
+    }
+  }
+  function resetPage() {
+    f.page = 1;
+    load();
+  }
+  input.oninput = () => {
+    clearTimeout(delay);
+    f.q = input.value.trim();
+    delay = setTimeout(resetPage, 320);
+  };
+  input.onkeydown = (e) => {
+    if (e.key === "Enter") resetPage();
+    if (e.key === "Escape") {
+      e.preventDefault();
+      get("[data-close-search]").click();
+    }
+  };
+  get("[data-close-search]").onclick = () => {
+    input.value = "";
+    search.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.focus();
+    clearTimeout(delay);
+    f.q = "";
+    resetPage();
+  };
+  const controls = main.querySelectorAll(".ow-tools [name]");
+  controls.forEach(
+    (el) =>
+      (el.onchange = () => {
+        f[el.name] = el.value;
+        resetPage();
+      }),
+  );
+  get("[data-clear]").onclick = () => {
+    Object.assign(f, defaults);
+    input.value = "";
+    controls.forEach((el) => (el.value = f[el.name]));
+    showAdvanced(false);
+    load();
+  };
+  await load();
+}
+
+const panel = (title, name, html) =>
+  `<section class="a-panel"><header class="a-panel-header">${icon(name)}<h2>${esc(title)}</h2></header><div class="ow-body">${html}</div></section>`;
+const pair = (label, value) =>
+  `<div class="ow-pair"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
+function product(i, o) {
+  const game = i.game_account;
+  const delivered =
+    i.delivery === "automatic"
+      ? `${i.delivered} / ${i.quantity} kod təhvil verilib`
+      : o.completed_at
+        ? "Təhvil verilib"
+        : "Manual təhvil";
+  return `<div class="ow-item"><img alt="" src="${esc(asset(i.image))}" width="54" height="54">
+    <div><strong>${esc(i.name)}</strong>${i.variant_name ? `<small>${esc(i.variant_name)}</small>` : ""}
+    <small>${i.quantity} × ${money(i.unit_cents)} · ${esc(delivered)} ${i.delivered_at || o.completed_at ? " · " + date(i.delivered_at || o.completed_at) : ""}</small>
+    ${game?.playerId ? `<small>Oyunçu ID · ${esc(game.playerId)} ${game.serverId ? " / " + esc(game.serverId) : ""} · ${esc(game.nickname)} · ${game.verified ? "Yoxlanılıb" : "Təsdiq gözləyir"}</small>` : ""}</div>
+    <strong>${money(i.quantity * i.unit_cents)}</strong></div>`;
+}
+async function detail(main, id, ctx) {
+  const path = "admin/orders/" + encodeURIComponent(id);
+  const o = await api(path);
+  if (!ctx.current()) return;
+  const wallet = o.payment_method === "wallet",
+    editable = ctx.allowed("orders", "update"),
+    payment = ctx.allowed("payments", "update");
+  const pdf =
+    window.DigioneRuntime?.api(path + "/receipt.pdf") ||
+    "/api/" + path + "/receipt.pdf";
+  const actions = [
+    `<a class="a-button" href="${adminPath("orders")}" data-route>${icon("arrow-left")}Sifarişlər</a>`,
+    ["paid", "refunded"].includes(o.payment_status)
+      ? `<a class="a-button" href="${esc(pdf)}" target="_blank" rel="noopener">${icon("file-text")}Qəbzə bax</a>
+     <a class="a-button" href="${esc(pdf)}?download=1">${icon("download")}PDF yüklə</a>`
+      : "",
+    editable
+      ? button("send", "Bildiriş göndər", `data-order-notify="${o.id}"`, true)
+      : "",
+  ].join("");
+  const paymentAction =
+    payment && o.payment_status === "paid"
+      ? button(
+          "history",
+          wallet ? "Balansa geri qaytar" : "Geri ödənişi qeyd et",
+          `data-order-refund="${o.id}" data-payment-method="${esc(o.payment_method)}"`,
+        )
+      : payment &&
+          !wallet &&
+          ["unpaid", "failed"].includes(o.payment_status) &&
+          o.status === "pending"
+        ? button(
+            "wallet-cards",
+            "Ödənişi qeyd et",
+            `data-order-payment="${o.id}"`,
+            true,
+          )
+        : "";
+  const history = `<ol class="ow-history">${o.history.map((h) => `<li>${badge(h.status)}<time>${date(h.created_at)}</time>${h.note ? `<p>${esc(h.note)}</p>` : ""}</li>`).join("")}</ol>`;
+  const notes = editable
+    ? `<form data-order-form>
+    <label class="a-field">Sifariş statusu<select name="status">${options([o.status, ...(transitions[o.status] || [])], o.status)}</select></label>
+    <label class="a-field">Administrator qeydi<textarea name="note" rows="4" maxlength="8000" placeholder="Qeyd və ya manual çatdırılmanın təsviri">${esc(o.note)}</textarea></label>
+    <button type="submit" class="a-button a-button--primary">${icon("check")}Yadda saxla</button></form>`
+    : esc(o.note || "Qeyd yoxdur");
+  const receipt =
+    pair("Ara cəm", money(o.subtotal_cents)) +
+    pair("Endirim", money(o.discount_cents)) +
+    pair("İstifadə olunan bonus", o.bonus_spent + " xal") +
+    (o.family_bonus_spent
+      ? pair("O cümlədən ailə bonusu", o.family_bonus_spent + " xal")
+      : "") +
+    pair("Yekun", money(o.total_cents)) +
+    pair("Qazanılmış bonus", (o.personal || 0) + " xal") +
+    pair(
+      "O cümlədən cashback",
+      o.personal && o.cashback == null ? "—" : (o.cashback || 0) + " xal",
+    ) +
+    pair("Ailə bonusu", (o.family || 0) + " xal");
+  const emails = o.emails
+    ?.map(
+      (m) =>
+        `<div class="ow-event"><div>${esc((m.subject || m.kind).replaceAll("{{order_id}}", "DGN-" + o.number))}<small>${date(m.sent_at || m.created_at)} · ${m.attempts} cəhd</small></div>${badge(m.status)}</div>`,
+    )
+    .join("");
+  const payments = o.payments
+    ?.map(
+      (p) =>
+        `<div class="ow-event"><div>${esc(p.reference || p.provider)}<small>${date(p.verified_at)} · ${money(p.amount_cents)}</small></div>${badge(p.status)}</div>`,
+    )
+    .join("");
+  main.innerHTML =
+    ctx.heading(
+      { title: "DGN-" + o.number, icon: "shopping-bag" },
+      actions,
+      date(o.created_at),
+    ) +
+    `<div class="ow ow-detail"><div>
+      ${panel("Məhsullar və təhvil", "package-check", `<div class="ow-flags">${badge(o.status)}${o.gift ? `<span>Hədiyyə · ${esc(captions[o.gift.status] || o.gift.status)}</span>` : ""}</div>` + o.items.map((i) => product(i, o)).join("") + receipt)}
+      ${panel("Sifariş tarixçəsi", "history", history)}
+      ${o.emails ? panel("E-poçt bildirişləri", "mail", emails || "Əlaqəli məktub yoxdur.") : ""}
+    </div><div>
+      ${panel("Müştəri", "user-round", pair("Ad", o.customer_name) + pair("İstifadəçi ID", o.public_id) + pair("E-poçt", o.customer_email) + pair("Telefon", o.customer_phone || "—"))}
+      ${panel("Ödəniş", "wallet-cards", badge(o.payment_status) + pair("Ödəniş üsulu", methods[o.payment_method] || o.payment_method) + (payments || "") + paymentAction)}
+      ${panel("Status və qeydlər", "file-text", notes)}
+    </div></div>`;
+  if (!editable) return;
+  const form = main.querySelector("[data-order-form]");
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const body = Object.fromEntries(new FormData(form));
+    const submit = form.querySelector('[type="submit"]');
+    const save = async () => {
+      submit.disabled = true;
+      try {
+        await api(path, { method: "PATCH", body });
+        toast("Sifariş yeniləndi.");
+        if (ctx.current()) await ctx.refresh();
+      } finally {
+        submit.disabled = false;
+      }
+    };
+    if (
+      body.status !== o.status &&
+      ["cancelled", "failed", "refund_pending", "completed"].includes(
+        body.status,
+      )
+    )
+      return confirm(
+        "Sifarişin statusu",
+        `DGN-${o.number} üçün “${labels[body.status]}” statusunu təsdiqləyirsiniz?`,
+        save,
+      );
+    try {
+      await save();
+    } catch (e) {
+      toast(e.message, true);
+    }
+  };
+}

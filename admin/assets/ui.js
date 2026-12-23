@@ -6,8 +6,22 @@ export function toast(message, error = false) {
   node.textContent = message;
   node.classList.toggle("is-error", error);
   node.hidden = false;
+  const dialog = document.querySelector("[data-dialog][open]");
+  let notice = dialog?.querySelector(".a-dialog-message");
+  if (dialog && !notice) {
+    notice = document.createElement("div");
+    notice.setAttribute("role", "status");
+    dialog.querySelector("[data-dialog-footer]").before(notice);
+  }
+  if (notice) {
+    notice.className = "a-dialog-message" + (error ? " is-error" : "");
+    notice.textContent = message;
+  }
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (node.hidden = true), 5500);
+  toastTimer = setTimeout(() => {
+    node.hidden = true;
+    notice?.remove();
+  }, 5500);
 }
 export const button = (text, command, style = "") =>
   `<button class="a-button ${style}" type="button" data-command="${esc(command)}">${esc(text)}</button>`;
@@ -25,6 +39,7 @@ export const asset = (value) => {
 };
 export function modal(title, body, actions = []) {
   const dialog = document.querySelector("[data-dialog]");
+  dialog.querySelector(".a-dialog-message")?.remove();
   dialog.querySelector("h2").textContent = title;
   dialog.querySelector("[data-dialog-body]").innerHTML = body;
   dialog.querySelector("[data-dialog-footer]").innerHTML = actions

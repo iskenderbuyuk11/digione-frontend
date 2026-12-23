@@ -9,15 +9,15 @@ function formatBucket(iso, unit) {
   const d = new Date(iso);
   if (Number.isNaN(+d)) return String(iso);
   if (unit === "hour")
-    return d.toLocaleTimeString("az-AZ", { hour: "2-digit", minute: "2-digit" });
+    return d.toLocaleTimeString("az-AZ", { hour: "2-digit", minute: "2-digit", timeZone:"Asia/Baku" });
   if (unit === "month")
-    return d.toLocaleDateString("az-AZ", { month: "short", year: "2-digit" });
-  return d.toLocaleDateString("az-AZ", { day: "2-digit", month: "short" });
+    return d.toLocaleDateString("az-AZ", { month: "2-digit", year: "2-digit", timeZone:"Asia/Baku" });
+  return d.toLocaleDateString("az-AZ", { day: "2-digit", month: "2-digit", timeZone:"Asia/Baku" });
 }
 
 function trendBadge(val, suffix = "əvvəlki dövrlə") {
   if (val === null || val === undefined) {
-    return `<span class="ap-trend ap-trend--flat">Müqayisə bazası yoxdur</span>`;
+    return `<span class="ap-trend ap-trend--flat">Əvvəlki dövr üzrə məlumat yoxdur</span>`;
   }
   const n = Number(val);
   const cls =
@@ -89,7 +89,7 @@ function renderRevenueAreaChart(series = [], prevSeries = [], unit = "day") {
   const labelStep = Math.max(1, Math.ceil(series.length / 8));
   const xLabels = series
     .map((p, i) =>
-      i === 0 || i === series.length - 1 || i % labelStep === 0
+      i === 0 || i === series.length - 1 || (i % labelStep === 0 && series.length - 1 - i >= labelStep * 0.75)
         ? `<text class="ap-axis-x" x="${xAt(i).toFixed(1)}" y="${H - 10}" text-anchor="middle">${esc(formatBucket(p.bucket, unit))}</text>`
         : "",
     )
@@ -185,7 +185,7 @@ function renderOrdersLineChart(series = [], unit = "day") {
   const labelStep = Math.max(1, Math.ceil(series.length / 8));
   const xLabels = series
     .map((p, i) =>
-      i === 0 || i === series.length - 1 || i % labelStep === 0
+      i === 0 || i === series.length - 1 || (i % labelStep === 0 && series.length - 1 - i >= labelStep * 0.75)
         ? `<text class="ap-axis-x" x="${xAt(i).toFixed(1)}" y="${H - 10}" text-anchor="middle">${esc(formatBucket(p.bucket, unit))}</text>`
         : "",
     )
@@ -278,7 +278,7 @@ function renderCustomerGrowthChart(growth = [], unit = "day") {
   const labelStep = Math.max(1, Math.ceil(growth.length / 8));
   const xLabels = growth
     .map((p, i) =>
-      i === 0 || i === growth.length - 1 || i % labelStep === 0
+      i === 0 || i === growth.length - 1 || (i % labelStep === 0 && growth.length - 1 - i >= labelStep * 0.75)
         ? `<text class="ap-axis-x" x="${xAt(i).toFixed(1)}" y="${H - 10}" text-anchor="middle">${esc(formatBucket(p.bucket, unit))}</text>`
         : "",
     )
@@ -614,11 +614,11 @@ export async function renderDashboardPro({
     },
     {
       label: "Xalis gəlir",
-      value: cur.netProfit === null ? "Məlumat boş" : money(cur.netProfit),
+      value: cur.netProfit === null ? "—" : money(cur.netProfit),
       icon: "sparkles",
       meta:
         cur.netProfit === null
-          ? `<span class="ap-trend ap-trend--flat">${cur.missingCosts ? cur.missingCosts + " maya dəyəri" : ""}${cur.missingCosts && cur.missingFees ? ", " : ""}${cur.missingFees ? cur.missingFees + " komissiya" : ""} boş</span>`
+          ? `<span class="ap-trend ap-trend--flat">${cur.missingCosts ? cur.missingCosts + " maya dəyəri" : ""}${cur.missingCosts && cur.missingFees ? ", " : ""}${cur.missingFees ? cur.missingFees + " komissiya" : ""} göstərilməyib</span>`
           : trendBadge(cmp.netProfit),
       hint: ins.definitions.netProfit,
     },
@@ -723,7 +723,7 @@ export async function renderDashboardPro({
           )
           .join("")}
       </div>`,
-      "Gəlir, sifariş, məhsul, stok və müştəri artımı üzrə real verilənlər bazası analitikası.",
+      "",
     ) +
     `<form class="a-range ap-custom-range" data-range ${rangeKey !== "custom" ? "hidden" : ""}>
       <input type="hidden" name="period" value="custom">
@@ -745,12 +745,12 @@ export async function renderDashboardPro({
       )
       .join("")}</div>` +
     /* Section 1: Revenue & Finance Analytics */
-    `<div class="ap-section-label"><span>01</span><h3>Gəlir və Maliyyə Analitikası</h3></div>
+    `<div class="ap-section-label"><h3>Gəlir və Maliyyə Analitikası</h3></div>
     <div class="ap-charts-primary">
       ${panel(
         "Gəlirlərin zaman üzrə dəyişməsi",
         renderRevenueAreaChart(ins.series, ins.previousSeries, unit),
-        "Area Chart · Cari dövr gəliri və əvvəlki dövrlə müqayisə",
+        "Cari dövr gəliri və əvvəlki dövrlə müqayisə",
       )}
       ${panel(
         "Ödənişlərin uğur statistikası",
@@ -763,11 +763,11 @@ export async function renderDashboardPro({
           (pay.successRate !== null
             ? `<div class="ap-divider-prog">${progressBar("Uğurlu ödəniş nisbəti", `${pay.successRate}%`, pay.successRate, "green")}</div>`
             : ""),
-        "Donut Chart · Uğurlu, ödənilməmiş, uğursuz və geri ödənişlər",
+        "Uğurlu, ödənilməmiş, uğursuz və geri ödənişlər",
       )}
     </div>
     <div class="ap-charts-secondary">
-      ${panel("Gəlir mənbələrinin müqayisəsi", renderSourceBars(pay.sources), "Bar Chart · Ödəniş provayderləri üzrə təsdiqlənmiş gəlir")}
+      ${panel("Gəlir mənbələrinin müqayisəsi", renderSourceBars(pay.sources), "Ödəniş provayderləri üzrə təsdiqlənmiş gəlir")}
       ${panel(
         "Maliyyə göstəricilərinin ayrımı",
         `<div class="ap-finance-list">
@@ -783,12 +783,12 @@ export async function renderDashboardPro({
       )}
     </div>` +
     /* Section 2: Order Analytics */
-    `<div class="ap-section-label"><span>02</span><h3>Sifariş Analitikası</h3></div>
+    `<div class="ap-section-label"><h3>Sifariş Analitikası</h3></div>
     <div class="ap-charts-primary">
       ${panel(
         "Sifarişlərin dinamikası",
         renderOrdersLineChart(ins.series, unit),
-        "Line & Bar Chart · Ümumi və tamamlanmış sifarişlər",
+        "Ümumi və tamamlanmış sifarişlər",
       )}
       ${panel(
         "Sifariş statuslarının diaqramı",
@@ -798,7 +798,7 @@ export async function renderDashboardPro({
       )}
     </div>` +
     /* Section 3: Product & Stock Analytics */
-    `<div class="ap-section-label"><span>03</span><h3>Məhsul və Stok Analitikası</h3></div>
+    `<div class="ap-section-label"><h3>Məhsul və Stok Analitikası</h3></div>
     <div class="ap-charts-primary">
       ${panel(
         productSort === "revenue" ? "Ən çox gəlir gətirən 10 məhsul" : "Ən çox satılan 10 məhsul",
@@ -806,7 +806,7 @@ export async function renderDashboardPro({
           productSort === "revenue" ? prod.topByRevenue : prod.topByQuantity,
           productSort,
         )}</div>`,
-        "Bar Chart · Satış sayı və gəlir müqayisəsi",
+        "Satış sayı və gəlir müqayisəsi",
         `<div class="ap-chart-tabs" role="group" aria-label="Məhsul sıralaması">
           <button type="button" class="ap-tab ${productSort === "quantity" ? "is-active" : ""}" data-ap-prod-sort="quantity">Satış sayı (Top 10)</button>
           <button type="button" class="ap-tab ${productSort === "revenue" ? "is-active" : ""}" data-ap-prod-sort="revenue">Gəlir üzrə (Top 10)</button>
@@ -815,7 +815,7 @@ export async function renderDashboardPro({
       ${panel("Stok vəziyyətinin statistikası", renderStockStats(prod.stock), `Progress Indicators · Cəmi ${num(prod.stock?.total || 0)} aktiv məhsul`)}
     </div>
     <div class="ap-charts-secondary">
-      ${panel("Ən populyar kateqoriyalar", renderProductBars(prod.categories, "revenue", "Kateqoriya satışı yoxdur"), "Bar Chart · Kateqoriyalar üzrə gəlir və satış sayı")}
+      ${panel("Ən populyar kateqoriyalar", renderProductBars(prod.categories, "revenue", "Kateqoriya satışı yoxdur"), "Kateqoriyalar üzrə gəlir və satış sayı")}
       ${panel(
         "Ehtiyatı azalan məhsullar",
         simpleList(
@@ -829,12 +829,12 @@ export async function renderDashboardPro({
       )}
     </div>` +
     /* Section 4: Customer Analytics */
-    `<div class="ap-section-label"><span>04</span><h3>Müştəri Analitikası</h3></div>
+    `<div class="ap-section-label"><h3>Müştəri Analitikası</h3></div>
     <div class="ap-charts-primary">
       ${panel(
         "Müştəri artım qrafiki",
         renderCustomerGrowthChart(cust.growth, unit),
-        "Area & Bar Chart · Ümumi istifadəçi bazası və yeni qeydiyyatlar",
+        "Ümumi istifadəçi bazası və yeni qeydiyyatlar",
       )}
       ${panel(
         "Müştəri aktivliyi və təkrar alış",

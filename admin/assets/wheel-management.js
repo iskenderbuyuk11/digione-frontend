@@ -1,3 +1,4 @@
+import { exportButton } from "./admin-exports.js?v=1";
 import { adminPath, api, esc, icon, money, date } from "./api.js?v=30c70c0169cd";
 import { toast } from "./ui.js?v=bfeb11417de5";
 import { isActivePrize, prizeProbability, wheelPrizeList } from "./wheel-prizes.js?v=289ff60e286a";
@@ -59,7 +60,7 @@ export async function wheelPage(main, heading, canEdit, current = () => true) {
       )
       .join(
         "",
-      )}</select></label>${field("statusMessage", "İstifadəçi üçün status mesajı", "text", 'maxlength="300"')}</div></div></section><div class="aw-savebar"><p data-aw-sum role="status"></p><button class="a-button a-button--primary" type="submit">Dəyişiklikləri saxla</button></div><p data-aw-error role="alert"></p></form><section role="tabpanel" id="aw-pane-history" aria-labelledby="aw-tab-history" data-aw-pane="history" hidden><div class="aw-section-heading"><div><h3>İştirak tarixçəsi</h3><p>Əməliyyat və kampaniya versiyası ilə real qeydiyyatlar.</p></div><button type="button" class="a-button" data-aw-export>CSV ixrac et</button></div><form class="aw-history-filters" data-aw-history-form><input name="q" aria-label="İstifadəçi axtar" placeholder="Ad, e-poçt və ya istifadəçi ID-si" maxlength="120"><label>Başlanğıc<input type="date" name="from"></label><label>Bitmə<input type="date" name="to"></label><select name="prize" aria-label="Mükafat filtri"><option value="">Bütün mükafatlar</option>${prizes.map((p) => `<option value="${esc(p.key)}">${esc(p.name)}</option>`).join("")}</select><button class="a-button" type="submit">Filtrlə</button></form><div data-aw-history></div></section><dialog class="aw-result" aria-label="Test fırlatmasının nəticəsi"><span class="rw-tag">TEST · REAL MÜKAFAT DEYİL</span><h2 data-aw-result-title></h2><p data-aw-result-prize></p><p>Balans, bonus və mükafat tarixçəsi dəyişməyib.</p><button type="button" class="a-button" data-aw-result-close>Bağla</button></dialog></div>`;
+      )}</select></label>${field("statusMessage", "İstifadəçi üçün status mesajı", "text", 'maxlength="300"')}</div></div></section><div class="aw-savebar"><p data-aw-sum role="status"></p><button class="a-button a-button--primary" type="submit">Dəyişiklikləri saxla</button></div><p data-aw-error role="alert"></p></form><section role="tabpanel" id="aw-pane-history" aria-labelledby="aw-tab-history" data-aw-pane="history" hidden><div class="aw-section-heading"><div><h3>İştirak tarixçəsi</h3><p>Əməliyyat və kampaniya versiyası ilə real qeydiyyatlar.</p></div><span data-aw-export></span></div><form class="aw-history-filters" data-aw-history-form><input name="q" aria-label="İstifadəçi axtar" placeholder="Ad, e-poçt və ya istifadəçi ID-si" maxlength="120"><label>Başlanğıc<input type="date" name="from"></label><label>Bitmə<input type="date" name="to"></label><select name="prize" aria-label="Mükafat filtri"><option value="">Bütün mükafatlar</option>${prizes.map((p) => `<option value="${esc(p.key)}">${esc(p.name)}</option>`).join("")}</select><button class="a-button" type="submit">Filtrlə</button></form><div data-aw-history></div></section><dialog class="aw-result" aria-label="Test fırlatmasının nəticəsi"><span class="rw-tag">TEST · REAL MÜKAFAT DEYİL</span><h2 data-aw-result-title></h2><p data-aw-result-prize></p><p>Balans, bonus və mükafat tarixçəsi dəyişməyib.</p><button type="button" class="a-button" data-aw-result-close>Bağla</button></dialog></div>`;
   const shell = main.querySelector(".aw-shell"),
     form = shell.querySelector("[data-aw-form]"),
     container = shell.querySelector("[data-aw-prizes]"),
@@ -245,7 +246,8 @@ export async function wheelPage(main, heading, canEdit, current = () => true) {
   });
   const historyForm = shell.querySelector("[data-aw-history-form]"),
     historyHost = shell.querySelector("[data-aw-history]");
-  let historySerial = 0;
+  let historySerial = 0,
+    appliedFilters = new URLSearchParams();
   const historyQuery = () =>
     new URLSearchParams([...new FormData(historyForm)].filter(([, v]) => v));
   async function loadHistory() {
@@ -257,9 +259,20 @@ export async function wheelPage(main, heading, canEdit, current = () => true) {
       q.set("page", historyPage);
       const d = await api("admin/wheel/history?" + q);
       if (serial !== historySerial || !shell.isConnected) return;
+      appliedFilters = q;
       historyHost.innerHTML = d.items.length
-        ? `<div class="a-table-wrap"><table class="a-table"><thead><tr><th>İstifadəçi / ID</th><th>Tarix</th><th>Mükafat</th><th>Status</th><th>Versiya</th><th>Əməliyyat ID-si</th></tr></thead><tbody>${d.items.map((r) => `<tr><td>${esc(r.name)}<small class="aw-id">${esc(r.customer_id)}</small></td><td>${date(r.created_at)}</td><td>${esc(r.prize.name)}</td><td>${esc({ none: "Qeydə alınıb", unclaimed: "Tələb gözlənilir", requested: "Tələb göndərilib" }[r.claim_status] || r.claim_status)}</td><td>${r.campaign_version ?? "Tarixi qeyd"}</td><td><code>${esc(r.id)}</code></td></tr>`).join("")}</tbody></table></div><div class="rw-pagination"><button data-history-page="${d.page - 1}" ${d.page === 1 ? "disabled" : ""}>Əvvəlki</button><span>${d.total} qeyd · Səhifə ${d.page}</span><button data-history-page="${d.page + 1}" ${d.page * d.pageSize >= d.total ? "disabled" : ""}>Növbəti</button></div>`
+        ? `<div class="a-table-wrap"><table class="a-table" data-export-history><thead><tr><th><input type="checkbox" data-spin-all aria-label="Səhifədə hamısını seç"></th><th>İstifadəçi / ID</th><th>Tarix</th><th>Mükafat</th><th>Status</th><th>Versiya</th><th>Əməliyyat ID-si</th></tr></thead><tbody>${d.items.map((r) => `<tr><td><input type="checkbox" data-spin-id value="${esc(r.id)}" aria-label="Qeydi seç"></td><td>${esc(r.name)}<small class="aw-id">${esc(r.customer_id)}</small></td><td>${date(r.created_at)}</td><td>${esc(r.prize.name)}</td><td>${esc({ none: "Qeydə alınıb", unclaimed: "Tələb gözlənilir", requested: "Tələb göndərilib" }[r.claim_status] || r.claim_status)}</td><td>${r.campaign_version ?? "Tarixi qeyd"}</td><td><code>${esc(r.id)}</code></td></tr>`).join("")}</tbody></table></div><div class="rw-pagination"><button data-history-page="${d.page - 1}" ${d.page === 1 ? "disabled" : ""}>Əvvəlki</button><span>${d.total} qeyd · Səhifə ${d.page}</span><button data-history-page="${d.page + 1}" ${d.page * d.pageSize >= d.total ? "disabled" : ""}>Növbəti</button></div>`
         : '<div class="rw-empty"><h3>Uyğun iştirak yoxdur</h3><p>Filtrləri dəyişdirin və ya ilk real iştirakı gözləyin.</p></div>';
+      const selectAll = historyHost.querySelector("[data-spin-all]");
+      if (selectAll)
+        historyHost.onchange = (e) => {
+          const boxes = [...historyHost.querySelectorAll("[data-spin-id]")];
+          if (e.target === selectAll)
+            boxes.forEach((n) => (n.checked = selectAll.checked));
+          selectAll.checked = boxes.every((n) => n.checked);
+          selectAll.indeterminate =
+            !selectAll.checked && boxes.some((n) => n.checked);
+        };
       historyHost.querySelectorAll("[data-history-page]").forEach(
         (b) =>
           (b.onclick = () => {
@@ -277,30 +290,15 @@ export async function wheelPage(main, heading, canEdit, current = () => true) {
     historyPage = 1;
     loadHistory();
   };
-  shell.querySelector("[data-aw-export]").onclick = async (e) => {
-    const b = e.currentTarget;
-    b.disabled = true;
-    try {
-      const q = historyQuery();
-      q.set("format", "csv");
-      const response = await fetch(
-        window.DigioneRuntime?.api("admin/wheel/history?" + q) ||
-          "/api/admin/wheel/history?" + q,
-        { credentials: "include" },
-      );
-      if (!response.ok) throw new Error("CSV ixracı alınmadı.");
-      const url = URL.createObjectURL(await response.blob()),
-        a = document.createElement("a");
-      a.href = url;
-      a.download = "wheel-history.csv";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (e) {
-      toast(e.message, true);
-    } finally {
-      b.disabled = false;
-    }
-  };
+  exportButton(
+    shell.querySelector("[data-aw-export]"),
+    "wheel-history",
+    () => appliedFilters,
+    () =>
+      [...historyHost.querySelectorAll("[data-spin-id]:checked")].map(
+        (n) => n.value,
+      ),
+  );
   if (!canEdit)
     form
       .querySelectorAll("input,select,button")

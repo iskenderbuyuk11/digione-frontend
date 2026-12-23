@@ -107,6 +107,7 @@ const groups = [
     [
       "orders",
       "products",
+      "inventory",
       "product-subscriptions",
       "gifts",
       "upsell",
@@ -230,7 +231,7 @@ export function commandPalette({ getModules, navigate }) {
       (r.collection === "orders"
         ? "/" + r.id
         : r.collection === "customers"
-          ? "?q=" + encodeURIComponent(r.description || r.title)
+          ? "?q=" + encodeURIComponent(r.email || r.title)
           : "/" + r.id + "/edit");
   const render = (items, q) => {
     const grouped = new Map();

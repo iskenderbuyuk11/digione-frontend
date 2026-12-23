@@ -116,12 +116,13 @@ export async function extensionsPage(
   write,
   isCurrent,
   toast,
+  userId,
 ) {
   const path = "admin/extensions/" + section,
     defs = { enabled: ["Sistemi aktiv et", "checkbox"], ...fields[section] };
   main.innerHTML =
     heading +
-    '<section class="a-card a-ext"><h2>Parametrlər</h2><form data-ext-settings class="a-ext-form"></form><div data-ext-config></div><p data-ext-feedback role="status"></p></section><section class="a-card a-ext"><h2>Əməliyyatlar</h2><form data-ext-search><input name="q" placeholder="Axtarış" maxlength="100"><button class="a-button">Axtar</button></form><div data-ext-list>Yüklənir…</div><div data-ext-members></div></section>';
+    '<section class="a-card a-ext"><h2>Parametrlər</h2><form data-ext-settings class="a-ext-form"></form><div data-ext-config></div><p data-ext-feedback role="status"></p></section><section class="a-card a-ext"><h2>Əməliyyatlar</h2><form data-ext-search><input type="search" name="q" aria-label="Əməliyyatlarda axtar" placeholder="Axtarış" maxlength="100"><button class="a-button">Axtar</button></form><div data-ext-list>Yüklənir…</div><div data-ext-members></div></section>';
   const form = main.querySelector("[data-ext-settings]"),
     list = main.querySelector("[data-ext-list]"),
     status = main.querySelector("[data-ext-feedback]"),
@@ -131,6 +132,15 @@ export async function extensionsPage(
     q = "",
     seq = 0,
     settings = null;
+  const searchForm = main.querySelector("[data-ext-search]");
+  const key = "digione:extension:" + userId + ":" + section;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key));
+    q = saved?.q || "";
+    page = Number(saved?.page) || 1;
+    searchForm.elements.q.value = q;
+  } catch {}
+  let debounce;
   const feedback = (s, error = false) => {
     status.textContent = s;
     status.style.color = error ? "#e55" : "";
@@ -196,7 +206,9 @@ export async function extensionsPage(
         : "");
   };
   async function load(first = false) {
+    if (!isCurrent()) return;
     const request = ++seq;
+    try { sessionStorage.setItem(key, JSON.stringify({ q, page })); } catch {}
     try {
       const data = await api(path + "?" + new URLSearchParams({ q, page }));
       if (!isCurrent() || seq !== request) return;
@@ -312,7 +324,14 @@ export async function extensionsPage(
       b.disabled = false;
     }
   });
-  main.querySelector("[data-ext-search]").addEventListener("submit", (e) => {
+  searchForm.addEventListener("input", () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => {
+      if (isCurrent()) searchForm.requestSubmit();
+    }, 330);
+  });
+  searchForm.addEventListener("submit", (e) => {
+    clearTimeout(debounce);
     e.preventDefault();
     q = e.target.elements.q.value;
     page = 1;

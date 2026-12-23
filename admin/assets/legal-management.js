@@ -1,3 +1,4 @@
+import { exportButton } from "./admin-exports.js?v=1";
 import { api, esc, date } from "./api.js?v=30c70c0169cd";
 const rootApi = (p) =>
   window.DigioneRuntime?.api("admin/legal/" + p) || "/api/admin/legal/" + p;
@@ -499,11 +500,72 @@ async function cookies(root) {
   };
 }
 async function acceptances(root) {
-  const [d, requests] = await Promise.all([
+  const [initial, requests] = await Promise.all([
     api("admin/legal/acceptances"),
     api("admin/legal/requests"),
   ]);
-  root.innerHTML = `<div class="lg-toolbar"><p class="lg-meta">Son ${d.items.length} qeyd · ixrac limiti 5000. Əməliyyat, istifadəçi və kontekst üzrə API filtrləri mövcuddur.</p><div class="lg-actions"><a class="lg-button lg-secondary" href="${rootApi("acceptances?format=csv")}">CSV ixrac</a><a class="lg-button lg-secondary" href="${rootApi("acceptances?format=pdf")}">PDF ixrac</a></div></div><div class="lg-table-wrap"><table><thead><tr><th>İstifadəçi / kontekst</th><th>Sənəd</th><th>Versiya və hash</th><th>Tarix / əməliyyat</th></tr></thead><tbody>${d.items.map((i) => `<tr><td>${esc(i.actor_type)}<small>${esc(i.actor_id)} · ${esc(i.context)}</small></td><td>${esc(i.title)}</td><td>${esc(i.version)}<small>${esc(i.content_hash)}</small></td><td>${date(i.accepted_at)}<small>${esc(i.operation_id)}</small></td></tr>`).join("")}</tbody></table></div><h3>Məlumat hüquqları üzrə müraciətlər</h3>${requests.items.map((i) => `<section class="lg-editor"><p><b>${esc(i.kind)} · ${esc(i.status)}</b> · ${date(i.created_at)}</p><p>${esc(i.message)}</p><small>${esc(i.id)} · ${esc(i.customer_id)}</small><form data-request="${i.id}"><label>Status<select name="status">${["verifying", "processing", "completed", "declined"].map((s) => `<option ${i.status === s ? "selected" : ""}>${s}</option>`).join("")}</select></label><label>Əsaslandırılmış cavab<textarea name="response" minlength="10" required>${esc(i.response)}</textarea></label><p>Silinmə avtomatik aparılmır. Hüquqi saxlama, şəxsiyyət yoxlaması və ehtiyat nüsxə prosedurunu tətbiq edin.</p><button class="lg-button">Cavabı saxla</button></form></section>`).join("") || "<p>Hələ müraciət yoxdur.</p>"}`;
+  root.innerHTML = `<section data-acceptances>
+    <form class="a-toolbar">
+      <input name="actor" aria-label="İstifadəçi ID-si" placeholder="İstifadəçi ID-si" maxlength="80">
+      <input name="operation" aria-label="Əməliyyat ID-si" placeholder="Əməliyyat ID-si" maxlength="100">
+      <input name="context" aria-label="Kontekst" placeholder="Kontekst" maxlength="60">
+      <button class="a-button" type="submit">Filtrlə</button>
+      <span data-legal-export></span><a class="lg-button lg-secondary" data-legal-pdf>PDF ixrac</a>
+    </form>
+    <div data-acceptance-list></div>
+  </section><h3>Məlumat hüquqları üzrə müraciətlər</h3>${requests.items.map((i) => `<section class="lg-editor"><p><b>${esc(i.kind)} · ${esc(i.status)}</b> · ${date(i.created_at)}</p><p>${esc(i.message)}</p><small>${esc(i.id)} · ${esc(i.customer_id)}</small><form data-request="${i.id}"><label>Status<select name="status">${["verifying", "processing", "completed", "declined"].map((s) => `<option ${i.status === s ? "selected" : ""}>${s}</option>`).join("")}</select></label><label>Əsaslandırılmış cavab<textarea name="response" minlength="10" required>${esc(i.response)}</textarea></label><p>Silinmə avtomatik aparılmır. Hüquqi saxlama, şəxsiyyət yoxlaması və ehtiyat nüsxə prosedurunu tətbiq edin.</p><button class="lg-button">Cavabı saxla</button></form></section>`).join("") || "<p>Hələ müraciət yoxdur.</p>"}`;
+  const list = root.querySelector("[data-acceptance-list]"),
+    form = root.querySelector("[data-acceptances] form");
+  let filters = new URLSearchParams(),
+    version = 0;
+  exportButton(
+    root.querySelector("[data-legal-export]"),
+    "legal-acceptances",
+    () => filters,
+    () =>
+      [...list.querySelectorAll("[data-acceptance-id]:checked")].map(
+        (n) => n.value,
+      ),
+  );
+  function render(d) {
+    root.querySelector("[data-legal-pdf]").href = rootApi(
+      "acceptances?format=pdf&" + filters,
+    );
+    list.innerHTML = `<div class="lg-table-wrap"><table><thead><tr><th><input type="checkbox" aria-label="Səhifədə hamısını seç"></th><th>İstifadəçi / kontekst</th><th>Sənəd</th><th>Versiya və hash</th><th>Tarix / əməliyyat</th></tr></thead><tbody>
+    ${d.items.map((i) => `<tr><td><input type="checkbox" data-acceptance-id value="${esc(i.id)}" aria-label="Qeydi seç"></td><td>${esc(i.actor_type)}<small>${esc(i.actor_id)} · ${esc(i.context)}</small></td><td>${esc(i.title)}</td><td>${esc(i.version)}<small>${esc(i.content_hash)}</small></td><td>${date(i.accepted_at)}<small>${esc(i.operation_id)}</small></td></tr>`).join("") || '<tr><td colspan="5">Qeyd tapılmadı.</td></tr>'}</tbody></table></div><div class="a-pagination"><span>${d.total} qeyd · PDF üçün ilk 5 000 qeyd</span><div><button class="a-button" type="button" data-page="${d.page - 1}" ${d.page === 1 ? "disabled" : ""}>Əvvəlki</button><span>${d.page}</span><button class="a-button" type="button" data-page="${d.page + 1}" ${d.page * d.limit >= d.total ? "disabled" : ""}>Növbəti</button></div></div>`;
+    const selectAll = list.querySelector("thead input");
+    selectAll.disabled = !d.items.length;
+    list.onchange = (e) => {
+      const boxes = [...list.querySelectorAll("[data-acceptance-id]")];
+      if (e.target === selectAll)
+        boxes.forEach((n) => (n.checked = selectAll.checked));
+      selectAll.checked = boxes.every((n) => n.checked);
+      selectAll.indeterminate =
+        !selectAll.checked && boxes.some((n) => n.checked);
+    };
+    list
+      .querySelectorAll("[data-page]")
+      .forEach((b) => (b.onclick = () => load(filters, b.dataset.page)));
+  }
+  async function load(query, page) {
+    const v = ++version;
+    list.setAttribute("aria-busy", "true");
+    try {
+      const d = await api("admin/legal/acceptances?page=" + page + "&" + query);
+      if (v !== version || !root.isConnected) return;
+      filters = query;
+      render(d);
+    } catch (error) {
+      notify(error);
+    } finally {
+      if (v === version) list.removeAttribute("aria-busy");
+    }
+  }
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    load(new URLSearchParams(new FormData(form)), 1);
+  };
+  render(initial);
   root.querySelectorAll("[data-request]").forEach(
     (f) =>
       (f.onsubmit = async (e) => {
