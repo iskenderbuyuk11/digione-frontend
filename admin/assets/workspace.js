@@ -131,6 +131,7 @@ const groups = [
       "support",
       "live-support",
       "notifications",
+      "mail",
       "streamers",
     ],
   ],

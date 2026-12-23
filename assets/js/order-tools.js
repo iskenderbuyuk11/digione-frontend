@@ -39,6 +39,14 @@
     support.href =
       "/support?order=" + encodeURIComponent("DGN-" + order.number);
     tools.append(copy, receipt, support);
+    if (["paid", "refunded"].includes(order.payment_status)) {
+      const pdf = document.createElement("a");
+      pdf.className = "dg-secondary";
+      pdf.textContent = "Elektron qəbz · PDF";
+      const path = "customer/orders/" + order.id + "/receipt.pdf";
+      pdf.href = window.DigioneRuntime?.api(path) || "/api/" + path;
+      receipt.after(pdf);
+    }
     if (refresh) {
       const check = document.createElement("button");
       check.type = "button";

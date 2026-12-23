@@ -26,7 +26,7 @@ import {
   navigation,
   commandPalette,
   enhanceRowActions,
-} from "./workspace.js?v=9d15dbadecec";
+} from "./workspace.js?v=mail-1";
 import { settingsPage, canLeave } from "./settings.js?v=1c0a2108d137";
 import { renderDashboardPro } from "./dashboard-pro.js?v=d34b45d63597";
 const visibleMeta = (meta) => ({
@@ -233,6 +233,14 @@ async function render() {
         allowed(module.id, "update"),
         () => version === loadVersion,
       );
+    } else if (module.id === "mail") {
+      const { mailPage } = await import("./mail-center.js?v=1");
+      await mailPage(main, heading(module), {
+        create: allowed("mail", "create"),
+        update: allowed("mail", "update"),
+        publish: allowed("mail", "publish"),
+        current: () => version === loadVersion,
+      });
     } else if (module.id === "developer-access") {
       const { developerAccessPage } =
         await import("./developer-access.js?v=74356f822032");
@@ -1086,7 +1094,7 @@ async function rolesDialog(refresh) {
     action === "reveal"
       ? module.id === "inventory"
       : action === "publish"
-        ? module.id === "legal-documents"
+        ? ["legal-documents", "mail"].includes(module.id)
         : true;
   const canEdit = state.user.role_id === "super_admin";
   function show() {
