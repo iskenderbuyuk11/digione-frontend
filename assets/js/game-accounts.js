@@ -424,13 +424,18 @@
       signal = lifecycle.signal;
     let records = [],
       editing = null;
-    host.innerHTML = `<section class="cd-card"><div class="cd-card-heading"><div><h2>Oyun hesablarım</h2><p>Oyunçu ID-lərini yadda saxlayın və sifarişdə seçin.</p></div>${icon("gamepad-2")}</div><form class="pg-profile-form"><label>Oyun<select name="game">${Object.entries(
+    host.innerHTML = `<section class="cd-surface"><h2>${icon("gamepad-2")}Hesab məlumatları</h2><form class="pg-profile-form"><label>Oyun<select name="game">${Object.entries(
       games,
     )
       .map(([id, name]) => `<option value="${id}">${name}</option>`)
       .join(
         "",
-      )}</select></label><label>Hesab adı<input name="label" required maxlength="60" placeholder="Məsələn, əsas hesabım"></label><label>Oyunçu ID-si<input name="playerId" required inputmode="numeric" maxlength="20" pattern="[0-9]{5,20}"></label><label data-server-field hidden>Server ID-si<input name="serverId" inputmode="numeric" maxlength="20" pattern="[0-9]{1,20}"></label><div class="pg-profile-actions"><button type="submit" class="cd-button cd-button--primary">Hesab əlavə et</button><button type="button" class="cd-button cd-button--soft" data-cancel hidden>Ləğv et</button></div></form><p role="status" aria-live="polite" data-game-feedback></p><div class="pg-profile-list" data-game-list></div></section>`;
+      )}</select></label><label>Hesab adı<input name="label" required maxlength="60" placeholder="Məsələn, əsas hesabım"></label>
+      <label>Oyunçu ID-si<input name="playerId" required inputmode="numeric" maxlength="20" pattern="[0-9]{5,20}"></label>
+      <label data-server-field hidden>Server ID-si<input name="serverId" inputmode="numeric" maxlength="20" pattern="[0-9]{1,20}"></label>
+      <div class="pg-profile-actions"><button type="submit" class="cd-button cd-button--primary">Hesab əlavə et</button><button type="button" class="cd-button cd-button--soft" data-cancel hidden>Ləğv et</button></div></form>
+      <p role="status" aria-live="polite" data-game-feedback></p></section>
+      <section class="cd-surface"><h2>${icon("gamepad-2")}Saxlanmış hesablar</h2><div class="pg-profile-list" data-game-list></div></section>`;
     const form = host.querySelector("form"),
       feedback = host.querySelector("[data-game-feedback]"),
       list = host.querySelector("[data-game-list]");

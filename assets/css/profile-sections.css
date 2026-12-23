@@ -168,6 +168,47 @@
 .cd-hub .cd-filters > div:has(.cd-filter-search) { grid-template-columns: minmax(185px,1.5fr) minmax(142px,1fr) repeat(2,minmax(145px,1fr)) auto auto; }
 .cd-hub .cd-filters .cd-button { min-height: 45px; }
 .cd-hub .cd-filters .cd-filter-search { min-width: 0; }
+.cd-hub .cd-filters > div:has(select[name="type"]) {
+  grid-template-columns: repeat(2,minmax(0,1fr)) auto auto;
+}
+.cd-hub .cd-inbox-card { border-radius: 18px; padding: var(--hub-pad); }
+.cd-hub .cd-inbox-card.is-unread { background: var(--hub-tint); border-inline-start: 4px solid var(--dg-accent); }
+.cd-hub .cd-inbox-card.is-unread .cd-inbox-icon { background: var(--dg-accent); color: #151515; }
+.cd-hub .cd-loyalty-title { display: block; margin-top: 4px; font-size: clamp(24px, 4cqi, 34px); }
+.cd-hub .cd-loyalty progress { height: 12px; accent-color: var(--dg-accent); }
+.cd-hub .cd-loyalty-benefits > div { background: var(--hub-tint); }
+.cd-hub .pg-profile-form { margin: 0; }
+.cd-hub .pg-profile-form:not(:has([data-server-field]:not([hidden]))) label:has([name="playerId"]) { grid-column: 1/-1; }
+.cd-hub [data-game-feedback]:empty { display: none; }
+.cd-hub .pg-profile-row { background: var(--hub-tint); }
+.cd-hub .rw-grid--compact {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: var(--hub-gap);
+  margin: 0;
+}
+.cd-hub .rw-grid--compact .rw-card {
+  min-width: 0;
+  min-height: 0;
+  padding: var(--hub-pad);
+  border: 1px solid var(--dg-line);
+  border-radius: 18px;
+  background: var(--dg-surface);
+  box-shadow: 0 4px 16px #00000006;
+}
+.cd-hub .rw-grid--compact .rw-card h2 { color: var(--dg-text); margin-bottom: 6px; }
+.cd-hub .rw-grid--compact .rw-card p { color: var(--hub-muted); }
+.cd-hub .rw-empty { background: var(--hub-tint); border-radius: 12px; padding: 24px 14px; }
+@container hub (max-width: 760px) {
+  .cd-hub .cd-filters > div:has(select[name="type"]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container hub (max-width: 560px) {
+  .cd-hub .rw-grid--compact, .cd-hub .pg-profile-form { grid-template-columns: minmax(0,1fr); }
+  .cd-hub .pg-profile-row > div { flex-basis: 100%; }
+  .cd-hub :is(.pg-profile-actions,.pg-profile-row) button { flex: 1; }
+  .cd-hub .cd-inbox-card { grid-template-columns: auto minmax(0,1fr); padding: 14px; gap: 10px; }
+  .cd-hub .cd-inbox-actions { grid-column: 2; justify-content: flex-end; }
+}
 .cd-hub .cd-finance {
   display: grid;
   grid-template-columns: repeat(3,minmax(0,1fr));

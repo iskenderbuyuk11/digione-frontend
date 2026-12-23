@@ -106,7 +106,10 @@
     try {
       const d = await load();
       if (!host.isConnected || !isCurrent()) return;
-      host.innerHTML = `<div class="rw-section-head"><div><h2>Mükafatların bir yerdə</h2><p>Dəvətlərini, gündəlik tapşırıqlarını və nailiyyətlərini izlə.</p></div><a class="rw-link" href="/rewards">Bütün mükafatlara bax ${icon("arrow-up-right")}</a></div>${cards(d.systems, true)}<h2>Şans çarxının tarixçəsi</h2><div data-rw-history></div>`;
+      host.innerHTML = `<div class="cd-bar"><h2>${icon("trophy")}Mükafat proqramları</h2>
+        <a class="cd-button cd-button--soft" href="/rewards">Bütün mükafatlara bax ${icon("arrow-up-right")}</a></div>
+        ${cards(d.systems, true)}
+        <section class="cd-surface"><h2>${icon("history")}Şans çarxının tarixçəsi</h2><div data-rw-history></div></section>`;
       await history(host.querySelector("[data-rw-history]"));
     } catch (e) {
       if (!host.isConnected || !isCurrent()) return;
