@@ -211,6 +211,7 @@ export function fieldsMarkup(module, values, meta) {
         "payments",
         "products",
         "categoryList",
+        "audio",
       ].includes(field.type);
       let control = "";
       if (field.type === "boolean")
@@ -237,7 +238,7 @@ export function fieldsMarkup(module, values, meta) {
       else if (field.type === "textarea")
         control = `<textarea data-value rows="4" ${field.required ? "required" : ""}>${esc(value)}</textarea>`;
       else if (field.type === "audio")
-        control = `<input data-value type="text" value="${esc(value)}" placeholder="MP3 faylı yükləyin və ya HTTPS MP3 ünvanı yazın" maxlength="2048"><button type="button" class="a-button" data-choose-audio>${icon("music-2")}MP3 seç</button><input hidden type="file" accept="audio/mpeg,.mp3" data-audio-file aria-label="${esc(field.label)}"><small>MP3 · maksimum 20 MB. Dəyişiklikdən sonra yadda saxlayın.</small><audio controls preload="none" data-audio-preview ${value ? `src="${esc(asset(value))}"` : "hidden"} style="width:100%;margin-top:8px" aria-label="Səsin önizləməsi"></audio>`;
+        control = `<div class="a-audio-box"><div class="a-audio-row"><input data-value type="text" value="${esc(value)}" placeholder="MP3 faylı yükləyin və ya HTTPS MP3 ünvanı yazın" maxlength="2048"><button type="button" class="a-button" data-choose-audio>${icon("music-2")}MP3 seç</button><input hidden type="file" accept="audio/mpeg,.mp3" data-audio-file aria-label="${esc(field.label)}"></div><small class="a-audio-hint">MP3 · maksimum 20 MB. Dəyişiklikdən sonra yadda saxlayın.</small><audio controls preload="none" data-audio-preview ${value ? `src="${esc(asset(value))}"` : "hidden"} aria-label="Səsin önizləməsi"></audio></div>`;
       else if (["image", "images"].includes(field.type)) {
         const list =
           field.type === "image"

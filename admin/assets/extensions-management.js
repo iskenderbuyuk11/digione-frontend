@@ -1,5 +1,5 @@
 import { modal as askAction } from "./ui.js?v=bfeb11417de5";
-import { api, esc } from "./api.js?v=30c70c0169cd";
+import { api, esc, icon } from "./api.js?v=30c70c0169cd";
 const fields = {
   families: { maxMembers: ["Maksimum üzv sayı", "number", 2, 50] },
   "family-bonuses": {
@@ -107,13 +107,19 @@ const labels = {
 function cell(key, v) {
   if (v == null) return "—";
   if (key.endsWith("_at")) return esc(new Date(v).toLocaleString("az-AZ"));
-  if (key === "amount" && Number.isFinite(Number(v))) {
+  if (key === "id") return `<code class="a-ext-id">${esc(v)}</code>`;
+  if (key === "member_count" && Number.isFinite(Number(v)))
+    return `<span class="a-ext-chip">${icon("users-round")}<span>${esc(v)} üzv</span></span>`;
+  if (key === "balance_points" && Number.isFinite(Number(v)))
+    return `<b class="a-ext-pts">${esc(v)} xal</b>`;
+  if ((key === "amount" || key === "debt_points" || key === "debt_after") && Number.isFinite(Number(v))) {
     const n = Number(v);
-    const tone = n > 0 ? "pos" : n < 0 ? "neg" : "flat";
-    return `<b class="a-ext-num" data-tone="${tone}">${n > 0 ? "+" : ""}${esc(n)}</b>`;
+    const tone = n > 0 ? (key.startsWith("debt") ? "neg" : "pos") : n < 0 ? "neg" : "flat";
+    return `<b class="a-ext-num" data-tone="${tone}">${n > 0 && key === "amount" ? "+" : ""}${esc(n)}</b>`;
   }
   if (key === "kind" || key === "status" || key === "active") {
     const raw = String(v);
+    const label = key === "active" ? (raw === "true" ? "Aktiv" : "Deaktiv") : (labels[raw] ?? raw);
     const tone =
       raw === "earned" || raw === "sent" || raw === "claimed" || raw === "true"
         ? "ok"
@@ -122,7 +128,7 @@ function cell(key, v) {
           : raw === "failed" || raw === "cancelled" || raw === "false"
             ? "danger"
             : "muted";
-    return `<span class="a-ext-pill" data-tone="${tone}">${esc(labels[raw] ?? raw)}</span>`;
+    return `<span class="a-ext-pill" data-tone="${tone}">${esc(label)}</span>`;
   }
   return esc(labels[String(v)] ?? v);
 }
@@ -139,8 +145,15 @@ export async function extensionsPage(
     defs = { enabled: ["Sistemi aktiv et", "checkbox"], ...fields[section] };
   main.innerHTML =
     heading +
-    '<section class="a-card a-ext"><h2>Parametrlər</h2><form data-ext-settings class="a-ext-form"></form><div data-ext-config></div><p data-ext-feedback role="status"></p></section><section class="a-card a-ext"><h2>Əməliyyatlar</h2><form data-ext-search><input type="search" name="q" aria-label="Əməliyyatlarda axtar" placeholder="Axtarış" maxlength="100"><button class="a-button">Axtar</button></form><div data-ext-list><div class="a-ext-skeleton" aria-label="Yüklənir"></div></div><div data-ext-members></div></section>';
+    '<div class="a-ext-summary" data-ext-summary></div><section class="a-card a-ext"><h2>Parametrlər</h2><form data-ext-settings class="a-ext-form"></form><div data-ext-config></div><p data-ext-feedback role="status"></p></section><section class="a-card a-ext"><h2>' +
+    (section === "families" ? "Ailə qrupları" : "Əməliyyatlar") +
+    '</h2><form data-ext-search><input type="search" name="q" aria-label="Axtarış" placeholder="' +
+    (section === "families" ? "Ailə adı, sahib və ya ID ilə axtar…" : "Axtarış") +
+    '" maxlength="100"><button class="a-button">' +
+    icon("search") +
+    'Axtar</button></form><div data-ext-list><div class="a-ext-skeleton" aria-label="Yüklənir"></div></div><div data-ext-members></div></section>';
   const form = main.querySelector("[data-ext-settings]"),
+    summary = main.querySelector("[data-ext-summary]"),
     list = main.querySelector("[data-ext-list]"),
     status = main.querySelector("[data-ext-feedback]"),
     members = main.querySelector("[data-ext-members]"),
@@ -233,6 +246,22 @@ export async function extensionsPage(
         settings = data.settings;
         drawForm();
       }
+      if (section === "families" && summary) {
+        const activeCount = data.rows.filter((r) => r.active).length;
+        const memberSum = data.rows.reduce((sum, r) => sum + Number(r.member_count || 0), 0);
+        const bonusSum = data.rows.reduce((sum, r) => sum + Number(r.balance_points || 0), 0);
+        summary.innerHTML = [
+          ["Sistem statusu", settings.enabled ? "Aktiv" : "Deaktiv", "shield-check", settings.enabled ? "ok" : "danger"],
+          ["Maksimum üzv limiti", `${settings.maxMembers || 0} nəfər`, "users-round", "gold"],
+          ["Aktiv ailə (bu səhifə)", `${activeCount} / ${data.rows.length}`, "house", "ok"],
+          ["Ümumi üzv / bonus", `${memberSum} üzv · ${bonusSum} xal`, "sparkles", "gold"],
+        ]
+          .map(
+            ([label, value, sym, tone]) =>
+              `<article class="a-panel" data-tone="${tone}"><div class="a-ext-kpi-top"><span>${label}</span><span class="a-ext-kpi-icon">${icon(sym)}</span></div><strong>${esc(value)}</strong></article>`,
+          )
+          .join("");
+      }
       if (data.integrations)
         cfg.innerHTML =
           "<p>Server tokeni: " +
@@ -262,19 +291,26 @@ export async function extensionsPage(
                 .map(([key]) => "<td>" + cell(key, r[key]) + "</td>")
                 .join("") +
               (section === "families"
-                ? '<td><button type="button" class="a-button" data-ext-members-id="' +
+                ? '<td><div class="a-ext-actions"><button type="button" class="a-button" data-ext-members-id="' +
                   esc(r.id) +
-                  '">Üzvlər</button>' +
+                  '" data-ext-family-name="' +
+                  esc(r.name || "Ailə") +
+                  '">' +
+                  icon("users-round") +
+                  'Üzvlər</button>' +
                   (write
-                    ? '<button type="button" class="a-button" data-ext-active="' +
+                    ? '<button type="button" class="a-button' +
+                      (r.active ? "" : " a-button--primary") +
+                      '" data-ext-active="' +
                       esc(r.id) +
                       '" data-active="' +
                       !r.active +
                       '">' +
+                      icon(r.active ? "pause" : "play") +
                       (r.active ? "Deaktiv et" : "Aktiv et") +
                       "</button>"
                     : "") +
-                  "</td>"
+                  "</div></td>"
                 : section === "upsell"
                   ? "<td>" +
                     (write
@@ -382,22 +418,44 @@ export async function extensionsPage(
         const data = await api(
           path + "/" + b.dataset.extMembersId + "/members",
         );
-        if (isCurrent())
+        if (isCurrent()) {
+          const fname = b.dataset.extFamilyName || "Ailə";
           members.innerHTML =
-            "<h3>Ailə üzvləri</h3><ul>" +
-            data.rows
-              .map(
-                (m) =>
-                  "<li>" +
-                  esc(m.name) +
-                  " · " +
-                  esc(m.id) +
-                  " · " +
-                  cell("joined_at", m.joined_at) +
-                  "</li>",
-              )
-              .join("") +
-            "</ul>";
+            '<div class="a-ext-members-card"><header><div><h3>' +
+            icon("users-round") +
+            '<span>' +
+            esc(fname) +
+            ' — üzvlər</span></h3><span class="a-ext-chip">' +
+            data.rows.length +
+            ' üzv</span></div><button type="button" class="a-icon-button" data-ext-members-close aria-label="Bağla">' +
+            icon("x") +
+            "</button></header>" +
+            (data.rows.length
+              ? '<ul class="a-ext-member-list">' +
+                data.rows
+                  .map((m) => {
+                    const initial = esc((m.name || "?").trim().slice(0, 1).toUpperCase());
+                    return (
+                      '<li><span class="a-ext-avatar">' +
+                      initial +
+                      '</span><div class="a-ext-member-info"><strong>' +
+                      esc(m.name || "Adsız istifadəçi") +
+                      '</strong><code class="a-ext-id">' +
+                      esc(m.id) +
+                      '</code></div><small class="a-ext-member-date">' +
+                      cell("joined_at", m.joined_at) +
+                      "</small></li>"
+                    );
+                  })
+                  .join("") +
+                "</ul>"
+              : '<p class="a-ext-empty">Bu ailədə hələ üzv yoxdur.</p>') +
+            "</div>";
+          members.querySelector("[data-ext-members-close]")?.addEventListener("click", () => {
+            members.innerHTML = "";
+          });
+          members.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
       }
       if (
         b.dataset.extActive &&

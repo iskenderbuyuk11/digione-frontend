@@ -22,7 +22,7 @@ import {
   wireFields,
   readFields,
   usesProductPicker,
-} from "./ui.js?v=bfeb11417de5";
+} from "./ui.js?v=2";
 import {
   navigation,
   commandPalette,
@@ -310,7 +310,7 @@ async function render() {
         "telegram-orders",
       ].includes(module.id)
     ) {
-      const { extensionsPage } = await import("./extensions-management.js?v=3");
+      const { extensionsPage } = await import("./extensions-management.js?v=4");
       if (version !== loadVersion) return;
       await extensionsPage(
         main,
@@ -879,7 +879,7 @@ async function editor(module, id, version) {
         ? "Mövcud məlumatı yeniləyin. Dəyişikliklər müştəri saytına ötürülür."
         : "Yeni qeyd yaradın və görünüşünü yoxlayın.",
     ) +
-    `<form data-editor novalidate><div class="a-form-layout"><section class="a-panel a-editor"><div class="a-fields">${fieldsMarkup(module.id === "home" && !id ? { ...module, fields: module.fields.map((f) => (f.key === "kind" ? { ...f, options: ["shelf", "popular", "deals", "advantages"] } : f)) } : module, row.data, editorMeta)}</div><p class="a-form-error" role="alert" data-editor-error hidden></p><div class="a-form-actions">${module.singleton ? "" : `<a class="a-button" href="${route(module.id)}" data-route>${icon("x")}Ləğv et</a>`}<button class="a-button a-button--primary" type="submit" ${write ? "" : "disabled"}>${icon(id ? "check" : "plus")}${id ? "Dəyişiklikləri saxla" : "Əlavə et"}</button></div></section><aside class="a-panel a-preview" data-preview></aside></div></form>`;
+    `<form data-editor data-module="${esc(module.id)}" novalidate><div class="a-form-layout"><section class="a-panel a-editor"><div class="a-fields">${fieldsMarkup(module.id === "home" && !id ? { ...module, fields: module.fields.map((f) => (f.key === "kind" ? { ...f, options: ["shelf", "popular", "deals", "advantages"] } : f)) } : module, row.data, editorMeta)}</div><p class="a-form-error" role="alert" data-editor-error hidden></p><div class="a-form-actions">${module.singleton ? "" : `<a class="a-button" href="${route(module.id)}" data-route>${icon("x")}Ləğv et</a>`}<button class="a-button a-button--primary" type="submit" ${write ? "" : "disabled"}>${icon(id ? "check" : "plus")}${id ? "Dəyişiklikləri saxla" : "Əlavə et"}</button></div></section><aside class="a-panel a-preview" data-preview></aside></div></form>`;
   const form = main.querySelector("[data-editor]");
   const update = () => {
     let d;
@@ -902,7 +902,21 @@ async function editor(module, id, version) {
       preview.innerHTML = `<div class="a-panel-body"><span class="a-eyebrow">CANLI ÖNİZLƏMƏ</span><div class="a-banner-preview" data-banner-preview><div><small>${esc(d.tag)}</small><h3>${esc(d.title || "Reklam başlığı")}</h3><p>${esc(d.description)}</p><span class="a-button">${esc(d.buttonText || "İndi kəşf et")}</span></div></div><p>Bu önizləmədir. Mövcud olmayan əməliyyat yerinə yetirilmir.</p></div>`;
     else if (module.id === "marquee" || module.id === "settings")
       preview.innerHTML = `<div class="a-panel-body"><span class="a-eyebrow">CANLI ÖNİZLƏMƏ</span><h2>${module.id === "marquee" ? "Reklam zolağı" : "Görünüş və inteqrasiyalar"}</h2><div class="a-marquee-preview"><span>${esc(d.text || "REKLAM")} · ${esc(d.text || "REKLAM")} · ${esc(d.text || "REKLAM")}</span></div><p>Şrift, istiqamət və sürət ümumi tənzimləmələrdən idarə edilir.</p>${module.id === "settings" ? `<div class="a-preview-stat"><span>SMTP</span><b>${state.meta.integrations.smtp ? "Konfiqurasiya var" : "Qoşulmayıb"}</b></div><div class="a-preview-stat"><span>Webhook</span><b>${state.meta.integrations.paymentWebhook ? "Konfiqurasiya var" : "Qoşulmayıb"}</b></div><p>Açarlar yalnız serverin .env faylında saxlanılır. Panel onları göstərmir.</p>` : ""}</div>`;
-    else if (module.id === "bonus") {
+    else if (module.id === "mood") {
+      const vol = Math.max(0, Math.min(100, Number(d.volume || 0)));
+      const cvol = Math.max(0, Math.min(100, Number(d.chimeVolume || 0)));
+      preview.innerHTML = `<div class="a-panel-body"><span class="a-eyebrow">SƏS STUDİYASI ÖNİZLƏMƏSİ</span><div class="a-studio-card"><div class="a-studio-card-head"><div><small>Fon musiqisi</small><b>${esc(d.superTitle || "Mahnı adı seçilməyib")}</b></div>${badge(Boolean(d.enabled))}</div><div class="a-vol-row"><span>${icon("volume-2")}Səs səviyyəsi</span><b>${vol}%</b></div><div class="a-vol-bar"><span style="width:${vol}%"></span></div><small class="a-studio-path">${d.superTrack ? icon("music-2") + "MP3 fayl qoşulub" : "Audio fayl əlavə edilməyib"}</small></div><div class="a-studio-card a-studio-card--soft"><div class="a-studio-card-head"><div><small>Bildiriş səsi</small><b>Qısa xəbərdarlıq (2,6 san)</b></div>${badge(Boolean(d.chimeEnabled))}</div><div class="a-vol-row"><span>${icon("audio-lines")}Səs səviyyəsi</span><b>${cvol}%</b></div><div class="a-vol-bar"><span style="width:${cvol}%"></span></div><small class="a-studio-path">${d.chimeTrack ? icon("music-2") + "Bildiriş MP3 qoşulub" : "Standart və ya boş"}</small></div><p>Səs ayarları müştəri saytında istifadəçi etkileşimindən sonra tətbiq olunur.</p></div>`;
+    } else if (module.id === "header") {
+      const links = Array.isArray(d.links) ? d.links.filter((l) => l.label) : [];
+      const cats = Array.isArray(d.popularCategoryIds) ? d.popularCategoryIds.length : 0;
+      const logoUrl = d.logoDark || d.logo || d.logoLight;
+      preview.innerHTML = `<div class="a-panel-body"><span class="a-eyebrow">HEADER CANLI ÖNİZLƏMƏSİ</span><div class="a-site-mock"><div class="a-site-mock-bar">${logoUrl ? `<img class="a-site-mock-logo" src="${esc(asset(logoUrl))}" alt="">` : `<b class="a-site-mock-brand">${esc(d.name || "DIGIONE.AZ")}</b>`}<span class="a-site-mock-search">${icon("search")}${esc(d.placeholder || "Məhsul axtar…")}</span></div>${d.tagline ? `<div class="a-site-mock-tagline">${esc(d.tagline)}</div>` : ""}<div class="a-site-mock-nav">${links.length ? links.slice(0, 6).map((l) => `<span>${esc(l.label)}</span>`).join("") : "<em>Naviqasiya linki yoxdur</em>"}</div></div><div class="a-preview-stat"><span>Menyu keçidləri</span><b>${links.length} ədəd</b></div><div class="a-preview-stat"><span>Populyar kateqoriya</span><b>${cats} seçilib</b></div><div class="a-preview-stat"><span>Loqo dəsti</span><b>${[d.logoLight, d.logoDark, d.favicon].filter(Boolean).length} / 3</b></div></div>`;
+    } else if (module.id === "footer") {
+      const cols = Array.isArray(d.columns) ? d.columns : [];
+      const socials = [["Instagram", d.instagram], ["TikTok", d.tiktok], ["Telegram", d.telegram], ["Discord", d.discord], ["WhatsApp", d.whatsapp]].filter(([, u]) => u);
+      const pays = Array.isArray(d.paymentMethods) ? d.paymentMethods.filter((p) => p.active && p.supported) : [];
+      preview.innerHTML = `<div class="a-panel-body"><span class="a-eyebrow">FOOTER CANLI ÖNİZLƏMƏSİ</span><div class="a-site-mock a-site-mock--footer"><div class="a-site-mock-foot-brand"><b>DIGIONE.AZ</b>${d.isSample ? '<span class="a-mock-warn">Nümunə əlaqə</span>' : ""}</div><p class="a-site-mock-about">${esc((d.about || "Brend haqqında qısa məlumat burada görünür.").slice(0, 140))}</p><div class="a-site-mock-contacts">${d.email ? `<span>${icon("mail")}${esc(d.email)}</span>` : ""}${d.phone ? `<span>${icon("phone")}${esc(d.phone)}</span>` : ""}${d.hours ? `<span>${icon("clock")}${esc(d.hours)}</span>` : ""}</div>${socials.length ? `<div class="a-site-mock-pills">${socials.map(([s]) => `<span>${s}</span>`).join("")}</div>` : ""}${cols.length ? `<div class="a-site-mock-cols">${cols.map((c) => `<div><b>${esc(c.title || "Sütun")}</b><small>${(c.links || []).length} keçid</small></div>`).join("")}</div>` : ""}${pays.length ? `<div class="a-site-mock-pills a-site-mock-pills--pay">${pays.map((p) => `<span>${esc(p.name)}</span>`).join("")}</div>` : ""}<div class="a-site-mock-copy">${esc(d.copyright || "© DIGIONE.AZ")}</div></div><div class="a-preview-stat"><span>Footer sütunları</span><b>${cols.length} sütun</b></div><div class="a-preview-stat"><span>Aktiv ödəniş nişanı</span><b>${pays.length} üsul</b></div></div>`;
+    } else if (module.id === "bonus") {
       const tiers = [
         ["Standard", "0 ₼+", d.standardBonusPercent, d.standardDiscountPercent],
         ["Premium", `${Number(d.premiumThreshold || 0)} ₼+`, d.premiumBonusPercent, d.premiumDiscountPercent],
