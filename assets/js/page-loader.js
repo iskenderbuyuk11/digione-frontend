@@ -20,13 +20,6 @@
     loader.setAttribute("role", "status");
     loader.setAttribute("aria-live", "polite");
     loader.setAttribute("aria-label", "Digione, səhifə yüklənir.");
-    loader.innerHTML = `
-      <div class="dg-page-loader__content" aria-hidden="true">
-        <span class="dg-page-loader__mark"></span>
-        <span class="dg-page-loader__name">digione<span class="dg-page-loader__domain">.az</span></span>
-        <span class="dg-page-loader__track"></span>
-        <span class="dg-page-loader__status">Yüklənir…</span>
-      </div>`;
     document.body.prepend(loader);
   }
 
@@ -57,7 +50,7 @@
   mount();
 
   document.addEventListener("DOMContentLoaded", () => {
-    // A short minimum avoids flashing on fast loads; the bar indicates activity.
+    // A short minimum avoids flashing on fast loads.
     finishTimer = setTimeout(finish, Math.max(0, 400 - (performance.now() - startedAt)));
   }, { once: true });
 
