@@ -559,11 +559,96 @@
   border-left: 3px solid #d63846;
 }
 
+/* Global Form Grid & Spacing Fixes (Rewards, Wheel, Bonus, Discounts, Coupons) */
+.a-interface .a-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 20px;
+  align-items: start;
+}
+.a-interface label.a-field {
+  display: grid;
+  gap: 7px;
+  align-content: start;
+  font-size: 13px;
+  font-weight: 620;
+  color: var(--a-ink);
+  min-width: 0;
+}
+.a-interface .a-form-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
+  gap: 24px;
+  align-items: start;
+}
+.a-interface .a-editor {
+  padding: 24px 26px;
+}
+.a-interface .a-fields {
+  gap: 22px 24px;
+  align-items: end;
+}
+.a-interface .a-fields .a-field {
+  display: grid;
+  gap: 7px;
+  align-content: start;
+}
+.a-interface .a-fields .a-field > label {
+  margin-bottom: 0;
+}
+.a-interface .a-fields [data-field="active"] {
+  grid-column: 1 / -1;
+}
+.a-interface .a-form-actions {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--a-line);
+  gap: 12px;
+}
+.a-interface .a-choice-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px 12px;
+  padding: 14px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--a-soft) 45%, var(--a-surface));
+}
+.a-interface .a-choice-list label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--a-surface);
+  border: 1px solid var(--a-line);
+  font-size: 12.5px;
+  font-weight: 560;
+  cursor: pointer;
+}
+.a-interface .a-choice-list label:has(input:checked) {
+  background: var(--a-tint);
+  border-color: color-mix(in srgb, var(--a-accent) 55%, var(--a-line));
+}
+.a-interface .a-toolbar {
+  gap: 10px 12px;
+  padding: 4px 0 18px;
+  margin-bottom: 0;
+}
+.a-interface .a-cell-name > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.a-interface .a-cell-name > span small {
+  flex-basis: 100%;
+  margin-top: 0;
+}
+
 /* Marketing: Promocode, Discount & Bonus Preview Cards */
 .a-promo-code {
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: 7px;
   background: var(--a-tint);
   border: 1px solid color-mix(in srgb, var(--a-accent) 55%, var(--a-line));
@@ -584,8 +669,7 @@
 .a-offer-pill {
   display: inline-flex;
   align-items: center;
-  margin-left: 8px;
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
   background: var(--a-tint);
   border: 1px solid color-mix(in srgb, var(--a-accent) 45%, transparent);
@@ -594,13 +678,25 @@
   font-weight: 720;
   font-variant-numeric: tabular-nums;
 }
+.a-preview .a-panel-body {
+  display: grid;
+  gap: 14px;
+  padding: 20px 22px;
+}
+.a-preview .a-panel-body > p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
 .a-promo-ticket {
   display: grid;
   gap: 10px;
-  padding: 16px;
-  margin: 12px 0 14px;
+  padding: 18px;
+  margin: 0;
   border-radius: 14px;
-  background: #16181d;
+  background:
+    radial-gradient(circle at 92% 10%, #ffcf2724, transparent 52%),
+    linear-gradient(145deg, #15171d 0%, #1c1f27 100%);
   border: 1px solid #2d3039;
   color: #f6f7f9;
 }
@@ -625,35 +721,57 @@
 .a-promo-ticket small {
   color: #a9aebc;
   font-size: 12px;
+  line-height: 1.45;
 }
 .a-tier-list {
   display: grid;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 10px;
+  margin: 0;
 }
 .a-tier-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 9px 12px;
+  gap: 12px;
+  padding: 11px 14px;
   border-radius: 10px;
   background: var(--a-soft);
   border: 1px solid var(--a-line);
   font-size: 12.5px;
 }
-.a-tier-row strong {
+.a-preview .a-tier-row strong {
   display: block;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 720;
+  margin: 0 0 2px;
+  line-height: 1.25;
 }
 .a-tier-row small {
+  display: block;
   color: var(--a-muted);
   font-size: 11.5px;
 }
 .a-tier-row > span {
-  font-weight: 650;
+  font-weight: 660;
   color: var(--a-ink);
   font-variant-numeric: tabular-nums;
   text-align: right;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .a-interface .a-form-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .a-interface .a-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .a-interface .a-editor {
+    padding: 16px;
+  }
+  .a-interface .a-fields {
+    gap: 16px;
+  }
 }

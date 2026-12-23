@@ -1,14 +1,19 @@
 .rp-admin {
   display: grid;
-  gap: 16px;
+  gap: 20px;
+  min-width: 0;
+}
+.rp-admin [data-rpa-content] {
+  display: grid;
+  gap: 20px;
   min-width: 0;
 }
 .rp-admin-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 6px;
-  border-radius: 12px;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 13px;
   background: var(--a-soft);
   border: 1px solid var(--a-line);
 }
@@ -62,7 +67,7 @@
 .rp-admin-metrics {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
+  gap: 16px;
 }
 .rp-admin-metrics article {
   display: grid;
@@ -121,18 +126,32 @@
 /* Panels & Rule Accordions */
 .rp-admin-panel {
   margin: 0;
-  padding: 20px;
+  padding: 22px 24px;
   display: grid;
-  gap: 14px;
+  gap: 18px;
 }
-.rp-admin-panel + .rp-admin-panel {
-  margin-top: 16px;
+.rp-admin-panel form:not(.rp-admin-search) {
+  display: grid;
+  gap: 18px;
+}
+.rp-admin-panel form:not(.rp-admin-search) > .a-button,
+.rp-admin-panel fieldset > .a-button {
+  justify-self: start;
+}
+.rp-admin [data-rpa-records],
+.rp-admin [data-rpa-progress-result] {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.rp-admin [data-rpa-progress-result]:empty {
+  display: none;
 }
 .rp-admin-panel > h2 {
   margin: 0;
-  padding-bottom: 12px;
+  padding-bottom: 14px;
   border-bottom: 1px solid var(--a-line);
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -233,7 +252,7 @@
   border-style: dashed;
 }
 .rp-admin-panel details[open] > form {
-  padding: 16px;
+  padding: 20px;
   border-top: 1px solid var(--a-line);
 }
 .rp-admin-panel .dg-icon {
@@ -247,11 +266,19 @@
   margin: 0;
   border: 0;
   display: grid;
-  gap: 14px;
+  gap: 18px;
 }
 .rp-admin-panel .a-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0;
-  gap: 12px;
+  gap: 16px 20px;
+  align-items: start;
+}
+.rp-admin-panel .a-form-grid:has(.rp-admin-check) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
 }
 .rp-admin-check {
   display: inline-flex;
@@ -282,11 +309,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 10px;
+  gap: 12px;
 }
 .rp-admin-search .a-field {
-  flex: 1 1 260px;
-  max-width: 380px;
+  flex: 1 1 280px;
+  max-width: 400px;
 }
 .rp-admin-table {
   overflow-x: auto;
@@ -328,9 +355,10 @@
   overflow-wrap: anywhere;
 }
 .rp-admin-panel .rp-admin-actions {
-  margin-top: 12px;
-  padding-top: 12px;
+  margin-top: 4px;
+  padding-top: 16px;
   border-top: 1px solid var(--a-line);
+  gap: 10px;
 }
 .rp-admin-panel .rp-admin-actions > span {
   font-size: 12.5px;
@@ -360,6 +388,10 @@
   }
   .rp-admin-metrics article > strong {
     font-size: 23px;
+  }
+  .rp-admin-panel .a-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
   }
   .rp-admin-search .a-field {
     max-width: 100%;
