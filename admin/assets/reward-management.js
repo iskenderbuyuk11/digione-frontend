@@ -2,14 +2,14 @@ import { modal as askAction } from "./ui.js?v=bfeb11417de5";
 import { adminPath, api, esc, icon, date } from "./api.js?v=30c70c0169cd";
 
 const tabs = [
-  ["overview", "Ümumi statistika"],
-  ["referrals", "Referal sistemi"],
-  ["daily", "Gündəlik tapşırıqlar"],
-  ["achievements", "Nailiyyətlər"],
-  ["ledger", "Bonus əməliyyatları"],
-  ["history", "Mükafat tarixçəsi"],
-  ["security", "Təhlükəsizlik və limitlər"],
-  ["settings", "Ümumi parametrlər"],
+  ["overview", "Ümumi statistika", "layout-dashboard"],
+  ["referrals", "Referal sistemi", "user-round-plus"],
+  ["daily", "Gündəlik tapşırıqlar", "zap"],
+  ["achievements", "Nailiyyətlər", "trophy"],
+  ["ledger", "Bonus əməliyyatları", "wallet-cards"],
+  ["history", "Mükafat tarixçəsi", "history"],
+  ["security", "Təhlükəsizlik və limitlər", "shield-check"],
+  ["settings", "Ümumi parametrlər", "sliders-horizontal"],
 ];
 const signals = {
   registration: "Təsdiqlənmiş qeydiyyat", spending: "Alış məbləği", reviews: "Təsdiqlənmiş məhsul rəyi",
@@ -32,7 +32,7 @@ export async function rewardPage(host, heading, actions, current) {
   if (!current()) return;
   let tab = "overview", q = "", page = 1, activeRequest = 0;
   host.innerHTML = heading + `<div class="rp-admin">
-    <nav class="rp-admin-tabs" aria-label="Mükafat bölmələri">${tabs.map(([id, label]) => btn(label, `type="button" data-rpa-tab="${id}" aria-pressed="false"`)).join("")}</nav>
+    <nav class="rp-admin-tabs" aria-label="Mükafat bölmələri">${tabs.map(([id, label, sym]) => btn(`${icon(sym)}<span>${label}</span>`, `type="button" data-rpa-tab="${id}" aria-pressed="false"`)).join("")}</nav>
     <p class="rp-admin-status" data-rpa-message role="status"></p><div data-rpa-content></div>
   </div>`;
   const shell = host.querySelector(".rp-admin"), content = shell.querySelector("[data-rpa-content]"), message = shell.querySelector("[data-rpa-message]");
@@ -70,8 +70,8 @@ export async function rewardPage(host, heading, actions, current) {
   }
   function definitions(group) {
     const rules = data.definitions.filter((r) => r.group_key === group);
-    return box(tabTitle(group), `${rules.map((r) => `<details><summary>${icon(r.icon)} ${esc(r.title)} <small>${r.points} xal · ${r.active ? "aktiv" : "deaktiv"}</small></summary>${definitionForm(r, group)}</details>`).join("")}
-      ${actions.create ? `<details><summary>${icon("plus")} Yeni ${group === "achievements" ? "nailiyyət" : "tapşırıq"}</summary>${definitionForm(null, group)}</details>` : ""}`);
+    return box(tabTitle(group), `${rules.map((r) => `<details><summary>${icon(r.icon)}<span class="rp-rule-title">${esc(r.title)}</span><span class="rp-rule-meta"><b class="rp-pts">+${r.points} xal</b><em class="rp-state" data-active="${Boolean(r.active)}">${r.active ? "Aktiv" : "Deaktiv"}</em>${icon("chevron-down")}</span></summary>${definitionForm(r, group)}</details>`).join("")}
+      ${actions.create ? `<details class="rp-rule-new"><summary>${icon("plus")}<span class="rp-rule-title">Yeni ${group === "achievements" ? "nailiyyət" : "tapşırıq"}</span><span class="rp-rule-meta">${icon("chevron-down")}</span></summary>${definitionForm(null, group)}</details>` : ""}`);
   }
   function search() {
     return `<form class="rp-admin-search" data-rpa-search>
@@ -115,9 +115,9 @@ export async function rewardPage(host, heading, actions, current) {
     shell.querySelectorAll("[data-rpa-tab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.rpaTab === tab)));
     if (tab === "overview") {
       content.innerHTML = `<div class="rp-admin-metrics">${[
-        ["Dəvətlər", data.stats.referrals], ["Verilmiş mükafatlar", data.stats.claims], ["Mükafat xalı", data.stats.points],
-        ["Qayda qəbulu", data.stats.acceptances], ["Dayandırılan dəvətlər", data.stats.flagged],
-      ].map(([label, value]) => `<article class="a-panel a-panel-body"><span>${label}</span><strong>${value}</strong></article>`).join("")}</div>${progressForm()}`;
+        ["Dəvətlər", data.stats.referrals, "user-round-plus", "gold"], ["Verilmiş mükafatlar", data.stats.claims, "gift", "ok"], ["Mükafat xalı", data.stats.points, "sparkles", "gold"],
+        ["Qayda qəbulu", data.stats.acceptances, "circle-check", "ok"], ["Dayandırılan dəvətlər", data.stats.flagged, "shield-check", "danger"],
+      ].map(([label, value, sym, tone]) => `<article class="a-panel a-panel-body" data-tone="${tone}"><div class="rp-metric-top"><span>${label}</span><span class="rp-metric-icon">${icon(sym)}</span></div><strong>${value}</strong></article>`).join("")}</div>${progressForm()}`;
     } else if (tab === "daily" || tab === "achievements") {
       content.innerHTML = definitions(tab);
     } else if (tab === "settings") {

@@ -274,10 +274,11 @@
   transition: height 240ms ease, background-color var(--a-ease, 165ms ease);
 }
 .sw-forecast-col.is-active .sw-forecast-bar {
-  background: var(--a-accent);
+  background: linear-gradient(180deg, #ffde63 0%, #f0b90b 100%);
+  box-shadow: 0 2px 8px #f0b90b38;
 }
 .sw-forecast-col.is-active:hover .sw-forecast-bar {
-  background: var(--a-accent-hover);
+  background: linear-gradient(180deg, #ffe580 0%, #ffca28 100%);
 }
 .sw-forecast-day {
   margin-top: 0;
@@ -913,12 +914,14 @@
 
 /* Live Storefront Cart Preview */
 .sw-cart {
-  background: #15171c;
+  background:
+    radial-gradient(circle at 95% 0%, #ffcf2724, transparent 48%),
+    linear-gradient(145deg, #15171d 0%, #1c1f27 100%);
   color: #f6f7f9;
   display: grid;
   gap: 12px;
   border-radius: 14px;
-  border: 1px solid #2b2e37;
+  border: 1px solid #2b2f3a;
   padding: 16px 18px;
   margin-bottom: 6px;
 }

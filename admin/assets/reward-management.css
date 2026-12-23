@@ -21,6 +21,11 @@
   border-radius: 8px;
   font-size: 12.5px;
   font-weight: 640;
+  gap: 7px;
+}
+.rp-admin-tabs .a-button svg {
+  width: 15px;
+  height: 15px;
 }
 .rp-admin-tabs .a-button:hover {
   color: var(--a-ink);
@@ -61,28 +66,54 @@
 }
 .rp-admin-metrics article {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   padding: 16px 18px;
   border-radius: var(--a-radius, 14px);
   background: var(--a-surface);
   border: 1px solid var(--a-line);
-  transition: border-color var(--a-ease, 165ms ease);
+  transition: border-color var(--a-ease, 165ms ease), box-shadow var(--a-ease, 165ms ease);
 }
 .rp-admin-metrics article:hover {
   border-color: color-mix(in srgb, var(--a-accent) 55%, var(--a-line));
+  box-shadow: 0 4px 14px #1018280c;
 }
-.rp-admin-metrics article:first-child {
-  border-left: 3px solid var(--a-accent);
+.rp-metric-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
-.rp-admin-metrics article > span {
+.rp-metric-top > span:first-child {
   font-size: 12px;
   font-weight: 620;
   color: var(--a-muted);
 }
+.rp-metric-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--a-tint);
+  color: var(--a-blue);
+  flex-shrink: 0;
+}
+.rp-metric-icon svg {
+  width: 15px;
+  height: 15px;
+}
+.rp-admin-metrics article[data-tone="ok"] .rp-metric-icon {
+  background: color-mix(in srgb, #1a9c6e 15%, transparent);
+  color: #1a9c6e;
+}
+.rp-admin-metrics article[data-tone="danger"] .rp-metric-icon {
+  background: color-mix(in srgb, #d64550 15%, transparent);
+  color: #d64550;
+}
 .rp-admin-metrics article > strong {
-  font-size: 27px;
+  font-size: 28px;
   line-height: 1;
-  font-weight: 760;
+  font-weight: 780;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
@@ -140,16 +171,66 @@
   color: var(--a-blue);
   flex-shrink: 0;
 }
-.rp-admin-panel summary small {
+.rp-rule-title {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rp-rule-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin-left: auto;
-  padding: 3px 10px;
+}
+.rp-pts {
+  padding: 3px 9px;
   border-radius: 999px;
-  background: var(--a-surface);
-  border: 1px solid var(--a-line);
+  background: var(--a-tint);
+  border: 1px solid color-mix(in srgb, var(--a-accent) 45%, transparent);
+  color: var(--a-blue);
+  font-size: 11.5px;
+  font-weight: 740;
+  font-variant-numeric: tabular-nums;
+}
+.rp-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-style: normal;
+  padding: 3px 9px;
+  border-radius: 999px;
   font-size: 11.5px;
   font-weight: 650;
+  background: var(--a-soft);
+  border: 1px solid var(--a-line);
   color: var(--a-muted);
-  font-variant-numeric: tabular-nums;
+}
+.rp-state::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8d939e;
+}
+.rp-state[data-active="true"] {
+  background: color-mix(in srgb, #1a9c6e 14%, var(--a-surface));
+  border-color: color-mix(in srgb, #1a9c6e 32%, transparent);
+  color: var(--a-ink);
+}
+.rp-state[data-active="true"]::before {
+  background: #1a9c6e;
+}
+.rp-rule-meta svg {
+  width: 16px;
+  height: 16px;
+  color: var(--a-muted);
+  transition: transform 180ms ease;
+}
+.rp-admin-panel details[open] .rp-rule-meta svg {
+  transform: rotate(180deg);
+}
+.rp-admin-panel details.rp-rule-new {
+  border-style: dashed;
 }
 .rp-admin-panel details[open] > form {
   padding: 16px;

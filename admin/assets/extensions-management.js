@@ -107,6 +107,23 @@ const labels = {
 function cell(key, v) {
   if (v == null) return "—";
   if (key.endsWith("_at")) return esc(new Date(v).toLocaleString("az-AZ"));
+  if (key === "amount" && Number.isFinite(Number(v))) {
+    const n = Number(v);
+    const tone = n > 0 ? "pos" : n < 0 ? "neg" : "flat";
+    return `<b class="a-ext-num" data-tone="${tone}">${n > 0 ? "+" : ""}${esc(n)}</b>`;
+  }
+  if (key === "kind" || key === "status" || key === "active") {
+    const raw = String(v);
+    const tone =
+      raw === "earned" || raw === "sent" || raw === "claimed" || raw === "true"
+        ? "ok"
+        : raw === "spent" || raw === "pending" || raw === "ready" || raw === "queued"
+          ? "warn"
+          : raw === "failed" || raw === "cancelled" || raw === "false"
+            ? "danger"
+            : "muted";
+    return `<span class="a-ext-pill" data-tone="${tone}">${esc(labels[raw] ?? raw)}</span>`;
+  }
   return esc(labels[String(v)] ?? v);
 }
 export async function extensionsPage(
@@ -122,7 +139,7 @@ export async function extensionsPage(
     defs = { enabled: ["Sistemi aktiv et", "checkbox"], ...fields[section] };
   main.innerHTML =
     heading +
-    '<section class="a-card a-ext"><h2>Parametrlər</h2><form data-ext-settings class="a-ext-form"></form><div data-ext-config></div><p data-ext-feedback role="status"></p></section><section class="a-card a-ext"><h2>Əməliyyatlar</h2><form data-ext-search><input type="search" name="q" aria-label="Əməliyyatlarda axtar" placeholder="Axtarış" maxlength="100"><button class="a-button">Axtar</button></form><div data-ext-list>Yüklənir…</div><div data-ext-members></div></section>';
+    '<section class="a-card a-ext"><h2>Parametrlər</h2><form data-ext-settings class="a-ext-form"></form><div data-ext-config></div><p data-ext-feedback role="status"></p></section><section class="a-card a-ext"><h2>Əməliyyatlar</h2><form data-ext-search><input type="search" name="q" aria-label="Əməliyyatlarda axtar" placeholder="Axtarış" maxlength="100"><button class="a-button">Axtar</button></form><div data-ext-list><div class="a-ext-skeleton" aria-label="Yüklənir"></div></div><div data-ext-members></div></section>';
   const form = main.querySelector("[data-ext-settings]"),
     list = main.querySelector("[data-ext-list]"),
     status = main.querySelector("[data-ext-feedback]"),
@@ -271,7 +288,7 @@ export async function extensionsPage(
           )
           .join("") +
         "</tbody></table></div>" +
-        (data.rows.length ? "" : "<p>Məlumat tapılmadı.</p>") +
+        (data.rows.length ? "" : '<p class="a-ext-empty">Məlumat tapılmadı.</p>') +
         '<div class="a-sub-pagination"><span>Səhifə ' +
         page +
         '</span><button type="button" class="a-button" data-ext-page="-1" ' +

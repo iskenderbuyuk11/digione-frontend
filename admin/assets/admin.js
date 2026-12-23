@@ -310,7 +310,7 @@ async function render() {
         "telegram-orders",
       ].includes(module.id)
     ) {
-      const { extensionsPage } = await import("./extensions-management.js?v=2");
+      const { extensionsPage } = await import("./extensions-management.js?v=3");
       if (version !== loadVersion) return;
       await extensionsPage(
         main,
@@ -328,7 +328,7 @@ async function render() {
       if (ctx.current()) await salesPage(main, heading(module), module, ctx);
     } else if (module.id === "rewards") {
       const { rewardPage } =
-        await import("./reward-management.js?v=71f6ca8e3c0b");
+        await import("./reward-management.js?v=2");
       await rewardPage(
         main,
         heading(
