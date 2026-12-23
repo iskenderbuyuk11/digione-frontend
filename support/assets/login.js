@@ -1,5 +1,9 @@
 (() => {
   "use strict";
+  try {
+    document.body.dataset.theme = localStorage.getItem("digione-support-theme") ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  } catch {}
   const ui = window.DigioneSupportUI,
     form = document.querySelector("[data-login]"),
     error = document.querySelector("[data-error]");

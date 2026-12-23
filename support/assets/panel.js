@@ -27,6 +27,58 @@
     refreshing = false,
     refreshAgain = false;
   $("[data-sound]").innerHTML = icon(soundEnabled ? "volume-2" : "volume-x");
+  const body = document.body;
+  const drawer = matchMedia("(max-width: 1040px)");
+  const single = matchMedia("(max-width: 740px)");
+  const inspector = matchMedia("(max-width: 1210px)");
+  const closePanels = () => {
+    body.classList.remove("sa-info-open", "sa-nav-open");
+    $("[data-menu]").setAttribute("aria-expanded", String(!drawer.matches && !body.classList.contains("sa-compact")));
+  };
+  $("[data-menu]").onclick = () => {
+    body.classList.remove("sa-info-open");
+    const expanded = drawer.matches
+      ? body.classList.toggle("sa-nav-open")
+      : !body.classList.toggle("sa-compact");
+    $("[data-menu]").setAttribute("aria-expanded", String(expanded));
+  };
+  if (matchMedia("(min-width: 1041px) and (max-width: 1420px)").matches)
+    body.classList.add("sa-compact");
+  closePanels();
+  drawer.addEventListener("change", closePanels);
+  inspector.addEventListener("change", closePanels);
+  $("[data-scrim]").onclick = closePanels;
+  $("[data-overview]").onclick = () => {
+    closePanels();
+    $("[data-empty]").hidden = false;
+    $("[data-thread]").hidden = true;
+    body.classList.add("sa-has-thread");
+  };
+  $("[data-today]").textContent = new Intl.DateTimeFormat("az-AZ", {
+    day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Baku",
+  }).format(new Date());
+  document.querySelectorAll("[data-view]").forEach((item) => {
+    item.onclick = () => $(`[data-filter="${item.dataset.view}"]`).click();
+  });
+  const findMessages = (show) => {
+    $("[data-message-search-form]").hidden = !show;
+    $("[data-find]").setAttribute("aria-expanded", String(show));
+    if (show) $("[data-message-search]").focus();
+    else if (searching) $("[data-clear-search]").click();
+  };
+  $("[data-find]").onclick = () => findMessages($("[data-message-search-form]").hidden);
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
+    if (body.matches(".sa-nav-open,.sa-info-open")) closePanels();
+    else if (!$("[data-templates]").hidden) $("[data-templates]").hidden = true;
+    else if (!$("[data-emoji]").hidden) $("[data-emoji]").hidden = true;
+    else if (!$("[data-transfer]").hidden) $("[data-transfer]").hidden = true;
+    else if (!$("[data-message-search-form]").hidden) findMessages(false);
+  });
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest("[data-templates],[data-templates-toggle]")) $("[data-templates]").hidden = true;
+    if (!event.target.closest("[data-emoji],[data-emoji-toggle]")) $("[data-emoji]").hidden = true;
+  });
   const templates = [
     "Salam! Digione dəstəyinə xoş gəldin. Sənə necə kömək edə bilərəm?",
     "Zəhmət olmasa, sifariş nömrəsini göndər. Şifrə və kart məlumatlarını paylaşma.",
@@ -92,7 +144,23 @@
   }
   async function overview() {
     const d = await request("support/overview");
-    for (const [key, value] of Object.entries(d.counts)) {
+    const { active, waiting, ai, closed } = d.counts;
+    const open = active + waiting + ai, all = open + closed;
+    $("[data-open-count]").textContent = open;
+    let offset = 0;
+    document.querySelectorAll("[data-segment]").forEach((arc) => {
+      const share = all ? 100 * d.counts[arc.dataset.segment] / all : 0;
+      arc.setAttribute("stroke-dasharray", `${share} 100`);
+      arc.setAttribute("stroke-dashoffset", -offset);
+      offset += share;
+    });
+    const online = d.operators.filter((op) => op.status === "online");
+    $("[data-online]").textContent = online.length + " onlayn";
+    $("[data-team]").innerHTML = d.operators.filter((op) => op.status !== "offline")
+      .map((op) => `<div>${ui.avatar(op.name, op.avatar)}<strong>${e(op.name)}</strong>
+        <small class="is-${op.status}">${e(labels[op.status])}</small></div>`).join("") ||
+      '<p class="sa-subtle">Hazırda aktiv operator yoxdur.</p>';
+    for (const [key, value] of Object.entries({ ...d.counts, all })) {
       document
         .querySelectorAll(`[data-count="${key}"]`)
         .forEach((n) => (n.textContent = value));
@@ -109,7 +177,7 @@
       icon("sparkles") +
       (d.aiAvailable
         ? "AI assistent aktivdir"
-        : "AI API açarı konfiqurasiya edilməyib");
+        : "AI assistent aktiv deyil");
     const target = $("[data-transfer-target]"),
       value = target.value;
     target.innerHTML =
@@ -121,6 +189,10 @@
     target.value = value;
   }
   function renderList(total) {
+    const unread = rows.reduce((sum, row) => sum + Number(row.unread || 0), 0);
+    $("[data-unread]").hidden = !unread;
+    $("[data-unread]").textContent = `${unread} oxunmamış`;
+    $("[data-unread]").title = "Yüklənmiş söhbətlərdə oxunmamış mesajlar";
     $("[data-total]").textContent = total;
     $("[data-more]").hidden = rows.length >= total;
     $("[data-list-label]").textContent = {
@@ -202,6 +274,7 @@
       `<dl class="sa-profile-fields">${entries.map(([k, v]) => `<div><dt>${e(k)}</dt><dd>${e(v ?? "—")}</dd></div>`).join("")}</dl>`;
     const accordion = (title, body) =>
       `<details><summary>${e(title)}</summary><div>${body}</div></details>`;
+    const expanded = new Set([...document.querySelectorAll("[data-customer-extra] details[open] summary")].map(n => n.textContent));
     $("[data-customer-extra]").innerHTML = c.guest
       ? ""
       : accordion(
@@ -283,6 +356,9 @@
                 : "Fırlatma yoxdur.",
             )
           : "");
+    document.querySelectorAll("[data-customer-extra] details").forEach((item) => {
+      item.open = expanded.has(item.querySelector("summary").textContent);
+    });
     $("[data-previous]").innerHTML = detail.previous.length
       ? detail.previous
           .map(
@@ -318,12 +394,22 @@
   ui.onReceiptView($("[data-messages]"), read);
   async function select(id) {
     if (sending) return;
+    closePanels();
+    $("[data-transfer]").hidden = true;
+    $("[data-customer-extra]").replaceChildren();
+    $("[data-customer-name]").textContent = "Yüklənir…";
+    $("[data-customer-avatar]").replaceChildren();
+    $("[data-thread-status]").textContent = "";
+    $("[data-details-content]").hidden = true;
+    $("[data-details-empty]").hidden = false;
+    $("[data-thread]").classList.add("is-loading");
     selected = id;
     detail = null;
     loaded = [];
     files = [];
     nonce = null;
     searching = false;
+    findMessages(false);
     $("[data-message-search]").value = "";
     $("[data-clear-search]").hidden = true;
     $("[data-compose] textarea").value = "";
@@ -331,8 +417,6 @@
     $("[data-draft]").hidden = true;
     $("[data-empty]").hidden = true;
     $("[data-thread]").hidden = false;
-    $("[data-details-empty]").hidden = true;
-    $("[data-details-content]").hidden = false;
     $("[data-messages]").innerHTML =
       '<div class="sc-skeleton"></div><div class="sc-skeleton"></div>';
     $("[data-messages]").dataset.rendered = "";
@@ -367,6 +451,9 @@
         (d.operator ? " · " + d.operator.name : "");
       renderMessages();
       renderDetails();
+      $("[data-details-empty]").hidden = true;
+      $("[data-details-content]").hidden = false;
+      $("[data-thread]").classList.remove("is-loading");
       updateControls();
       await read();
     } catch (error) {
@@ -495,7 +582,13 @@
       filter = f.dataset.filter;
       document
         .querySelectorAll("[data-filter]")
-        .forEach((b) => b.classList.toggle("is-active", b === f));
+        .forEach((b) => {
+          b.classList.toggle("is-active", b === f);
+          b.setAttribute("aria-pressed", String(b === f));
+        });
+      closePanels();
+      if (single.matches) body.classList.remove("sa-has-thread");
+      $("[data-list]").scrollTop = 0;
       list().catch(safeError);
     }
   });
@@ -682,8 +775,13 @@
   };
   try {
     document.body.dataset.theme =
-      localStorage.getItem("digione-support-theme") || "light";
+      localStorage.getItem("digione-support-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   } catch {}
+  const themeIcon = () => {
+    $("[data-theme-toggle]").innerHTML = icon(body.dataset.theme === "dark" ? "sun" : "moon");
+  };
+  themeIcon();
+  $("[data-theme-toggle]").addEventListener("click", themeIcon);
   $("[data-sound]").onclick = async () => {
     soundEnabled = ui.sound.toggle();
     $("[data-sound]").innerHTML = icon(soundEnabled ? "volume-2" : "volume-x");
@@ -707,12 +805,14 @@
       safeError(error);
     }
   };
-  $("[data-back]").onclick = () =>
+  $("[data-back]").onclick = $("[data-board-back]").onclick = () =>
     document.body.classList.remove("sa-has-thread");
   $("[data-info]").onclick = () =>
-    document.body.classList.toggle("sa-info-open");
-  $("[data-close-info]").onclick = () =>
-    document.body.classList.remove("sa-info-open");
+    body.classList.toggle(inspector.matches ? "sa-info-open" : "sa-hide-details");
+  $("[data-close-info]").onclick = () => {
+    closePanels();
+    if (!inspector.matches) body.classList.add("sa-hide-details");
+  };
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) schedule();
   });
@@ -724,6 +824,7 @@
         return;
       }
       operator = session.operator;
+      $("[data-operator-name]").textContent = operator.name;
       $("[data-presence]").value = operator.status || "offline";
       $("[data-self]").innerHTML = ui.avatar(operator.name, operator.avatar);
       $("[data-self]").title = operator.name;

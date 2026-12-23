@@ -12,10 +12,10 @@
     />
     <script src="/assets/js/runtime-config.js?v=d04f087c8497" defer></script>
     <link rel="stylesheet" href="/assets/css/live-chat.css?v=9f6c93cef80e" />
-    <link rel="stylesheet" href="/support-assets/panel.css?v=3984607e311f" />
+    <link rel="stylesheet" href="/support-assets/panel.css?v=desk-4" />
     <script src="/assets/vendor/socket.io.min.js?v=d5d79a35039e" defer></script>
     <script src="/assets/js/support-shared.js?v=e8896fc8d80a" defer></script>
-    <script src="/support-assets/panel.js?v=84e5379d2f28" defer></script>
+    <script src="/support-assets/panel.js?v=desk-4" defer></script>
     <link rel="stylesheet" href="/assets/css/brand-logos.css?v=88daaa4af005" />
     <script src="/assets/js/branding.js?v=d2ce043e28da" defer></script>
   </head>
@@ -33,117 +33,65 @@
       <p>Dəstək masası hazırlanır…</p>
     </div>
     <div class="sa-shell" hidden data-shell>
-      <nav class="sa-rail" aria-label="Dəstək alətləri">
-        <a
-          href="/support-admin"
-          class="sa-brand-mark"
-          aria-label="Digione Dəstək"
-          ><img
-            class="dg-logo"
-            data-digione-logo="mark"
-            src="/assets/brands/digione-mark-light.png?v=20261206"
-            width="328"
-            height="266"
-            alt="" /></a
-        ><button
-          class="is-selected"
-          type="button"
-          data-icon="inbox"
-          aria-label="Söhbətlər"
-        ></button
-        ><span class="sa-rail-spacer"></span
-        ><button
-          type="button"
-          data-sound
-          data-icon="volume-x"
-          aria-label="Bildiriş səsini aktiv et"
-          title="Bildiriş səsi"
-        ></button
-        ><button
-          type="button"
-          data-theme-toggle
-          data-icon="moon"
-          aria-label="Gecə və gündüz rejimi"
-          title="Görünüşü dəyiş"
-        ></button
-        ><button
-          type="button"
-          data-logout
-          data-icon="log-out"
-          aria-label="Hesabdan çıx"
-          title="Hesabdan çıx"
-        ></button
-        ><span class="sa-self" data-self></span>
-      </nav>
       <header class="sa-top">
-        <div class="sa-top-title">
-          <small>OPERATOR İŞ MASASI</small>
-          <h1>Digione Dəstək</h1>
-        </div>
-        <div class="sa-metrics">
-          <div>
-            <i class="sa-dot"></i
-            ><span>Gözləyən <strong data-stat="waiting">—</strong></span>
-          </div>
-          <div>
-            <span>Aktiv <strong data-stat="active">—</strong></span>
-          </div>
-          <div>
-            <span>Orta ilk cavab <strong data-stat="average">—</strong></span>
-          </div>
-        </div>
-        <span class="sa-connection" data-connection>Qoşulur…</span
-        ><label class="sa-presence"
-          ><i></i><span class="sr-only">Operator statusu</span
-          ><select data-presence>
-            <option value="online">Onlayn</option>
-            <option value="busy">Məşğul</option>
-            <option value="offline">Oflayn</option>
-          </select></label
-        >
+        <button type="button" class="sa-menu" data-menu data-icon="menu" aria-controls="sa-nav" aria-label="Menyunu aç və ya yığ" title="Menyu"></button>
+        <a href="/support-admin" class="sa-brand-mark" aria-label="Digione Dəstək">
+          <img class="dg-logo" data-digione-logo="mark" src="/assets/brands/digione-mark-light.png?v=20261206" alt="" width="36" height="36" />
+          <strong>Digione</strong>
+        </a>
+        <h1>Dəstək</h1>
+        <span class="sa-connection" data-connection>Qoşulur…</span>
+        <button type="button" data-sound data-icon="volume-x" aria-label="Bildiriş səsi" title="Bildiriş səsi"></button>
+        <button type="button" data-theme-toggle data-icon="moon" aria-label="Görünüşü dəyiş" title="Görünüşü dəyiş"></button>
+        <label class="sa-presence"><i></i><span class="sr-only">Operator statusu</span>
+          <select data-presence>
+            <option value="online">Onlayn</option><option value="busy">Məşğul</option><option value="offline">Oflayn</option>
+          </select><span data-icon="chevron-down"></span>
+        </label>
       </header>
+      <button class="sa-scrim" type="button" data-scrim aria-label="Paneli bağla"></button>
+      <nav class="sa-rail" id="sa-nav" aria-label="Dəstək alətləri">
+        <button class="sa-overview-link" type="button" data-overview title="İcmal" aria-label="İcmal"><span data-icon="layout-dashboard"></span><span>İcmal</span></button>
+        <div class="sa-filters" aria-label="Söhbət filtrləri">
+          <h2>Gələnlər</h2>
+          <button type="button" data-filter="all" title="Bütün söhbətlər" aria-label="Bütün söhbətlər" class="is-active" aria-pressed="true">
+            <span data-icon="inbox"></span><span>Bütün söhbətlər</span><b data-count="all">—</b>
+          </button>
+          
+          <button type="button" data-filter="mine" title="Mənim söhbətlərim" aria-label="Mənim söhbətlərim" class="" aria-pressed="false">
+            <span data-icon="user-round"></span><span>Mənim söhbətlərim</span><b data-count="mine">—</b>
+          </button>
+          <h2>Status</h2>
+          <button type="button" data-filter="waiting" title="Gözləyənlər" aria-label="Gözləyənlər" class="" aria-pressed="false">
+            <span data-icon="clock"></span><span>Gözləyənlər</span><b data-count="waiting">—</b>
+          </button>
+          
+          <button type="button" data-filter="active" title="Aktiv söhbətlər" aria-label="Aktiv söhbətlər" class="" aria-pressed="false">
+            <span data-icon="messages-square"></span><span>Aktiv söhbətlər</span><b data-count="active">—</b>
+          </button>
+          
+          <button type="button" data-filter="ai" title="AI dəstəyi" aria-label="AI dəstəyi" class="" aria-pressed="false">
+            <span data-icon="sparkles"></span><span>AI dəstəyi</span><b data-count="ai">—</b>
+          </button>
+          
+          <button type="button" data-filter="closed" title="Tamamlanmış" aria-label="Tamamlanmış" class="" aria-pressed="false">
+            <span data-icon="circle-check"></span><span>Tamamlanmış</span><b data-count="closed">—</b>
+          </button>
+        </div>
+        <div class="sa-operator">
+          <span data-self></span><div><strong data-operator-name></strong><small>Operator</small></div>
+          <button type="button" data-logout data-icon="log-out" aria-label="Hesabdan çıx" title="Hesabdan çıx"></button>
+        </div>
+      </nav>
       <aside class="sa-inbox">
         <div class="sa-inbox-title">
           <h2>Söhbətlər <span data-total>0</span></h2>
-          <button
-            type="button"
-            data-refresh
-            data-icon="refresh-cw"
-            aria-label="Siyahını yenilə"
-          ></button>
+          <button type="button" data-refresh data-icon="refresh-cw" aria-label="Siyahını yenilə" title="Yenilə"></button>
         </div>
-        <label class="sa-search"
-          ><span data-icon="search"></span
-          ><input
-            type="search"
-            data-customer-search
-            placeholder="Müştəri və ya söhbət axtar…"
-            aria-label="Müştəri axtarışı"
-        /></label>
-        <nav class="sa-filters" aria-label="Söhbət filtrləri">
-          <button type="button" data-filter="all" class="is-active">
-            <span data-icon="inbox"></span>Bütün söhbətlər</button
-          ><button type="button" data-filter="waiting">
-            <span data-icon="clock"></span>Operator gözləyənlər
-            <b data-count="waiting">0</b></button
-          ><button type="button" data-filter="active">
-            <span data-icon="messages-square"></span>Aktiv söhbətlər
-            <b data-count="active">0</b></button
-          ><button type="button" data-filter="ai">
-            <span data-icon="sparkles"></span>AI cavablandırır
-            <b data-count="ai">0</b></button
-          ><button type="button" data-filter="mine">
-            <span data-icon="user-round"></span>Mənim söhbətlərim
-            <b data-count="mine">0</b></button
-          ><button type="button" data-filter="closed">
-            <span data-icon="circle-check"></span>Tamamlanmış
-            <b data-count="closed">0</b>
-          </button>
-        </nav>
-        <div class="sa-list-title">
-          <span data-list-label>Son söhbətlər</span
-          ><span data-icon="list-filter"></span>
-        </div>
+        <label class="sa-search"><span data-icon="search"></span>
+          <input type="search" data-customer-search placeholder="Ad, e-poçt və ya söhbət ID-si" aria-label="Müştəri axtarışı"/>
+        </label>
+        <div class="sa-list-title"><span data-list-label>Son söhbətlər</span><span data-unread hidden></span></div>
         <div class="sa-conversations" data-list>
           <div class="sc-skeleton"></div>
           <div class="sc-skeleton"></div>
@@ -151,27 +99,48 @@
         <button type="button" class="sa-more" data-more hidden>
           Daha çox söhbət
         </button>
-        <div class="sa-inbox-foot">
-          <i class="sa-dot"></i
-          ><span>Bütün müraciətlər təhlükəsiz saxlanılır.</span>
-        </div>
       </aside>
       <main class="sa-chat">
-        <div class="sa-welcome" data-empty>
-          <div class="sa-welcome-orbit">
-            <span data-icon="messages-square"></span>
+        <section class="sa-overview" data-empty aria-label="Dəstək icmalı">
+          <div class="sa-board">
+            <div class="sa-board-head">
+              <button class="sa-mobile-back" type="button" data-board-back data-icon="arrow-left" aria-label="Söhbətlərə qayıt"></button>
+              <div><h2>İcmal</h2><p data-today></p></div>
+              <button type="button" class="sa-primary" data-show-waiting>Növbəyə bax <span data-icon="arrow-right"></span></button>
+            </div>
+            <div class="sa-metrics">
+              <button type="button" data-view="all"><span data-icon="inbox"></span>Ümumi söhbət<strong data-count="all">—</strong></button>
+              <button type="button" data-view="waiting"><span data-icon="clock"></span>Növbədə<strong data-count="waiting">—</strong></button>
+              <div><span data-icon="history"></span>Orta gözləmə<strong data-stat="average">—</strong><small>Son 7 gün</small></div>
+            </div>
+            <section class="sa-card">
+              <h3>Söhbətlərin bölgüsü</h3>
+              <div class="sa-breakdown">
+                <div class="sa-ring">
+                  <svg viewBox="0 0 120 120" aria-hidden="true">
+                    <circle cx="60" cy="60" r="51"></circle>
+                    <circle class="is-active" data-segment="active" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="0 100"></circle>
+                    <circle class="is-waiting" data-segment="waiting" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="0 100"></circle>
+                    <circle class="is-ai" data-segment="ai" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="0 100"></circle>
+                    <circle class="is-closed" data-segment="closed" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="0 100"></circle>
+                  </svg>
+                  <div><strong data-open-count>—</strong>Açıq</div>
+                </div>
+                <div class="sa-legend">
+                  <button type="button" class="is-active" data-view="active"><i></i>Aktiv söhbətlər<b data-count="active">—</b></button>
+                  <button type="button" class="is-waiting" data-view="waiting"><i></i>Gözləyənlər<b data-count="waiting">—</b></button>
+                  <button type="button" class="is-ai" data-view="ai"><i></i>AI dəstəyi<b data-count="ai">—</b></button>
+                  <button type="button" class="is-closed" data-view="closed"><i></i>Tamamlanmış<b data-count="closed">—</b></button>
+                </div>
+              </div>
+            </section>
+            <section class="sa-card sa-team">
+              <h3>Komanda <small data-online></small></h3>
+              <div data-team></div>
+              <div class="sa-ai-status" data-ai-status></div>
+            </section>
           </div>
-          <span class="sa-eyebrow">HƏR SÖHBƏT BİR ƏLAQƏDİR</span>
-          <h2>Yaxşı dəstək buradan başlayır.</h2>
-          <p>
-            Tarixçəyə baxmaq, müraciəti qəbul etmək və cavab yazmaq üçün soldan
-            bir söhbət seç.
-          </p>
-          <div class="sa-ai-status" data-ai-status></div>
-          <button type="button" class="sa-primary" data-show-waiting>
-            Gözləyən müraciətlərə bax <span data-icon="arrow-right"></span>
-          </button>
-        </div>
+        </section>
         <div class="sa-thread" hidden data-thread>
           <header class="sa-thread-head">
             <button
@@ -186,9 +155,8 @@
               <h2 data-customer-name></h2>
               <p data-thread-status></p>
             </div>
-            <button
-              type="button"
-              data-info
+            <button type="button" data-find data-icon="search" title="Mesaj axtar" aria-label="Mesaj axtar" aria-expanded="false"></button>
+            <button type="button" data-info
               data-icon="panel-right"
               aria-label="Müştəri məlumatları"
             ></button>
@@ -213,7 +181,7 @@
               Operatora ötür
             </button>
           </div>
-          <form class="sa-message-search" data-message-search-form>
+          <form class="sa-message-search" hidden data-message-search-form>
             <span data-icon="search"></span
             ><input
               type="search"
@@ -286,7 +254,7 @@
               ><button type="button" class="sa-ai-draft-button" data-ai-draft>
                 <span data-icon="sparkles"></span>AI təklifi</button
               ><span></span><small>Enter — göndər</small
-              ><button type="submit" class="sa-primary" data-send disabled>
+              ><button type="submit" class="sa-primary" data-send aria-label="Mesajı göndər" disabled>
                 Göndər <span data-icon="send"></span>
               </button>
             </div>
@@ -320,11 +288,11 @@
           <div data-profile></div>
           <div data-customer-extra></div>
           <details class="sa-detail-section" open>
-            <summary>Son sifarişlər</summary>
+            <summary><span data-icon="shopping-bag"></span>Son sifarişlər</summary>
             <div data-orders></div>
           </details>
           <details class="sa-detail-section" open>
-            <summary>Əvvəlki müraciətlər</summary>
+            <summary><span data-icon="messages-square"></span>Əvvəlki müraciətlər</summary>
             <div data-previous></div>
           </details>
           <details class="sa-detail-section" open>
@@ -345,7 +313,7 @@
             <div data-notes></div>
           </details>
           <details class="sa-detail-section" open>
-            <summary>Söhbətin fəaliyyəti</summary>
+            <summary><span data-icon="history"></span>Söhbətin fəaliyyəti</summary>
             <div data-history></div>
           </details>
         </div>
@@ -355,7 +323,7 @@
     <dialog class="sa-order-dialog" data-order-dialog>
       <div>
         <h2>Sifariş detalları</h2>
-        <button type="button" data-order-close aria-label="Bağla">Bağla</button>
+        <button type="button" data-order-close aria-label="Bağla" data-icon="x"></button>
       </div>
       <section data-order-body></section>
     </dialog>

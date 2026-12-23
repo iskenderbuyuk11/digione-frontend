@@ -12,9 +12,9 @@
     />
     <script src="/assets/js/runtime-config.js?v=d04f087c8497" defer></script>
     <link rel="stylesheet" href="/assets/css/live-chat.css?v=9f6c93cef80e" />
-    <link rel="stylesheet" href="/support-assets/panel.css?v=3984607e311f" />
+    <link rel="stylesheet" href="/support-assets/panel.css?v=desk-4" />
     <script src="/assets/js/support-shared.js?v=e8896fc8d80a" defer></script>
-    <script src="/support-assets/login.js?v=4288580417a5" defer></script>
+    <script src="/support-assets/login.js?v=desk-4" defer></script>
     <link rel="stylesheet" href="/assets/css/brand-logos.css?v=88daaa4af005" />
     <script src="/assets/js/branding.js?v=d2ce043e28da" defer></script>
   </head>
@@ -32,9 +32,9 @@
           height="218"
           alt=""
         /><small>DƏSTƏK</small></a
-      ><span class="sa-eyebrow">KOMANDAMIZ ÜÇÜN</span>
-      <h1>Dəstək masasına xoş gəldin.</h1>
-      <p>Müştərilərinə kömək etmək üçün operator hesabına daxil ol.</p>
+      ><span class="sa-eyebrow">Operator paneli</span>
+      <h1>Hesabınıza daxil olun</h1>
+      <p>Digione dəstək komandasının iş masası.</p>
       <form data-login>
         <label
           >E-poçt ünvanı<input
@@ -43,7 +43,7 @@
             autocomplete="username"
             required
             maxlength="254"
-            placeholder="ad@gmail.com" /></label
+            placeholder="ad@digione.az" /></label
         ><label
           >Şifrə<input
             type="password"
@@ -53,13 +53,10 @@
             maxlength="128"
             placeholder="Şifrənizi daxil edin"
         /></label>
-        <p class="sa-login-foot">
-          Operator e-poçt ünvanınız və Digione hesabınızın şifrəsi ilə daxil
-          olun.
-        </p>
+
         <p class="sa-login-error" role="alert" data-error hidden></p>
         <button type="submit" class="sa-primary">
-          Təhlükəsiz daxil ol <span data-arrow></span>
+          Daxil ol <span data-arrow></span>
         </button>
       </form>
       <p class="sa-login-foot">
@@ -68,14 +65,25 @@
       </p>
     </main>
     <aside class="sa-login-aside">
-      <div class="sa-login-art">
-        <span></span><span></span><span></span>
-        <div data-chat-art></div>
+      <div class="sa-login-art" aria-hidden="true">
+        <svg viewBox="0 0 400 320" fill="none">
+          <g stroke="currentColor" stroke-width="1.4">
+            <circle cx="200" cy="156" r="147" opacity=".14"/><circle cx="200" cy="156" r="112" opacity=".24"/>
+            <path d="M32 156H368M200 0V319" stroke-dasharray="3 7" opacity=".24"/>
+          </g>
+          <g transform="rotate(-9 170 140)">
+            <path fill="#fff" d="M77 70h177q23 0 23 23v73q0 23-23 23H114l-44 31v-32q-16-6-16-22V93q0-23 23-23"/>
+            <path stroke="#202326" stroke-width="10" stroke-linecap="round" d="M91 116h141m-141 28h76"/>
+          </g>
+          <g transform="rotate(8 258 211)">
+            <path fill="#ffda22" stroke="#16181b" stroke-width="6" d="M199 152h128q23 0 23 23v51q0 23-23 23h-2v29l-42-29h-84q-23 0-23-23v-51q0-23 23-23Z"/>
+            <path stroke="#17191b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" d="m237 202 15 15 33-34"/>
+          </g>
+        </svg>
       </div>
-      <span class="sa-eyebrow">İNSANLAR. ƏLAQƏLƏR. HƏLLƏR.</span>
-      <h2>Hər suala diqqət.<br />Hər müştəriyə dəyər.</h2>
-      <p>AI dəstəyi və canlı komanda — eyni söhbətdə, bir yerdə.</p>
-      <small>Digione Dəstək İş Masası</small>
+      <h2>Digione Dəstək</h2>
+      <p>Canlı söhbətlər, sifarişlər və komanda qeydləri bir iş masasında.</p>
+      <small><span data-chat-art></span> Operator girişi</small>
     </aside>
   </body>
 </html>
