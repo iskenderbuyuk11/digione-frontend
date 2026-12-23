@@ -472,27 +472,40 @@ async function offerEditor(main, heading, ctx, path, write) {
   main.innerHTML =
     heading +
     `<div class="sw sw-offers">
-    <form class="a-panel sw-settings"><label><input type="checkbox" name="enabled" ${settings.enabled ? "checked" : ""}> Təkliflər aktivdir</label>
-      <label><input type="checkbox" name="automatic" ${settings.automatic === false ? "" : "checked"}> Avtomatik təkliflər</label>
-      <label>Min. ₼ <input type="number" name="minPrice" required min="0.01" max="1000" step="0.01" value="${settings.minPrice}"></label>
-      <label>Maks. ₼ <input type="number" name="maxPrice" required min="0.01" max="1000" step="0.01" value="${settings.maxPrice}"></label>
-      ${write ? `<button class="a-button a-button--primary">${icon("check")} Dəyişiklikləri saxla</button>` : ""}
+    <form class="a-panel sw-settings">
+      <div class="sw-settings-row">
+        <label class="sw-toggle-pill"><input type="checkbox" name="enabled" ${settings.enabled ? "checked" : ""}><span>Təkliflər aktivdir</span></label>
+        <label class="sw-toggle-pill"><input type="checkbox" name="automatic" ${settings.automatic === false ? "" : "checked"}><span>Avtomatik təkliflər</span></label>
+        <div class="sw-range-group">
+          <label>Min. ₼ <input type="number" name="minPrice" required min="0.01" max="1000" step="0.01" value="${settings.minPrice}"></label>
+          <label>Maks. ₼ <input type="number" name="maxPrice" required min="0.01" max="1000" step="0.01" value="${settings.maxPrice}"></label>
+        </div>
+        ${write ? `<button class="a-button a-button--primary">${icon("check")} Dəyişiklikləri saxla</button>` : ""}
+      </div>
       <small>Qiymət aralığı yalnız avtomatik təkliflərə aiddir. Eyni əlavə məhsul üçün ilk uyğun qayda tətbiq edilir. Tarixlər cihazın yerli vaxtı ilə göstərilir.</small>
     </form>
     <div class="sw-layout">
     ${
       write
         ? `<aside class="a-panel sw-picker">
+      <div class="sw-picker-head"><h3>Məhsul seçici</h3><small>Əsas və ya əlavə məhsul əlavə edin</small></div>
       <select aria-label="Seçim növü"><option value="main">Əsas məhsul seç</option><option value="target">Əlavə məhsul seç</option><option value="auto">Avtomatik təklif siyahısı</option></select>
-      <input type="search" placeholder="Ad və ya ID ilə axtar" aria-label="Məhsul axtar">
+      <div class="sw-search">${icon("search")}<input type="search" placeholder="Ad və ya ID ilə axtar" aria-label="Məhsul axtar"></div>
       <div data-list></div><div class="sw-pager"><button class="a-button" data-prev>Əvvəlki</button><button class="a-button" data-next>Növbəti</button></div>
     </aside>`
         : ""
     }
-    <div class="sw-right"><section class="a-panel sw-studio"><h2>Əsas məhsul</h2><div data-main></div>
-    <h2>Səbətdə önizləmə</h2><div data-preview></div>
+    <div class="sw-right"><section class="a-panel sw-studio">
+      <div class="sw-studio-block">
+        <div class="sw-studio-head"><h2>Əsas məhsul</h2><span class="sw-studio-hint">Önizləmə üçün seçilmiş</span></div>
+        <div data-main></div>
+      </div>
+      <div class="sw-studio-block">
+        <div class="sw-studio-head"><h2>Səbətdə önizləmə</h2><span class="sw-preview-badge">Canlı görünüş</span></div>
+        <div data-preview></div>
+      </div>
     </section>
-    <section class="a-panel sw-studio"><h2>Qaydalar və satışlar</h2><small>Ödənilmiş sifarişlərdəki uyğun məhsulların sayı və kuponlardan əvvəlki dəyəri göstərilir. Qaydaları sürüşdürərək prioriteti dəyişin.</small><div data-rules></div></section></div>
+    <section class="a-panel sw-studio"><div class="sw-studio-head"><h2>Qaydalar və satışlar</h2><span class="sw-studio-count" data-rules-count>${rules.length} qayda</span></div><small>Ödənilmiş sifarişlərdəki uyğun məhsulların sayı və kuponlardan əvvəlki dəyəri göstərilir. Qaydaları sürüşdürərək prioriteti dəyişin.</small><div data-rules></div></section></div>
     </div></div>`;
   const root = main.querySelector(".sw"),
     get = (s) => root.querySelector(s),
@@ -518,9 +531,9 @@ async function offerEditor(main, heading, ctx, path, write) {
       )
       .slice(0, 3);
     get("[data-preview]").innerHTML =
-      `<div class="sw-cart"><b>Alışını tamamla</b><small>Uyğun əlavə məhsullar</small>${
+      `<div class="sw-cart"><div class="sw-cart-head"><div><b>Alışını tamamla</b><small>Uyğun əlavə məhsullar</small></div><span class="sw-cart-tag">${icon("sparkles")} Təklif</span></div>${
         form.elements.enabled.checked && visible.length
-          ? visible
+          ? `<div class="sw-cart-items">${visible
               .map((r) => {
                 const p = product(r.productId),
                   normal = Math.round(p.price * 100);
@@ -537,36 +550,46 @@ async function offerEditor(main, heading, ctx, path, write) {
                     ),
                   ),
                 );
-                return `<div class="sw-item">${pic(p)}<div>${esc(p.name)}<small>${price < normal ? `<s>${money(normal)}</s> ` : ""}${money(price)}</small></div></div>`;
+                return `<div class="sw-item">${pic(p)}<div><strong>${esc(p.name)}</strong><small>${price < normal ? `<s>${money(normal)}</s> ` : ""}${money(price)}</small></div></div>`;
               })
-              .join("")
-          : "<p>Aktiv xüsusi təklif yoxdur.</p>"
+              .join("")}</div>`
+          : '<p class="sw-cart-empty">Aktiv xüsusi təklif yoxdur.</p>'
       }</div><small>Önizləmə kataloq qiymətinə əsaslanır. Mağaza mövcud stoku, variantları və cari endirimləri nəzərə alır.</small>`;
   }
   function draw() {
+    const mainIds = [...new Set(rules.map((r) => r.mainId))];
     get("[data-main]").innerHTML =
-      (selected ? description(product(selected)) : "Əsas məhsul seçilməyib.") +
-      `<div class="sw-actions">${[...new Set(rules.map((r) => r.mainId))].map((id) => `<button class="a-button" data-main-id="${esc(id)}" aria-pressed="${id === selected}">${esc(product(id).name)}</button>`).join("")}</div>
-      <details><summary>Avtomatik təklif siyahısı · ${preferred.size || "Bütün məhsullar"}</summary>${[...preferred].map((id) => `<div class="sw-item">${description(product(id))}${write ? `<button class="a-button" data-drop="${esc(id)}" aria-label="Siyahıdan çıxar">${icon("x")}</button>` : ""}</div>`).join("")}</details>`;
+      `<div class="sw-main-card">${selected ? description(product(selected)) : '<p class="sw-empty-inline">Soldakı siyahıdan əsas məhsul seçin.</p>'}</div>` +
+      (mainIds.length
+        ? `<div class="sw-main-pills">${mainIds.map((id) => `<button type="button" class="a-button" data-main-id="${esc(id)}" aria-pressed="${id === selected}">${esc(product(id).name)}</button>`).join("")}</div>`
+        : "") +
+      `<details class="sw-auto-list"><summary><span>Avtomatik təklif siyahısı</span><b>${preferred.size || "Bütün məhsullar"}</b></summary><div class="sw-auto-items">${preferred.size ? [...preferred].map((id) => `<div class="sw-auto-row">${description(product(id))}${write ? `<button type="button" class="a-button" data-drop="${esc(id)}" aria-label="Siyahıdan çıxar">${icon("x")}</button>` : ""}</div>`).join("") : '<p class="sw-empty-inline">Xüsusi seçim edilməyib — qiymət aralığına uyğun bütün məhsullar göstərilir.</p>'}</div></details>`;
+    const rc = get("[data-rules-count]");
+    if (rc) rc.textContent = rules.length + " qayda";
     preview();
     board.innerHTML =
       rules
         .map((r, i) => {
           const s = stats.get(r.id);
-          const state = !r.enabled
-            ? "Deaktiv"
+          const [state, stateCode] = !r.enabled
+            ? ["Deaktiv", "cancelled"]
             : r.endsAt && Date.parse(r.endsAt) <= Date.now()
-              ? "Bitib"
+              ? ["Bitib", "expired"]
               : r.startsAt && Date.parse(r.startsAt) > Date.now()
-                ? "Planlanıb"
-                : "Aktiv";
-          return `<article draggable="${write}" data-rule="${i}"><div class="sw-item"><strong>${i + 1}</strong>${description(product(r.mainId))}${icon("arrow-right")}${description(product(r.productId))}</div>
+                ? ["Planlanıb", "pending"]
+                : ["Aktiv", "active"];
+          return `<article class="sw-rule" draggable="${write}" data-rule="${i}">
+      <div class="sw-rule-top">
+        <span class="sw-rule-index" title="Prioritet">${i + 1}</span>
+        <div class="sw-rule-pair">${description(product(r.mainId))}<span class="sw-rule-arrow">${icon("arrow-right")}</span>${description(product(r.productId))}</div>
+        ${tag(stateCode, state)}
+      </div>
       <fieldset ${write ? "" : "disabled"}><label>Qiymət<select name="kind">${pick({ standard: "Kataloq", percent: "Endirim (%)", price: "Xüsusi (₼)" }, r.kind)}</select></label>
       <label>Dəyər<input name="value" type="number" step="0.01" min="0.01" max="${r.kind === "percent" ? 99.99 : 1000000}" required value="${r.value}" ${r.kind === "standard" ? "disabled" : ""}></label>
       ${["startsAt", "endsAt"].map((k) => `<label>${k === "startsAt" ? "Başlayır" : "Bitir"}<input type="datetime-local" name="${k}" value="${localTime(r[k])}"></label>`).join("")}</fieldset>
-      <div class="sw-actions"><label><input name="enabled" type="checkbox" ${r.enabled ? "checked" : ""} ${write ? "" : "disabled"}> ${state}</label>
-      <small>${s?.orders || 0} sifariş · ${s?.units || 0} ədəd · ${money(s?.cents)}</small>
-      ${write ? `${i ? action("up", "Yuxarı", "arrow-up") : ""}${i < rules.length - 1 ? action("down", "Aşağı", "arrow-down") : ""}${action("delete", "Sil", "trash-2")}` : ""}</div></article>`;
+      <div class="sw-rule-foot"><label class="sw-rule-toggle"><input name="enabled" type="checkbox" ${r.enabled ? "checked" : ""} ${write ? "" : "disabled"}><span>${state}</span></label>
+      <div class="sw-rule-stats"><span>${s?.orders || 0} sifariş</span><span>${s?.units || 0} ədəd</span><b>${money(s?.cents)}</b></div>
+      <div class="sw-actions">${write ? `${i ? action("up", "Yuxarı", "arrow-up") : ""}${i < rules.length - 1 ? action("down", "Aşağı", "arrow-down") : ""}${action("delete", "Sil", "trash-2")}` : ""}</div></div></article>`;
         })
         .join("") ||
       empty(

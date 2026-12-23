@@ -1,4 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="security" viewBox="0 0 200 144">
+    <g stroke="#151515" stroke-width="3" stroke-linejoin="round">
+      <path fill="#e7ad00" d="M93 6 39 26v37q0 46 54 74h12q54-28 54-74V26L105 6Z"/>
+      <path fill="#ffda15" d="m93 6 54 20v37q0 46-54 74Q39 109 39 63V26Z"/>
+      <path fill="#ffd21a" stroke="#fff2a3" d="m93 18 43 16v29q0 38-43 61-43-23-43-61V34Z"/>
+      <path fill="none" stroke-width="9" d="M76 64V52a17 17 0 0 1 34 0v12"/>
+      <rect x="65" y="60" width="56" height="40" rx="8" fill="#292929"/>
+      <path fill="#ffda15" stroke="none" d="M90 80a6 6 0 1 1 6 0l2 10H88Z"/>
+      <circle cx="147" cy="101" r="24" fill="#222"/>
+      <path d="m136 101 8 8 15-17" fill="none" stroke="#ffda15" stroke-width="6" stroke-linecap="round"/>
+    </g>
+  </symbol>
   <symbol id="orders" viewBox="0 0 200 144">
     <g stroke="#151515" stroke-width="3" stroke-linejoin="round">
       <path fill="#ffda15" d="M32 41 98 9l67 30-67 34z"/>

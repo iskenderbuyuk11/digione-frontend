@@ -399,3 +399,20 @@
   .cd-hub .cd-button:hover svg { transform: translateX(2px); }
   .cd-hub .cd-surface:hover .cd-tile svg { transform: rotate(-6deg); }
 }
+.cd-hub .cd-security form {
+  grid-template-columns: minmax(0, 1.35fr) minmax(255px, 1fr);
+  gap: var(--hub-gap);
+}
+.cd-hub .cd-security .cd-field { margin: 0; font-weight: 700; }
+.cd-hub .cd-security input { min-height: 48px; }
+.cd-hub .cd-security-hints :is(ul, li, p, a), .cd-hub .cd-password-save { margin: 0; }
+.cd-hub .cd-security-hints ul { display: grid; gap: 12px; padding-bottom: 16px; }
+.cd-hub .cd-security-hints p { color: var(--hub-muted); line-height: 1.6; font-size: 14px; }
+.cd-hub .cd-security-hints li.is-met { color: var(--dg-text); }
+.cd-hub .cd-security-hints li.is-met svg { color: #19a76e; }
+.cd-hub .cd-security .cd-button { justify-self: start; }
+.cd-hub .cd-password-save [hidden] { display: none; }
+@container hub (max-width: 680px) {
+  .cd-hub .cd-security form { grid-template-columns: minmax(0, 1fr); }
+  .cd-hub .cd-security .cd-button { width: 100%; }
+}

@@ -282,6 +282,7 @@
     renderTab();
   }
   const sections = {
+    security: ["Hesabım", "Hesabınızın şifrəsini buradan idarə edin."],
     legal: ["Hesabım", "Qəbul etdiyiniz sənədlər və şəxsi məlumat seçimləriniz."],
     orders: ["Alış-veriş", "Sifarişlərinizi izləyin və məhsul kodlarına baxın."],
     payments: ["Alış-veriş", "Ödəniş və geriödəmə tarixçəniz."],
@@ -676,30 +677,29 @@
   }
   function security(content) {
     const canChange = summary.customer.has_password !== false;
-    content.innerHTML = `<section class="cd-card cd-security">
-      <div class="cd-player-title">${icon("shield-check")}<h1>Təhlükəsizlik</h1></div>
+    content.innerHTML = `<section class="cd-security">
       ${canChange ? `<form data-password-form novalidate>
-        <div class="cd-password-fields">
-          <h2>Şifrəni dəyiş</h2>
+        <div class="cd-surface cd-password-fields">
+          <h2>${icon("lock-keyhole")}Şifrəni dəyiş</h2>
           ${field("currentPassword", "Cari şifrə", "", "password", 'required autocomplete="current-password" maxlength="128"')}
           ${field("newPassword", "Yeni şifrə", "", "password", 'required minlength="14" maxlength="128" autocomplete="new-password"')}
           ${field("confirmPassword", "Yeni şifrəni təkrarlayın", "", "password", 'required minlength="14" maxlength="128" autocomplete="new-password"')}
+          <div class="cd-password-save">
+            <p class="cd-form-status" data-form-status hidden role="alert"></p>
+            <button type="submit" class="cd-button cd-button--primary">${icon("lock-keyhole")}Şifrəni yenilə</button>
+          </div>
         </div>
-        <div class="cd-security-hints">
-          <div class="cd-player-title">${icon("lock-keyhole")}<h2>Yeni şifrə</h2></div>
+        <aside class="cd-surface cd-security-hints">
+          <h2>${icon("shield-check")}Şifrə tələbləri</h2>
           <ul>
             <li data-length>${icon("circle-check")}14–128 simvol</li>
             <li data-match>${icon("circle-check")}Hər iki şifrə eynidir</li>
           </ul>
           <p>Şifrəni yenilədikdə digər cihazlarda hesabınızdan çıxış ediləcək.</p>
           <a href="/forgot-password">Şifrəni unutmusunuz? ${icon("arrow-up-right")}</a>
-        </div>
-        <div class="cd-password-save">
-          <p class="cd-form-status" data-form-status hidden role="alert"></p>
-          <button type="submit" class="cd-button cd-button--primary">${icon("lock-keyhole")}Şifrəni yenilə</button>
-        </div>
-      </form>` : `<h2>Hesab şifrəsi yarat</h2><p>Şifrə təyin etmək üçün e-poçtunuza bərpa keçidi göndərin.</p>
-        <a class="cd-button cd-button--primary" href="/forgot-password">Şifrə yarat</a>`}
+        </aside>
+      </form>` : `<div class="cd-surface"><h2>${icon("lock-keyhole")}Hesab şifrəsi yarat</h2><p>Şifrə təyin etmək üçün e-poçtunuza bərpa keçidi göndərin.</p>
+        <a class="cd-button cd-button--primary" href="/forgot-password">Şifrə yarat</a></div>`}
     </section>`;
     if (!canChange) return;
     const pwd = content.querySelector("[data-password-form]");
