@@ -37,6 +37,10 @@ export const asset = (value) => {
   const url = value.startsWith("assets/") ? "/" + value : value;
   return window.DigioneRuntime?.asset(url) || url;
 };
+export const productImage = (value) =>
+  /^[a-z0-9-]+$/.test(value || "")
+    ? `/assets/images/products/${value}-400.webp`
+    : asset(value);
 export function modal(title, body, actions = []) {
   const dialog = document.querySelector("[data-dialog]");
   dialog.querySelector(".a-dialog-message")?.remove();

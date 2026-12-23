@@ -4,12 +4,19 @@ import {
   modal,
   confirm,
   asset,
+  productImage,
   empty,
   categoryLabel,
 } from "./ui.js?v=bfeb11417de5";
 import { enhanceRowActions } from "./workspace.js?v=workspace-2";
 
 const endpoint = "admin/catalog-workspace/";
+const iconNames = [
+  ["","Standart"],["gamepad-2","Oyun"],["gift","Hədiyyə"],["wallet-cards","Balans"],
+  ["music-2","Musiqi"],["headphones","Audio"],["clapperboard","Film"],
+  ["code-xml","Proqram"],["crosshair","Atıcı oyun"],["shopping-bag","Mağaza"],
+  ["star","Seçilmiş"],["globe","İnternet"],["blocks","Digər"]
+];
 const azn = (v) => money(Math.round(Number(v) * 100));
 const btn = (action, label, symbol, compact = false, style = "") =>
   `<button type="button" class="${compact ? "a-icon-button" : "a-button"} ${style}" data-catalog-action="${action}" title="${esc(label)}" aria-label="${esc(label)}">${symbol ? icon(symbol) : ""}${compact ? "" : esc(label)}</button>`;
@@ -192,7 +199,7 @@ export async function catalogPage(main, headingHtml, module, ctx) {
       image = products ? d.image : d.logo || d.image,
       active = d.active !== false;
     const thumb = image
-      ? `<img src="${esc(asset(image))}" alt="" loading="lazy" decoding="async" draggable="false">`
+      ? `<img src="${esc(products ? productImage(image) : asset(image))}" alt="" loading="lazy" decoding="async" draggable="false">`
       : "";
     const menu =
       btn("edit", canUpdate ? "Tam redaktə" : "Ətraflı bax", "eye", true) +
@@ -233,7 +240,7 @@ export async function catalogPage(main, headingHtml, module, ctx) {
             : "ready";
     return `<tr data-catalog-id="${id}">
       <td class="cw-pick"><div class="cw-line">${sortable() ? '<span class="cw-grip" draggable="true" title="Sıralamaq üçün sürüşdürün" aria-hidden="true">⠿</span>' : ""}<input type="checkbox" data-catalog-pick aria-label="${esc(d.name)} seç"></div></td>
-      <td class="cw-info"><a href="${esc(route(row.id))}" data-route draggable="false"><span class="cw-image">${icon(module.icon)}${thumb}</span><span>${esc(d.name)}<small>${esc(detail)}${d.variants?.length ? ` · ${d.variants.length} variant` : ""}</small></span></a></td>
+      <td class="cw-info"><a href="${esc(route(row.id))}" data-route draggable="false"><span class="cw-image">${icon(d.adminIcon || module.icon)}${thumb}</span><span>${!products && image && d.adminIcon ? icon(d.adminIcon) : ""}${esc(d.name)}<small>${esc(detail)}${d.variants?.length ? ` · ${d.variants.length} variant` : ""}</small></span></a></td>
       ${
         products
           ? `<td class="cw-price"><strong>${azn(d.price)}</strong>${d.oldPrice > d.price ? `<s>${azn(d.oldPrice)}</s>` : ""}</td>
@@ -373,6 +380,7 @@ export async function catalogPage(main, headingHtml, module, ctx) {
       plain = products && !d.variants?.length;
     const body = `<form class="cw-edit">
       <label>Ad<input name="name" value="${esc(d.name)}" maxlength="2048" required></label>
+      ${products ? "" : `<label>Kateqoriya ikonu${drop("adminIcon","Kateqoriya ikonu",iconNames,d.adminIcon || "")}</label>`}
       ${roots ? "" : `<label>Kateqoriya${drop(products ? "categoryId" : "parentId", "Kateqoriya", categories(), products ? d.categoryId : d.parentId)}</label>`}
       ${
         plain

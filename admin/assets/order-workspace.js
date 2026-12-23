@@ -7,7 +7,7 @@ import {
   date,
   labels,
 } from "./api.js?v=30c70c0169cd";
-import { asset, empty, toast, confirm } from "./ui.js?v=bfeb11417de5";
+import { productImage, empty, toast, confirm } from "./ui.js?v=bfeb11417de5";
 
 const methods = {
   manual: "Bank köçürməsi",
@@ -59,7 +59,7 @@ function orderRow(o) {
   return `<tr>
     <td><input type="checkbox" data-pick="${o.id}" aria-label="DGN-${o.number} seç"></td>
     <td><a data-route href="${href}">DGN-${o.number}</a><small>${date(o.created_at)}</small></td>
-    <td><strong>${esc(o.customer_name)}</strong><small>${esc(o.customer_email)}</small></td>
+    <td><strong>${esc(o.customer_name)}</strong> <small class="ow-id">#${esc(o.public_id)}</small><small>${esc(o.customer_email)}</small></td>
     <td>${esc(o.product || "—")}<small>${o.quantity || 0} ədəd</small></td>
     <td>${badge(o.status)}</td>
     <td>${badge(o.payment_status)}<small>${esc(methods[o.payment_method] || o.payment_method)}</small></td>
@@ -87,12 +87,7 @@ export async function ordersPage(main, module, id, ctx) {
   } catch {}
   if (new URL(location.href).searchParams.has("q"))
     Object.assign(f, defaults, { q: ctx.query });
-  const searchButton = button(
-    "search",
-    "Axtar",
-    'data-order-search aria-controls="ow-search" aria-keyshortcuts="/" title="Sifariş axtar (/)"',
-    true,
-  );
+  const searchButton = `<button type="button" class="a-icon-button ow-search-toggle" data-order-search aria-label="Sifariş axtar" aria-controls="ow-search" aria-keyshortcuts="/" title="Sifariş axtar (/)">${icon("search")}</button>`;
   main.innerHTML =
     ctx.heading(module, searchButton) +
     `
@@ -335,11 +330,36 @@ function product(i, o) {
       : o.completed_at
         ? "Təhvil verilib"
         : "Manual təhvil";
-  return `<div class="ow-item"><img alt="" src="${esc(asset(i.image))}" width="54" height="54">
+  return `<div class="ow-item"><img alt="" src="${esc(productImage(i.image))}" width="54" height="54">
     <div><strong>${esc(i.name)}</strong>${i.variant_name ? `<small>${esc(i.variant_name)}</small>` : ""}
     <small>${i.quantity} × ${money(i.unit_cents)} · ${esc(delivered)} ${i.delivered_at || o.completed_at ? " · " + date(i.delivered_at || o.completed_at) : ""}</small>
     ${game?.playerId ? `<small>Oyunçu ID · ${esc(game.playerId)} ${game.serverId ? " / " + esc(game.serverId) : ""} · ${esc(game.nickname)} · ${game.verified ? "Yoxlanılıb" : "Təsdiq gözləyir"}</small>` : ""}</div>
     <strong>${money(i.quantity * i.unit_cents)}</strong></div>`;
+}
+function orderStages(o) {
+  const stages = [
+    ["pending","Qəbul edildi",o.created_at],
+    ["payment_confirmed","Ödəniş",o.paid_at],
+    ["preparing","Hazırlıq"],
+    ["delivering","Təhvil"],
+    ["completed","Tamamlandı",o.completed_at],
+  ];
+  if (["failed","cancelled"].includes(o.status)) {
+    stages.splice(1,4,[o.status,labels[o.status]]);
+  } else if (["refund_pending","refunded"].includes(o.status)) {
+    const visited = new Set(o.history.map(h=>h.status));
+    for(let n=4;n>=2;n--) if(!visited.has(stages[n][0]) && !stages[n][2]) stages.splice(n,1);
+    stages.push(["refund_pending","Geri ödəniş sorğusu"],["refunded","Geri qaytarıldı"]);
+  }
+  const active = stages.findIndex(([status])=>status===o.status);
+  return `<ol class="ow-stages" aria-label="Sifarişin mərhələləri">${stages.map(([status,title,at],i)=>{
+    const time=at || o.history.findLast(h=>h.status===status)?.created_at;
+    const completed=i<active && time;
+    const current=i===active;
+    const skipped=i<active && !time;
+    const marker=current ? ["cancelled","failed"].includes(status)?"x":"circle-dot" : completed?"check":skipped?"minus":"clock";
+    return `<li data-step="${current?"current":completed?"done":skipped?"skipped":"waiting"}" ${current?'aria-current="step"':""}><span>${icon(marker)}</span><div>${esc(title)}<small>${time?date(time):skipped?"Keçilib":current?"Cari mərhələ":"—"}</small></div></li>`;
+  }).join("")}</ol>`;
 }
 async function detail(main, id, ctx) {
   const path = "admin/orders/" + encodeURIComponent(id);
@@ -418,12 +438,13 @@ async function detail(main, id, ctx) {
       actions,
       date(o.created_at),
     ) +
+    orderStages(o) +
     `<div class="ow ow-detail"><div>
       ${panel("Məhsullar və təhvil", "package-check", `<div class="ow-flags">${badge(o.status)}${o.gift ? `<span>Hədiyyə · ${esc(captions[o.gift.status] || o.gift.status)}</span>` : ""}</div>` + o.items.map((i) => product(i, o)).join("") + receipt)}
       ${panel("Sifariş tarixçəsi", "history", history)}
-      ${o.emails ? panel("E-poçt bildirişləri", "mail", emails || "Əlaqəli məktub yoxdur.") : ""}
+      ${o.emails ? panel("E-poçt bildirişləri", "mail", (emails || "Əlaqəli məktub yoxdur.") + `<a class="a-button" data-route href="${adminPath("mail")}?tab=history&order=${o.id}">${icon("arrow-up-right")}Mail mərkəzində aç</a>`) : ""}
     </div><div>
-      ${panel("Müştəri", "user-round", pair("Ad", o.customer_name) + pair("İstifadəçi ID", o.public_id) + pair("E-poçt", o.customer_email) + pair("Telefon", o.customer_phone || "—"))}
+      ${panel("Müştəri", "user-round", pair("Ad", o.customer_name) + pair("İstifadəçi ID", o.public_id) + pair("E-poçt", o.customer_email) + pair("Telefon", o.customer_phone || "—") + (ctx.allowed("customers") ? `<a class="a-button" data-route href="${adminPath("customers")}?q=${encodeURIComponent(o.customer_email)}">${icon("user-round")}Müştəri hesabı</a>`:""))}
       ${panel("Ödəniş", "wallet-cards", badge(o.payment_status) + pair("Ödəniş üsulu", methods[o.payment_method] || o.payment_method) + (payments || "") + paymentAction)}
       ${panel("Status və qeydlər", "file-text", notes)}
     </div></div>`;

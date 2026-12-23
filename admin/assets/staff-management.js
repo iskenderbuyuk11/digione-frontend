@@ -150,6 +150,16 @@ export async function staffPage(main, heading, access, current) {
     controller,
     timer;
   if (filters.elements.kind) filters.elements.kind.value = access.initialKind;
+  const filterKey="dg:staff:"+access.userId;
+  let restoredRole="";
+  if(!access.initialQuery&&!access.initialKind){
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(filterKey))||{};
+      for(const key of ["kind","q","status"])if(filters.elements[key])filters.elements[key].value=saved[key]||"";
+      restoredRole=saved.role||"";
+      page=Number(saved.page)||1;
+    }catch{}
+  }
 
   function display() {
     const lastPage = Math.max(1, Math.ceil(data.total / data.limit));
@@ -213,7 +223,9 @@ export async function staffPage(main, heading, access, current) {
     pages.hidden = true;
     try {
       const query = new URLSearchParams(new FormData(filters));
+      if(restoredRole)query.set("role",restoredRole);
       query.set("page", page);
+      try{sessionStorage.setItem(filterKey,JSON.stringify(Object.fromEntries(query)));}catch{}
       const result = await api("admin/staff?" + query, {
         signal: request.signal,
       });
@@ -224,7 +236,8 @@ export async function staffPage(main, heading, access, current) {
         page = last;
         return refresh();
       }
-      const role = filters.elements.role.value;
+      const role = restoredRole || filters.elements.role.value;
+      restoredRole="";
       filters.elements.role.innerHTML =
         '<option value="">Bütün rollar</option>' +
         data.roles

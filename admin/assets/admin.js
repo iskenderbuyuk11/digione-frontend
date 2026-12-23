@@ -273,6 +273,7 @@ async function render() {
     } else if (module.id === "mail") {
       const { mailPage } = await import("./mail-center.js?v=1");
       await mailPage(main, heading(module), {
+        userId: state.user.id,
         create: allowed("mail", "create"),
         update: allowed("mail", "update"),
         publish: allowed("mail", "publish"),
@@ -299,6 +300,7 @@ async function render() {
               "Admin girişlərini və təhlükəsizlik hadisələrini izləyin.",
           ),
         () => version === loadVersion,
+        state.user.id,
       );
     } else if (
       [

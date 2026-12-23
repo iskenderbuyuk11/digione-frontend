@@ -415,15 +415,35 @@ export async function mailPage(main, heading, access) {
     });
     toast("Test növbəyə əlavə edildi. Nəticəyə tarixçədə baxın.");
   }
-  async function history(page = 1, q = "") {
+  const historyKey="dg:mail-history:"+access.userId;
+  let savedHistory={}, historyTimer;
+  try { savedHistory=JSON.parse(sessionStorage.getItem(historyKey))||{}; } catch {}
+  const params = new URL(location.href).searchParams;
+  if (params.has("order")) savedHistory={page:1,q:params.get("order")};
+  async function history(page = savedHistory.page||1, q = savedHistory.q||"") {
+    clearTimeout(historyTimer);
     const current = ++rev;
     const data = await get(
       "/history?page=" + page + "&q=" + encodeURIComponent(q),
     );
-    if (rev !== current) return;
+    if (rev !== current || !access.current()) return;
+    const old=field("q");
+    const cursor=old && old===document.activeElement ? old.selectionStart : null;
+    savedHistory={page,q};
+    try{sessionStorage.setItem(historyKey,JSON.stringify(savedHistory));}catch{}
     panel.innerHTML = `<div class="mc-row">${input("q", "Ünvan, mövzu və ya ID", q)}${btn("search", "Axtar / yenilə")}</div>
       <div class="mc-scroll"><table><thead><tr><th>Alıcı</th><th>Məktub</th><th>Göndərən</th><th>Vaxt</th><th>Status</th><th></th></tr></thead><tbody>${data.items.map((x, i) => `<tr><td>${esc(x.customer_name)}<br>${esc(x.recipient)}<small>${esc(x.public_id ? "#" + x.public_id : x.customer_id)}</small></td><td>${x.is_test ? "TEST · " : ""}${esc(x.subject)}<small>${esc(x.order_number)}</small></td><td>${esc(x.actor_name || "Sistem")}</td><td>${date(x.sent_at || (x.status === "queued" ? x.due_at : x.created_at))}<small>${x.attempts} cəhd</small></td><td>${pill(x.status, statuses[x.status])}<small>${esc(x.last_error)}</small></td><td>${access.create && x.kind !== "legacy" && ["failed", "sent"].includes(x.status) ? btn("retry" + i, "Yenidən göndər") : ""}</td></tr>`).join("")}</tbody></table></div>${data.items.length ? "" : "Hələlik göndəriş yoxdur."}
       <div class="mc-row">${page > 1 ? btn("prev", "Əvvəlki") : ""} ${page} ${data.more ? btn("next", "Növbəti") : ""}</div>`;
+    const search=field("q");
+    search.type="search";
+    if(cursor!==null){search.focus();search.setSelectionRange(cursor,cursor);}
+    search.oninput=()=>{
+      rev++;
+      clearTimeout(historyTimer);
+      historyTimer=setTimeout(()=>{
+        if(tab==="history" && access.current())history(1,search.value).catch(error=>toast(error.message,true));
+      },350);
+    };
     on("search", () => history(1, val("q")));
     on("prev", () => history(page - 1, q));
     on("next", () => history(page + 1, q));
@@ -511,5 +531,5 @@ export async function mailPage(main, heading, access) {
       ),
     );
   }
-  await open(access.create ? "compose" : "history");
+  await open(params.get("tab")==="history" || !access.create ? "history" : "compose");
 }

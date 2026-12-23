@@ -62,7 +62,7 @@ function giftRow(r, ctx) {
   return `<td>${link(ctx, r.order_id, r.number)}<small>${date(r.created_at)}</small></td>
   <td>${person(r.sender, r.sender_email, r.sender_number)}${r.anonymous ? "<small>Alıcı üçün anonim</small>" : ""}</td>
   <td>${person(r.recipient, r.recipient_email, r.recipient_number)}<small>${r.mode === "link" ? "Keçidlə" : "Hesaba"}</small></td>
-  <td>${esc(r.items[0].name)} ${r.items.length > 1 ? "+" + (r.items.length - 1) : ""}<small>${money(r.total_cents)}</small></td>
+  <td><div class="sw-item">${pic(r.items[0])}<div>${esc(r.items[0].name)} ${r.items.length > 1 ? "+" + (r.items.length - 1) : ""}<small>${money(r.total_cents)}</small></div></div></td>
   <td>${tag(r.status, gifts[r.status])}</td><td>${action("gift", "Hədiyyə detalları", "eye")}</td>`;
 }
 function giftDetail(r, ctx) {
@@ -206,6 +206,15 @@ async function subAction(r, key, path, ctx, reload) {
   return done;
 }
 
+function expiryChart(days) {
+  if (!days?.length) return "";
+  const peak = Math.max(1,...days.map(d=>d.count));
+  const sum = days.reduce((n,d)=>n+d.count,0);
+  return `<section class="sw-forecast a-panel" aria-label="Abunəliklərin bitmə qrafiki">
+    <header><h2>Növbəti 14 gündə bitəcək abunəliklər</h2><strong>${sum} abunəlik</strong></header>
+    <div>${days.map(d=>`<div title="${esc(d.day)} · ${d.count} abunəlik"><b>${d.count}</b><meter min="0" max="${peak}" value="${d.count}" aria-label="${esc(d.day)}"></meter><small>${esc(d.day)}</small></div>`).join("")}</div>
+  </section>`;
+}
 export async function salesPage(main, headingHtml, module, ctx) {
   const id = module.id,
     sub = id === "product-subscriptions",
@@ -230,7 +239,7 @@ export async function salesPage(main, headingHtml, module, ctx) {
     : ["Sifariş", "Göndərən", "Qəbul edən", "Məhsul", "Status", "Detallar"];
   main.innerHTML =
     headingHtml +
-    `<div class="sw"><div class="sw-cards"></div><section class="a-panel">
+    `<div class="sw"><div class="sw-cards"></div><div data-sales-insights></div><section class="a-panel">
     <form class="sw-filters"><input name="q" type="search" aria-label="Axtarış" placeholder="Məhsul, müştəri, e-poçt, ID" value="${esc(ctx.query || saved.q)}">
     <select name="status" aria-label="Status">${pick({ "": "Bütün statuslar", ...statuses }, saved.status)}</select>
     ${
@@ -269,8 +278,11 @@ export async function salesPage(main, headingHtml, module, ctx) {
       );
       if (!ctx.current() || version !== generation) return;
       const { rows, total, stats, settings } = data;
+      const summary=data.summary || {};
+      root.querySelector("[data-sales-insights]").innerHTML = sub ? expiryChart(data.forecast) :
+        `<div class="sw-gift-metrics">${[["send","Göndərilib",summary.sent||0],["gift","Qəbul edilib",summary.received||0],["wallet-cards","Ödənilmiş dəyər",money(summary.paid)]].map(([symbol,text,value])=>`<article>${icon(symbol)}<span>${text}</span><strong>${value}</strong></article>`).join("")}</div>`;
       if (!rows.length && page > 1) {
-        page--;
+        page = Math.max(1,Math.ceil(total/25));
         return load();
       }
       if (sub) {
