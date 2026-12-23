@@ -145,14 +145,6 @@
 .dg-scroll-top:focus-visible .dg-scroll-tip {
   opacity: 1;
 }
-@media (max-width: 1099px) {
-  .dg-mood {
-    transform: none;
-    left: 12px;
-    right: 12px;
-    width: auto;
-  }
-}
 @media (max-width: 767px) {
   .dg-scroll-top {
     left: 16px;

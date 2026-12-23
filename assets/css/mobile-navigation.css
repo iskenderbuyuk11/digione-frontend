@@ -769,9 +769,6 @@
   html.dg-mobile-ready .dg-notifications {
     bottom: calc(var(--dg-mobile-clearance) + 20px);
   }
-  html.dg-mobile-ready .dg-mood {
-    bottom: calc(var(--dg-mobile-clearance) + var(--mood-offset, 20px));
-  }
   html.dg-mobile-ready .dg-shop-toast {
     bottom: calc(var(--dg-mobile-clearance) + 20px);
   }

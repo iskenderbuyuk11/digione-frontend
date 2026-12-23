@@ -231,17 +231,6 @@
         var(--dg-cookie-clearance, 0px) + 16px
     );
   }
-  .dg-mood {
-    bottom: calc(
-      var(--dg-mobile-clearance, 80px) + var(--dg-purchase-clearance, 0px) +
-        var(--dg-cookie-clearance, 0px) + 16px
-    );
-    max-width: calc(100vw - 92px);
-    left: 12px;
-  }
-  .dg-mood__card {
-    max-width: 100%;
-  }
   .dg-notifications {
     top: calc(env(safe-area-inset-top, 0px) + 80px);
     bottom: auto;
