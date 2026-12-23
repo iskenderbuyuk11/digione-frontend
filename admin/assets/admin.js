@@ -378,7 +378,28 @@ async function render() {
       );
     } else if (["dashboard", "analytics"].includes(module.id))
       await dashboard(module, version);
-    else if (parts[1] === "new" || parts[2] === "edit" || module.singleton)
+    else if (["header", "footer"].includes(module.id)) {
+      const { layoutBuilderPage } = await import("./layout-builder.js?v=1");
+      if (ctx.current())
+        await layoutBuilderPage(
+          main,
+          heading(
+            module,
+            "",
+            module.id === "header"
+              ? "Loqo, naviqasiya menyusu, komponentlər və canlı önizləmə redaktoru."
+              : "Sütunlar, əlaqə, ödəniş üsulları və canlı önizləmə redaktoru.",
+          ),
+          module,
+          {
+            ...ctx,
+            meta: state.meta,
+            refreshMeta: async () => {
+              state.meta = visibleMeta(await api("admin/meta?products=omit"));
+            },
+          },
+        );
+    } else if (parts[1] === "new" || parts[2] === "edit" || module.singleton)
       await editor(
         module,
         module.singleton ? "main" : parts[1] === "new" ? null : parts[1],
