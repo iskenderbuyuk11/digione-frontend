@@ -553,15 +553,20 @@ function rowCells(module, row) {
         badge(d.seen_at ? "completed" : "pending"),
         date(d.created_at),
       ];
-    default:
+    default: {
+      const offerTag =
+        (module.id === "discounts" || module.id === "coupons") && d.value != null
+          ? `<span class="a-offer-pill">${d.type === "percent" ? `-${Number(d.value)}%` : `-${Number(d.value)} ₼`}</span>`
+          : "";
       return [
-        `<div class="a-cell-name">${d.image ? `<img src="${esc(asset(d.image))}" alt="">` : ""}<span>${esc(d.title || d.name || d.question || d.text || d.subject || row.id).slice(0, 180)}${d.isSample ? "<small>Nümunə məlumat</small>" : ""}</span></div>`,
+        `<div class="a-cell-name">${d.image ? `<img src="${esc(asset(d.image))}" alt="">` : ""}<span>${esc(d.title || d.name || d.question || d.text || d.subject || row.id).slice(0, 180)}${offerTag}${d.isSample ? "<small>Nümunə məlumat</small>" : ""}</span></div>`,
         ...(module.id === "reviews" ? [`${Number(d.rating || 0)} / 5`] : []),
-        ...(module.id === "coupons" ? [esc(d.code)] : []),
+        ...(module.id === "coupons" ? [`<code class="a-promo-code">${esc(d.code)}</code>`] : []),
         badge(d.status || String(d.active !== false)),
         row.position ?? d.order ?? 0,
         date(row.updated_at || d.date),
       ];
+    }
   }
 }
 function rowActions(module, row) {
@@ -869,12 +874,12 @@ async function editor(module, id, version) {
   main.innerHTML =
     heading(
       module,
-      `<a class="a-button" href="${route(module.id)}" data-route>${icon("arrow-left")}Siyahıya qayıt</a>${module.id === "settings" && state.user.role_id === "super_admin" ? '<button type="button" class="a-button" data-command="integrations">İnteqrasiyalar</button>' : ""}`,
+      `${module.singleton ? "" : `<a class="a-button" href="${route(module.id)}" data-route>${icon("arrow-left")}Siyahıya qayıt</a>`}${module.id === "bonus" ? `<button type="button" class="a-button" data-command="ledger">${icon("history")}Bonus əməliyyatlarının tarixçəsi</button>` : ""}${module.id === "settings" && state.user.role_id === "super_admin" ? '<button type="button" class="a-button" data-command="integrations">İnteqrasiyalar</button>' : ""}`,
       id
         ? "Mövcud məlumatı yeniləyin. Dəyişikliklər müştəri saytına ötürülür."
         : "Yeni qeyd yaradın və görünüşünü yoxlayın.",
     ) +
-    `<form data-editor novalidate><div class="a-form-layout"><section class="a-panel a-editor"><div class="a-fields">${fieldsMarkup(module.id === "home" && !id ? { ...module, fields: module.fields.map((f) => (f.key === "kind" ? { ...f, options: ["shelf", "popular", "deals", "advantages"] } : f)) } : module, row.data, editorMeta)}</div><p class="a-form-error" role="alert" data-editor-error hidden></p><div class="a-form-actions"><a class="a-button" href="${route(module.id)}" data-route>${icon("x")}Ləğv et</a><button class="a-button a-button--primary" type="submit" ${write ? "" : "disabled"}>${icon(id ? "check" : "plus")}${id ? "Dəyişiklikləri saxla" : "Əlavə et"}</button></div></section><aside class="a-panel a-preview" data-preview></aside></div></form>${module.id === "bonus" ? '<div class="a-heading-actions" style="margin-top:20px"><button type="button" class="a-button" data-command="ledger">Bonus əməliyyatlarının tarixçəsi</button></div>' : ""}`;
+    `<form data-editor novalidate><div class="a-form-layout"><section class="a-panel a-editor"><div class="a-fields">${fieldsMarkup(module.id === "home" && !id ? { ...module, fields: module.fields.map((f) => (f.key === "kind" ? { ...f, options: ["shelf", "popular", "deals", "advantages"] } : f)) } : module, row.data, editorMeta)}</div><p class="a-form-error" role="alert" data-editor-error hidden></p><div class="a-form-actions">${module.singleton ? "" : `<a class="a-button" href="${route(module.id)}" data-route>${icon("x")}Ləğv et</a>`}<button class="a-button a-button--primary" type="submit" ${write ? "" : "disabled"}>${icon(id ? "check" : "plus")}${id ? "Dəyişiklikləri saxla" : "Əlavə et"}</button></div></section><aside class="a-panel a-preview" data-preview></aside></div></form>`;
   const form = main.querySelector("[data-editor]");
   const update = () => {
     let d;
@@ -897,7 +902,18 @@ async function editor(module, id, version) {
       preview.innerHTML = `<div class="a-panel-body"><span class="a-eyebrow">CANLI ÖNİZLƏMƏ</span><div class="a-banner-preview" data-banner-preview><div><small>${esc(d.tag)}</small><h3>${esc(d.title || "Reklam başlığı")}</h3><p>${esc(d.description)}</p><span class="a-button">${esc(d.buttonText || "İndi kəşf et")}</span></div></div><p>Bu önizləmədir. Mövcud olmayan əməliyyat yerinə yetirilmir.</p></div>`;
     else if (module.id === "marquee" || module.id === "settings")
       preview.innerHTML = `<div class="a-panel-body"><span class="a-eyebrow">CANLI ÖNİZLƏMƏ</span><h2>${module.id === "marquee" ? "Reklam zolağı" : "Görünüş və inteqrasiyalar"}</h2><div class="a-marquee-preview"><span>${esc(d.text || "REKLAM")} · ${esc(d.text || "REKLAM")} · ${esc(d.text || "REKLAM")}</span></div><p>Şrift, istiqamət və sürət ümumi tənzimləmələrdən idarə edilir.</p>${module.id === "settings" ? `<div class="a-preview-stat"><span>SMTP</span><b>${state.meta.integrations.smtp ? "Konfiqurasiya var" : "Qoşulmayıb"}</b></div><div class="a-preview-stat"><span>Webhook</span><b>${state.meta.integrations.paymentWebhook ? "Konfiqurasiya var" : "Qoşulmayıb"}</b></div><p>Açarlar yalnız serverin .env faylında saxlanılır. Panel onları göstərmir.</p>` : ""}</div>`;
-    else
+    else if (module.id === "bonus") {
+      const tiers = [
+        ["Standard", "0 ₼+", d.standardBonusPercent, d.standardDiscountPercent],
+        ["Premium", `${Number(d.premiumThreshold || 0)} ₼+`, d.premiumBonusPercent, d.premiumDiscountPercent],
+        ["Elite", `${Number(d.eliteThreshold || 0)} ₼+`, d.eliteBonusPercent, d.eliteDiscountPercent],
+        ["VIP", `${Number(d.vipThreshold || 0)} ₼+`, d.vipBonusPercent, d.vipDiscountPercent],
+      ];
+      preview.innerHTML = `<div class="a-panel-body"><span class="a-eyebrow">BONUS VƏ SƏVİYYƏ ÖNİZLƏMƏSİ</span><div class="a-promo-ticket"><div class="a-promo-ticket-top"><b>DIGIONE Bonus</b>${badge(d.active !== false)}</div><div class="a-promo-ticket-val">${Number(d.percent || 0)}%</div><small>Baza qazanc · Maks. ödəniş ${Number(d.maxSpendPercent || 0)}%</small></div><div class="a-tier-list">${tiers.map(([name, limit, bp, dp]) => `<div class="a-tier-row"><div><strong>${name}</strong><small>${limit}</small></div><span>+${Number(bp || 0)}% bonus · -${Number(dp || 0)}% endirim</span></div>`).join("")}</div><p>Bonus xalları nağdlaşdırılmır, yalnız mağaza daxilində endirim kimi istifadə olunur.</p></div>`;
+    } else if (module.id === "discounts" || module.id === "coupons") {
+      const val = d.type === "percent" ? `-${Number(d.value || 0)}%` : `-${Number(d.value || 0)} ₼`;
+      preview.innerHTML = `<div class="a-panel-body"><span class="a-eyebrow">CANLI ÖNİZLƏMƏ</span><div class="a-promo-ticket"><div class="a-promo-ticket-top"><b>${esc(d.title || d.name || (module.id === "coupons" ? "Promokod" : "Endirim kampaniyası"))}</b>${badge(d.active !== false)}</div><div class="a-promo-ticket-val">${esc(val)}</div>${module.id === "coupons" ? `<code class="a-promo-code a-promo-code--lg">${esc((d.code || "KOD").toUpperCase())}</code>` : ""}<small>${d.minOrder ? `Min. sifariş: ${Number(d.minOrder)} ₼` : "Minimum sifariş limiti yoxdur"}${d.maxUses ? ` · Limit: ${Number(d.maxUses)}` : ""}</small></div><div class="a-preview-stat"><span>Növ</span><b>${d.type === "percent" ? "Faiz endirimi" : "Sabit məbləğ"}</b></div><div class="a-preview-stat"><span>Status</span><b>${d.active !== false ? "Aktiv" : "Deaktiv"}</b></div></div>`;
+    } else
       preview.innerHTML = `<div class="a-panel-body"><span class="a-eyebrow">QEYD MƏLUMATI</span><h2>${esc(d.title || d.name || module.title)}</h2><p>${id ? "Son yenilənmə: " + date(row.updated_at) : "Yeni qeyd hələ yadda saxlanılmayıb."}</p><p>Dəyişikliklər serverdə yoxlanılır və fəaliyyət tarixçəsinə yazılır.</p>${d.active === false ? badge(false) : ""}</div>`;
     const banner = preview.querySelector("[data-banner-preview]");
     if (banner && d.image)

@@ -282,6 +282,10 @@
     renderTab();
   }
   const sections = {
+    notifications: ["Hesabım", "Sifarişləriniz, ödənişləriniz və hesabınızla bağlı yeniliklər."],
+    rewards: ["Hesabım", "Dəvətlərinizi, gündəlik tapşırıqlarınızı və nailiyyətlərinizi izləyin."],
+    "game-accounts": ["Hesabım", "Oyunçu ID-lərinizi saxlayın və sifariş zamanı seçin."],
+    loyalty: ["Hesabım", "Səviyyəniz ödənilmiş və tamamlanmış sifarişlərə əsasən hesablanır."],
     security: ["Hesabım", "Hesabınızın şifrəsini buradan idarə edin."],
     legal: ["Hesabım", "Qəbul etdiyiniz sənədlər və şəxsi məlumat seçimləriniz."],
     orders: ["Alış-veriş", "Sifarişlərinizi izləyin və məhsul kodlarına baxın."],
@@ -296,7 +300,7 @@
     host.innerHTML = `<section class="cd-hub" aria-labelledby="cd-section-name">
       <header class="cd-hero">
         <div><span>${icon(glyph)}${group}</span><h1 id="cd-section-name">${title}</h1><p>${description}</p></div>
-        <svg class="cd-art" aria-hidden="true" viewBox="0 0 200 144"><use href="/assets/icons/account-art.svg#${type}"></use></svg>
+        <svg class="cd-art" aria-hidden="true" viewBox="0 0 200 144"><use href="/assets/icons/account-art.svg?v=profile-3#${type}"></use></svg>
       </header>
       <div class="cd-stage"></div>
     </section>`;
@@ -344,8 +348,17 @@
     if (state.tab === "loyalty") {
       const l = summary.loyalty;
       content.innerHTML = l
-        ? `<section class="cd-card cd-loyalty"><div class="cd-card-heading"><div><h2>Hesab səviyyəm</h2><p>Yalnız ödənilmiş və tamamlanmış sifarişlər əsasında.</p></div>${icon("shield-check")}</div><strong class="cd-loyalty-title">${esc(l.name)}</strong><p>Ümumi tamamlanmış alış: <b>${money(l.spentCents)}</b></p>${l.next ? `<p>Növbəti səviyyə: <b>${esc(l.next.name)}</b> · ${money(l.remainingCents)} qalıb</p><progress max="100" value="${Number(l.progress)}" aria-label="Növbəti səviyyəyə irəliləyiş"></progress>` : "<p>Ən yüksək səviyyəyə çatmısınız.</p>"}<div class="cd-loyalty-benefits"><div><small>Əlavə bonus</small><strong>${Number(l.bonusPercent)}%</strong></div><div><small>Əlavə endirim</small><strong>${Number(l.discountPercent)}%</strong></div></div><p class="cd-help">Endirim və bonuslar mövcud alış qaydaları və məhsulun qiymət limitləri daxilində hesablanır. Abunəlik yenilənməsinin sabit qiyməti qorunur.</p></section>`
-        : '<section class="cd-card"><h2>Hesab səviyyəm</h2><p>Məlumat hazırda əlçatan deyil.</p></section>';
+        ? `<section class="cd-surface cd-loyalty">
+            <div class="cd-bar"><h2>${icon("shield-check")}Cari səviyyə</h2><strong class="cd-tag">${esc(l.name)}</strong></div>
+            <div><small>Tamamlanmış alışların cəmi</small><strong class="cd-loyalty-title">${money(l.spentCents)}</strong></div>
+            ${l.next ? `<div class="cd-bar"><span>Növbəti səviyyə: <b>${esc(l.next.name)}</b></span><b>${money(l.remainingCents)} qalıb</b></div>
+              <progress max="100" value="${Number(l.progress)}" aria-label="Növbəti səviyyəyə irəliləyiş"></progress>` : "<p>Ən yüksək səviyyəyə çatmısınız.</p>"}
+          </section>
+          <section class="cd-surface"><h2>${icon("gift")}Səviyyə üstünlükləri</h2>
+            <div class="cd-loyalty-benefits"><div><small>Əlavə bonus</small><strong>${Number(l.bonusPercent)}%</strong></div><div><small>Əlavə endirim</small><strong>${Number(l.discountPercent)}%</strong></div></div>
+            <p class="cd-help">Endirim və bonuslar mövcud alış qaydaları və məhsulun qiymət limitləri daxilində hesablanır. Abunəlik yenilənməsinin sabit qiyməti qorunur.</p>
+          </section>`
+        : '<section class="cd-surface"><p>Məlumat hazırda əlçatan deyil.</p></section>';
       return;
     }
     if (state.tab === "legal") {
@@ -755,7 +768,7 @@
           ? ["paid", "refunded"]
           : ["unread", "read"];
     const notifications = type === "notifications";
-    content.innerHTML = `${notifications ? `<div class="cd-section-heading"><div><h2>Bildirişlər</h2><p>Hesabınızdakı yenilikləri izləyin.</p></div>
+    content.innerHTML = `${notifications ? `<div class="cd-bar"><h2>${icon("mail")}Oxunmamış <span data-inbox-count>${state.unread ?? 0}</span></h2>
       ${button(icon("badge-check") + "Hamısını oxunmuş et", "data-read-all", "cd-button--soft")}</div>` : ""}
       ${type === "payments" ? "<div data-payment-stats></div>" : ""}
       <form class="cd-filters" data-list-filters><div>
@@ -767,8 +780,8 @@
           ${Object.entries(types).map(([id,[label]]) => `<option value="${id}" ${f.type === id ? "selected" : ""}>${label}</option>`).join("")}
         </select></label>` : `<label>Başlanğıc<input type="date" name="from" value="${esc(f.from || "")}"></label>
           <label>Son tarix<input type="date" name="to" value="${esc(f.to || "")}"></label>`}
-        <button class="cd-button ${notifications ? "cd-button--soft" : "cd-button--primary"}" type="submit">${icon("sliders-horizontal")}Tətbiq et</button>
-        ${notifications ? "" : button("Sıfırla", "data-reset-filters", "cd-button--soft")}
+        <button class="cd-button cd-button--primary" type="submit">${icon("sliders-horizontal")}Tətbiq et</button>
+        ${button("Sıfırla", "data-reset-filters", "cd-button--soft")}
       </div></form><div data-list-results aria-live="polite"><div class="cd-skeleton"></div></div>`;
     content.querySelector("[data-reset-filters]")?.addEventListener("click", () => {
       state.filters[type] = {};
@@ -831,6 +844,7 @@
             <div><small>${label}</small><strong>${esc(value)}</strong></div></div>`).join("")}</div>`;
       if (type === "notifications") {
         state.unread = data.unread;
+        root.querySelector("[data-inbox-count]").textContent = data.unread;
         const b = root.querySelector("[data-sidebar-unread]");
         b.hidden = !data.unread;
         b.textContent = data.unread;
