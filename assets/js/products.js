@@ -289,6 +289,7 @@
             ${icon("package-check")}
             <img width="800" height="500" loading="lazy" decoding="async">
           </a>
+          <span class="dg-product-card__stock"></span>
           <div class="dg-product-card__tools">
             <button type="button" class="dg-product-card__tool" data-shop-action="favorite" aria-pressed="false">
               ${icon("heart")}
@@ -296,23 +297,24 @@
           </div>
         </div>
         <div class="dg-product-card__body">
-          <h3><a data-product-link></a></h3>
-          <div class="dg-product-card__info">
-            <span class="dg-product-card__stock"></span>
-            <span class="dg-product-card__meta" hidden></span>
-          </div>
-          <div class="dg-product-card__prices">
-            <strong></strong>
-            <s hidden></s>
+          <div class="dg-product-card__heading">
+            <h3><a data-product-link></a></h3>
             <span class="dg-product-card__discount" hidden></span>
           </div>
-          <div class="dg-product-card__actions">
-            <button type="button" class="dg-product-card__cart" data-shop-action="add">
-              ${icon("shopping-cart")}<span>Səbət</span>
-            </button>
-            <button type="button" class="dg-product-card__buy" data-shop-action="buy">
-              ${icon("zap")}<span>Tez al</span>
-            </button>
+          <span class="dg-product-card__meta" hidden></span>
+          <div class="dg-product-card__footer">
+            <div class="dg-product-card__prices">
+              <strong></strong>
+              <s hidden></s>
+            </div>
+            <div class="dg-product-card__actions">
+              <button type="button" class="dg-product-card__cart" data-shop-action="add" title="Səbətə əlavə et">
+                ${icon("shopping-cart")}
+              </button>
+              <button type="button" class="dg-product-card__buy" data-shop-action="buy" title="Tez al">
+                ${icon("zap")}
+              </button>
+            </div>
           </div>
         </div>
       </article>
@@ -325,6 +327,7 @@
     });
     card.querySelector(".dg-product-card__art").setAttribute("aria-label", product.name);
     text(card, "h3 a", product.name);
+    card.querySelector("h3 a").title = product.name;
 
     const img = card.querySelector("img");
     if (product.image) {
@@ -371,7 +374,9 @@
     metaLine.title = meta.join(" · ");
     metaLine.hidden = !meta.length;
 
-    text(card, ".dg-product-card__prices strong", format(product.cents));
+    const prices = card.querySelector(".dg-product-card__prices");
+    if (product.oldCents >= 100000) prices.classList.add("is-long");
+    text(prices, "strong", format(product.cents));
     if (product.discount > 0) {
       const old = card.querySelector(".dg-product-card__prices s");
       old.hidden = false;
