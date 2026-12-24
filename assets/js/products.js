@@ -333,14 +333,6 @@
     if (product.image) {
       img.addEventListener("load", () => {
         card.classList.add("has-image");
-        // Preserve the entire original. Fill only the space behind non-standard art.
-        if (Math.abs(img.naturalWidth / img.naturalHeight - 1.6) > 0.02) {
-          const backdrop = document.createElement("img");
-          backdrop.alt = "";
-          backdrop.className = "dg-product-card__backdrop";
-          backdrop.src = img.currentSrc;
-          card.querySelector(".dg-product-card__art").prepend(backdrop);
-        }
       }, { once: true });
       image(
         img,
