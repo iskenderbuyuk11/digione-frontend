@@ -100,8 +100,22 @@
         (path === "/checkout" ? "Alışı tamamla" : "Dəstək") + " — Digione.az";
       const content = root.querySelector("[data-account-content]");
       if (path === "/checkout") {
-        const order = new URLSearchParams(location.search).get("order");
-        const testPayment = new URLSearchParams(location.search).get("test");
+        const params = new URLSearchParams(location.search);
+        let order = params.get("order");
+        const testPayment = params.get("test");
+        // Merchant-panel fallback if the bank returned without the per-order URL.
+        // Never infer payment status from a browser redirect.
+        if (!order && ["success", "error"].includes(params.get("epoint"))) {
+          try {
+            const saved = JSON.parse(sessionStorage.getItem("digione-epoint"));
+            if (saved?.customer === customer.id && saved.expires > Date.now()) order = saved.id;
+          } catch {}
+          if (!order) {
+            resultContent().innerHTML = window.DigioneCheckoutResult.statusMarkup("unknown");
+            return;
+          }
+          history.replaceState(null, "", "/checkout?order=" + encodeURIComponent(order));
+        }
         if (order) await openOrder(order);
         else if (testPayment) await openSandboxPayment(testPayment);
         else if (new URLSearchParams(location.search).has("renewal"))
@@ -249,6 +263,13 @@
           method: "POST",
           body: { ...payload, idempotencyKey: key },
         });
+        if (result.order.payment_method === "epoint" && result.redirectUrl) {
+          try {
+            sessionStorage.setItem("digione-epoint", JSON.stringify({
+              id: result.order.id, customer: summary.customer.id, expires: Date.now() + 30 * 60000,
+            }));
+          } catch {}
+        }
         try {
           sessionStorage.removeItem("digione-pending-order");
         } catch {}
@@ -259,12 +280,16 @@
           if (quantity > 0) remaining[item.id] = quantity;
           else delete remaining[item.id];
         }
-        window.DigioneShop.setCart(remaining);
+        if (result.order.payment_status !== "failed") window.DigioneShop.setCart(remaining);
         history.replaceState(
           null,
           "",
           "/checkout?order=" + encodeURIComponent(result.order.id),
         );
+        if (result.order.payment_method === "epoint" && result.redirectUrl) {
+          location.replace(result.redirectUrl);
+          return;
+        }
         await openOrder(result.order.id);
       },
     });
@@ -358,6 +383,12 @@
       const o = await api.request("customer/orders/" + encodeURIComponent(id));
       if(version!==resultVersion)return;
       const state=ui.stateFor(o), key=o.id+":"+state;
+      if (o.payment_method === "epoint" && state !== "pending") {
+        try {
+          if (JSON.parse(sessionStorage.getItem("digione-epoint"))?.id === id)
+            sessionStorage.removeItem("digione-epoint");
+        } catch {}
+      }
       const signature=JSON.stringify([key,o.status,o.payment_status,o.updated_at,o.history?.length,o.codes?.length]);
       if(!background || signature!==lastResultSignature) {
         content.innerHTML=ui.orderMarkup(o,{instructions:summary.paymentInstructions,celebrate:state==="paid"&&key!==lastResultKey});
@@ -368,7 +399,7 @@
         lastResultKey=key;lastResultSignature=signature;
       }
       if(state==="pending" || state==="refund_pending" || (state==="paid" && o.status!=="completed")) {
-        scheduleStatus(id);
+        scheduleStatus(id, o.payment_method === "epoint" && state === "pending" && Date.now() - Date.parse(o.created_at) < 120000 ? 3000 : 15000);
       }
     } catch (e) {
       if(version!==resultVersion)return;

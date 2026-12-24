@@ -10,7 +10,7 @@
     return `${parts.day}.${parts.month}.${parts.year} · ${parts.hour}:${parts.minute}`;
   };
   const labels = { pending:"Ödəniş gözlənilir", payment_confirmed:"Ödəniş təsdiqlənib", preparing:"Hazırlanır", delivering:"Çatdırılır", completed:"Tamamlanıb", failed:"Uğursuz oldu", cancelled:"Ləğv edilib", refund_pending:"Geri ödəniş gözlənilir", refunded:"Geri qaytarılıb", unpaid:"Ödənilməyib", paid:"Ödənilib" };
-  const methods = { wallet:"DIGIONE balansı", manual:"Bank köçürməsi", giftcard:"Giftcard.az", webhook:"Ödəniş provayderi" };
+  const methods = { wallet:"DIGIONE balansı", epoint:"Epoint · Bank kartı", manual:"Bank köçürməsi", giftcard:"Giftcard.az", webhook:"Ödəniş provayderi" };
   const stateInfo = {
     paid: ["circle-check", "Ödəniş uğurla tamamlandı!", "Sifarişiniz uğurla qəbul edildi. DIGIONE-u seçdiyiniz üçün təşəkkür edirik!"],
     pending: ["clock", "Ödəniş gözlənilir", "Sifarişiniz yaradıldı. Ödəniş serverdə təsdiqləndikdən sonra sifarişiniz emal ediləcək."],
@@ -20,6 +20,9 @@
     refund_pending: ["clock", "Geri ödəniş gözlənilir", "Ödəniş təsdiqlənib, geri ödəniş prosesi hələ tamamlanmayıb."],
     paid_attention: ["info", "Ödəniş təsdiqlənib", "Ödəniş alınıb, lakin sifarişin emalı ilə bağlı əlavə yoxlama tələb olunur. Dəstəyə müraciət edə bilərsiniz."],
     checking: ["clock", "Ödəniş yoxlanılır", "Sifarişin ən son statusu serverdən alınır."],
+    unknown: ["info", "Sifariş müəyyən edilmədi", "Yenidən ödəniş etməzdən əvvəl sifarişlərinizdə son əməliyyatın statusunu yoxlayın."],
+    epointPending: ["clock", "Ödəniş hələ təsdiqlənməyib", "Epoint-dən cavab gözləyirik. Səhifə avtomatik yenilənəcək. Təkrar ödəniş etməyin."],
+    epointFailed: ["x", "Ödəniş təsdiqlənmədi", "Bu sifariş üzrə Epoint ödənişi uğursuz oldu. Kartınızdan pul çıxılıbsa, təkrar ödəniş etmədən dəstəyə müraciət edin."],
     error: ["info", "Status yoxlanıla bilmədi", "Ödənişin nəticəsini yenidən yoxlayın. Təkrar ödəniş etməyinizə ehtiyac yoxdur."],
     test: ["code-xml", "Sınaq uğurla tamamlandı", "Bu yalnız test ödənişidir. Real vəsait tutulmayıb və məhsul çatdırılmayıb."],
   };
@@ -49,7 +52,9 @@
       .filter(([,value])=>Number(value)>0).map(([label,value])=>`<div><span>${label}</span><b>−${money(value)}</b></div>`).join("");
     const instructionsMarkup=state === "pending" && order.payment_method === "manual" ? `<aside class="ct-result-instructions"><h3>${icon("building-2")} Ödəniş məlumatları</h3><p>${esc(instructions || "Köçürmə təlimatları üçün dəstəyə müraciət edin.")}</p></aside>` : "";
     const codesMarkup=paid && order.codes?.length ? `<section class="ct-result-codes"><h3>${icon("package-check")} Məhsul kodların</h3>${order.codes.map(c=>`<div><small>${esc((order.items || []).find(i=>i.product_id===c.productId)?.name || "Məhsul")}</small><code>${esc(c.code)}</code></div>`).join("")}</section>` : "";
-    return `<div class="ct-result-page" data-order-result="${esc(order.payment_status)}" data-result-state="${state}">${hero(state, celebrate)}
+    const heading = order.payment_method === "epoint" && state === "failed" ? "epointFailed"
+      : order.payment_method === "epoint" && state === "pending" ? "epointPending" : state;
+    return `<div class="ct-result-page" data-order-result="${esc(order.payment_status)}" data-result-state="${state}">${hero(heading, celebrate)}
       <section class="ct-result-receipt"><header><span class="ct-result-section-icon">${icon("file-check")}</span><div><h2>Sifariş məlumatları</h2><strong>${esc(number)}</strong></div><span class="ct-result-status-pill">${icon(paid ? "shield-check" : state === "pending" ? "clock" : "info")} ${esc(labels[order.payment_status] || order.payment_status)}</span></header>
         <dl class="ct-result-meta">${detail("Sifariş tarixi",date(order.created_at))}${detail("Ödəniş üsulu",methods[order.payment_method] || "Ödəniş provayderi")}${detail("Ödəniş statusu", labels[order.payment_status] || order.payment_status)}${detail("Sifariş statusu",labels[order.status] || order.status)}</dl>
         <h3>Alınan məhsullar</h3><ul class="ct-result-items">${rows(order.items || [])}</ul>
@@ -64,6 +69,7 @@
     return `<div class="ct-result-page" data-order-result="test_succeeded" data-result-state="test">${hero("test")}<section class="ct-result-receipt"><header><span class="ct-result-section-icon">${icon("code-xml")}</span><div><h2>Sınaq məlumatları</h2><strong>${esc(payment.number)}</strong></div></header><dl class="ct-result-meta">${detail("Tarix",date(payment.createdAt))}${detail("Ödəniş üsulu","Test ödənişi")}</dl><ul class="ct-result-items">${rows(payment.items || [])}</ul><div class="ct-result-amount"><span>Test məbləği</span><strong>${money(payment.totalCents)}</strong></div><nav class="ct-result-actions"><a class="ct-result-btn ct-result-primary" href="/profile">Profilə qayıt</a><a class="ct-result-shop" href="/#all-products">Alış-verişə davam et ${icon("arrow-right")}</a></nav></section></div>`;
   }
   function statusMarkup(state = "checking", message = "") {
+    if (state === "unknown") return `<div class="ct-result-page ct-result-transient">${hero(state)}<a class="ct-result-btn ct-result-primary" href="/profile?tab=orders">Sifarişlərim</a></div>`;
     return `<div class="ct-result-page ct-result-transient" data-result-state="${state}">${hero(state)}${state === "error" ? `<p class="ct-result-error" role="alert">${esc(message)}</p><button type="button" class="ct-result-btn ct-result-primary" data-result-refresh>${icon("clock")} Yenidən yoxla</button><a class="ct-result-shop" href="/profile?tab=orders">Sifarişlərim ${icon("arrow-right")}</a>` : '<span class="ct-pay-spinner" aria-hidden="true"></span>'}</div>`;
   }
   window.DigioneCheckoutResult = Object.freeze({stateFor, orderMarkup, sandboxMarkup, statusMarkup});

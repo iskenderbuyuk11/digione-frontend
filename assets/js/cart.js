@@ -29,6 +29,7 @@
   function paymentCards(methods, pending = [], selected = "", name = "paymentMethod", formId = "") {
     const details = {
       wallet: ["wallet-cards", "Hesabındakı vəsaitlə dərhal ödə"],
+      epoint: ["wallet-cards", "Kart məlumatlarını bankın ödəniş səhifəsində daxil et"],
       manual: ["building-2", "Köçürmə məlumatları sifarişdən sonra göstəriləcək"],
       sandbox: ["code-xml", "Yalnız sınaq · real vəsait tutulmur"],
       giftcard: ["gift", ""],
@@ -638,7 +639,7 @@
           await options.onSubmit({
             ...body,
             paymentMethod: selected.id,
-            ...(selected.id==="wallet" ? {expectedTotalCents:approvedTotalCents} : {}),
+            ...(["wallet","epoint"].includes(selected.id) ? {expectedTotalCents:approvedTotalCents} : {}),
             ...(Object.keys(gameAccounts).length
               ? {
                   gameAccounts,
