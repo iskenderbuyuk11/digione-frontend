@@ -184,14 +184,9 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 16/10;
+  aspect-ratio: 1 / 1;
+  padding: 0;
   object-fit: contain;
-  transition: transform 0.35s ease;
-}
-@media (hover: hover) {
-  .pd-zoom:hover .pd-art {
-    transform: scale(1.025);
-  }
 }
 .pd-gallery-tools {
   display: flex;
@@ -1249,10 +1244,6 @@
   .pd-visual {
     border-radius: 15px;
   }
-  .pd-page .pd-art {
-    aspect-ratio: 4/3;
-    max-height: 350px;
-  }
   .pd-gallery-tools {
     top: 10px;
     right: 10px;
@@ -1432,29 +1423,13 @@
   background-size: 15px 15px;
   border-color: #383838;
 }
-.pd-visual::before, .pd-visual::after {
+.pd-visual::before {
   position: absolute;
   content: "";
   pointer-events: none;
-}
-.pd-visual::before {
   inset: 0;
   z-index: -1;
   background: linear-gradient(125deg, transparent 41%, #ffffff09 41% 62%, transparent 62% 64%, #ffffff0a 64% 65%, transparent 65%);
-}
-.pd-visual::after {
-  top: 20px;
-  left: 19px;
-  width: 45px;
-  height: 12px;
-  transform: skewX(-31deg);
-  background: repeating-linear-gradient(90deg,#ffda0b 0 11px,transparent 11px 16px);
-}
-.pd-loaded .pd-art {
-  aspect-ratio: 1 / 1.06;
-  max-height: 550px;
-  padding: 13% 11%;
-  filter: drop-shadow(0 12px 13px #0004);
 }
 .pd-visual .pd-gallery-tools button, .pd-visual .pd-gallery-arrow { border-radius: 50%; background: #191919e8; }
 .pd-visual .pd-gallery-arrow { width: 36px; height: 36px; }
@@ -1673,14 +1648,13 @@
 .pd-page .pd-related { margin-top: clamp(26px,3.5vw,64px); }
 .pd-page .pd-related-grid .dg-product-card { transition: transform .2s ease, border-color .2s ease; }
 @media (hover: hover) {
-  .pd-zoom:hover .pd-art { transform: scale(1.055) rotate(-1deg); }
   .pd-page .pd-related-grid .dg-product-card:hover, .pd-variant:hover { transform: translateY(-2px); }
   .pd-buy:not(:disabled):hover svg:last-child { transform: translateX(3px); }
   .pd-variant:hover .pd-variant-symbol svg { transform: rotate(-8deg); }
 }
 .pd-buy > svg, .pd-variant-symbol svg { transition: transform .22s ease; }
 @keyframes pd-cover-in {
-  from { opacity: .25; transform: translateY(6px) scale(.96); }
+  from { opacity: .25; }
 }
 @keyframes pd-option-in {
   from { opacity: 0; transform: translateY(6px); }
@@ -1698,7 +1672,6 @@
     grid-template-areas: "gallery purchase" "config purchase" "content content";
     grid-template-rows: auto 1fr auto;
   }
-  .pd-loaded .pd-art { aspect-ratio: 16/10; max-height: 365px; padding: 7% 12%; }
   .pd-loaded .pd-gallery .pd-thumbs button { width: 65px; height: 52px; flex-basis: 65px; }
   .pd-loaded .pd-config h1 { font-size: clamp(25px,3.2vw,34px); }
   .pd-loaded .pd-purchase-panel { padding: 16px; }
@@ -1713,8 +1686,6 @@
   .pd-page .pd-breadcrumb { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
   .pd-breadcrumb span { text-overflow: ellipsis; overflow: hidden; }
   .pd-gallery .pd-visual { border-radius: 18px; }
-  .pd-loaded .pd-art { aspect-ratio: 1.48; max-height: 330px; padding: 6% 16%; }
-  .pd-visual::after { width: 31px; height: 9px; left: 15px; top: 16px; }
   .pd-gallery-counter, .pd-zoom-hint { bottom: 9px; font-size: 10px; }
   .pd-zoom-hint { right: 9px; }
   .pd-gallery-counter { left: 9px; }
@@ -1748,7 +1719,6 @@
   .pd-loaded { padding-inline: 11px; }
   .pd-page .pd-section-heading { flex-wrap: wrap; }
   .pd-page .pd-gallery-tools button { width: 37px; height: 37px; }
-  .pd-loaded .pd-art { aspect-ratio: 1.35; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pd-page *,
