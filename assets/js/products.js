@@ -177,7 +177,6 @@
       grid.before(nav);
     }
   }
-  const quick = section.querySelector("[data-product-dialog]");
   const cart = section.querySelector("[data-local-cart]");
   const toast = section.querySelector("[data-shop-toast]");
   let toastTimer;
@@ -192,7 +191,7 @@
     favoritesReady;
 
   function icon(name) {
-    return `<svg class="dg-icon" aria-hidden="true"><use href="assets/icons/lucide.svg#${name}"></use></svg>`;
+    return `<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg#${name}"></use></svg>`;
   }
   function element(markup) {
     const template = document.createElement("template");
@@ -204,9 +203,6 @@
   }
   function format(cents) {
     return `${money.format(cents / 100).replace(".", ",")} ₼`;
-  }
-  function ratingText(value) {
-    return value.toFixed(1).replace(".", ",");
   }
   function normalize(value) {
     const normalized = { cart: {}, favorites: [] };
@@ -285,72 +281,6 @@
       img.style.visibility = "hidden";
     });
   }
-  function rating(product) {
-    const row = `<span class="dg-rating__row">${icon("star").repeat(5)}</span>`;
-    const node = element(
-      `<div class="dg-rating" role="img"><span class="dg-rating__stars" aria-hidden="true">${row}<span class="dg-rating__fill">${row}</span></span><span class="dg-rating__text" aria-hidden="true"></span></div>`,
-    );
-    node.setAttribute(
-      "aria-label",
-      `5 üzərindən ${ratingText(product.rating)}, ${product.reviewCount} nümunə rəy`,
-    );
-    node.querySelector(".dg-rating__fill").style.width =
-      `${(product.rating / 5) * 100}%`;
-    text(
-      node,
-      ".dg-rating__text",
-      `${ratingText(product.rating)} (${product.reviewCount} rəy)`,
-    );
-    return node;
-  }
-  function pricing(product) {
-    const node = element(
-      '<div class="dg-product__pricing"><div class="dg-product__prices"><strong class="dg-product__price"></strong><s class="dg-product__old"></s></div><span class="dg-product__saving"></span></div>',
-    );
-    text(node, ".dg-product__price", format(product.cents));
-    text(node, ".dg-product__old", format(product.oldCents));
-    text(node, ".dg-product__saving", `${format(product.savedCents)} qənaət`);
-    node.querySelector(".dg-product__old").hidden = product.discount === 0;
-    node.querySelector(".dg-product__saving").hidden = product.discount === 0;
-    return node;
-  }
-  function bonus(product) {
-    const node = element(
-      `<p class="dg-product__bonus">${icon("gift")}<span></span></p>`,
-    );
-    text(node, "span", `Alışdan +${product.bonus} bonus xal`);
-    node.hidden = !(product.bonus > 0);
-    return node;
-  }
-  function addButton(product) {
-    const node = element(
-      `<button type="button" class="dg-product__add" data-shop-action="add">${icon("shopping-cart")}<span>Səbətə əlavə et</span></button>`,
-    );
-    node.dataset.productId = product.id;
-    node.setAttribute("aria-label", `Səbətə əlavə et: ${product.name}`);
-    return node;
-  }
-  function buyButton(product) {
-    const node = element(
-      `<button type="button" class="dg-buy-now" data-shop-action="buy">${icon("zap")}</button>`,
-    );
-    node.dataset.productId = product.id;
-    node.setAttribute("aria-label", `Sürətli al: ${product.name}`);
-    node.title = "Sürətli al";
-    return node;
-  }
-  function mountPurchaseActions(cartButton, product) {
-    const actions = document.createElement("div");
-    actions.className = "dg-purchase-actions";
-    cartButton.before(actions);
-    actions.append(buyButton(product), cartButton);
-    if (product.inStock === false) {
-      actions.querySelectorAll("button").forEach((b) => {
-        b.disabled = true;
-        b.title = "Stokda yoxdur";
-      });
-    }
-  }
   function createCard(product, options = {}) {
     const card = element(`
       <article class="dg-product-card">
@@ -359,19 +289,18 @@
             ${icon("package-check")}
             <img width="800" height="500" loading="lazy" decoding="async">
           </a>
-          <span class="dg-product-card__stock"></span>
           <div class="dg-product-card__tools">
             <button type="button" class="dg-product-card__tool" data-shop-action="favorite" aria-pressed="false">
               ${icon("heart")}
-            </button>
-            <button type="button" class="dg-product-card__tool" data-shop-action="quick" title="Sürətli baxış">
-              ${icon("eye")}
             </button>
           </div>
         </div>
         <div class="dg-product-card__body">
           <h3><a data-product-link></a></h3>
-          <p class="dg-product-card__meta" hidden></p>
+          <div class="dg-product-card__info">
+            <span class="dg-product-card__stock"></span>
+            <span class="dg-product-card__meta" hidden></span>
+          </div>
           <div class="dg-product-card__prices">
             <strong></strong>
             <s hidden></s>
@@ -379,10 +308,10 @@
           </div>
           <div class="dg-product-card__actions">
             <button type="button" class="dg-product-card__cart" data-shop-action="add">
-              ${icon("shopping-cart")}<span>Səbətə</span>
+              ${icon("shopping-cart")}<span>Səbət</span>
             </button>
             <button type="button" class="dg-product-card__buy" data-shop-action="buy">
-              ${icon("zap")}<span>İndi al</span>
+              ${icon("zap")}<span>Tez al</span>
             </button>
           </div>
         </div>
@@ -399,7 +328,17 @@
 
     const img = card.querySelector("img");
     if (product.image) {
-      img.addEventListener("load", () => card.classList.add("has-image"));
+      img.addEventListener("load", () => {
+        card.classList.add("has-image");
+        // Preserve the entire original. Fill only the space behind non-standard art.
+        if (Math.abs(img.naturalWidth / img.naturalHeight - 1.6) > 0.02) {
+          const backdrop = document.createElement("img");
+          backdrop.alt = "";
+          backdrop.className = "dg-product-card__backdrop";
+          backdrop.src = img.currentSrc;
+          card.querySelector(".dg-product-card__art").prepend(backdrop);
+        }
+      }, { once: true });
       image(
         img,
         product,
@@ -414,15 +353,22 @@
 
     const meta = [
       product.isSample ? "Demo məhsul" : "",
-      options.popular ? "Populyar" : "",
       product.region,
+      inStock && product.delivery === "automatic" ? "Ani çatdırılma" : "",
+      options.popular ? "Populyar" : "",
       product.salesCount > 0
         ? `${Number(product.salesCount).toLocaleString("en-US").replace(/,/g, " ")} satış`
         : "",
       product.bonus > 0 ? `${product.bonus} bonus xal` : "",
     ].filter(Boolean);
     const metaLine = card.querySelector(".dg-product-card__meta");
-    metaLine.textContent = meta.join(" · ");
+    metaLine.textContent = meta[0] || "";
+    if (meta.length > 1) {
+      const extra = document.createElement("span");
+      extra.textContent = " · " + meta[1];
+      metaLine.append(extra);
+    }
+    metaLine.title = meta.join(" · ");
     metaLine.hidden = !meta.length;
 
     text(card, ".dg-product-card__prices strong", format(product.cents));
@@ -438,9 +384,8 @@
     const saved = state.favorites.includes(product.id);
     const actionLabels = {
       favorite: saved ? "Favoritlərdən çıxar" : "Favoritlərə əlavə et",
-      quick: "Sürətli baxış",
       add: "Səbətə əlavə et",
-      buy: "İndi al",
+      buy: "Tez al",
     };
     card.querySelectorAll("[data-shop-action]").forEach((button) => {
       const action = button.dataset.shopAction;
@@ -526,38 +471,6 @@
     if (cart.open && !window.DigioneCart) renderCart();
     document.dispatchEvent(new Event("digione:shop-update"));
   }
-  function showQuick(product) {
-    const content = element(
-      '<div class="dg-quick"><img class="dg-quick__image" width="800" height="500" decoding="async"><div class="dg-quick__details"><p class="dg-product__category"></p><h2 id="dg-quick-title"></h2><div data-quick-rating></div><p class="dg-quick__description"></p></div></div>',
-    );
-    image(
-      content.querySelector("img"),
-      product,
-      "(max-width: 600px) 90vw, 380px",
-    );
-    text(content, ".dg-product__category", product.category);
-    text(content, "h2", product.name);
-    text(content, ".dg-quick__description", product.description || "");
-    if (product.reviewCount > 0)
-      content.querySelector("[data-quick-rating]").replaceWith(rating(product));
-    else content.querySelector("[data-quick-rating]").remove();
-    const details = content.querySelector(".dg-quick__details");
-    details.append(pricing(product), bonus(product), addButton(product));
-    mountPurchaseActions(details.querySelector(".dg-product__add"), product);
-    const note = element('<p class="dg-quick__note"></p>');
-    note.textContent = product.isSample
-      ? "Bu məhsul sınaq kataloquna aiddir."
-      : "Region, variant və çatdırılma şərtlərinə məhsul səhifəsində bax.";
-    const link = document.createElement("a");
-    link.className = "dg-secondary";
-    link.href =
-      product.url ||
-      "/product/" + encodeURIComponent(product.slug || product.id);
-    link.textContent = "Məhsul səhifəsinə bax →";
-    details.append(link, note);
-    quick.querySelector("[data-quick-content]").replaceChildren(content);
-    if (!quick.open) quick.showModal();
-  }
   function hideToast() {
     clearTimeout(toastTimer);
     clearTimeout(toastExitTimer);
@@ -631,7 +544,6 @@
   }
   function openCart(opener) {
     lastCartOpener = opener;
-    if (quick.open) quick.close();
     const headerToggle = document.querySelector(
       '.dg-action--cart[aria-expanded="true"]',
     );
@@ -646,13 +558,11 @@
     const action = button.dataset.shopAction;
     const id = button.dataset.productId;
     const product = catalogue.get(id);
-    if (action === "close-quick") return quick.close();
     if (action === "close-cart") return cart.close();
     if (action === "close-toast") return hideToast();
     if (action === "open-cart") return openCart(button);
     if (!product) return;
-    if (action === "quick") return showQuick(product);
-    if ((action === "add" || action === "buy") && product.variants?.length) {
+    if ((action === "add" || action === "buy") && (product.variants?.length || product.requiresPlayerId || product.isSample)) {
       location.assign(
         product.url ||
           "/product/" + encodeURIComponent(product.slug || product.id),
@@ -661,13 +571,6 @@
     }
     if ((action === "add" || action === "buy") && product.inStock === false) {
       showToast("Bu məhsul hazırda stokda yoxdur.");
-      return;
-    }
-    if (action === "buy") {
-      location.assign(
-        product.url ||
-          "/product/" + encodeURIComponent(product.slug || product.id),
-      );
       return;
     }
     if (action === "favorite") {
@@ -696,17 +599,22 @@
         tone: saved ? "success" : "info",
         sound: saved,
       });
-    } else if (action === "add") {
+    } else if (action === "add" || action === "buy") {
+      if (button.disabled) return;
+      button.disabled = true;
       try {
         const user = await window.DigioneApi?.session();
         if (!user) {
-          location.assign("/login?next=" + encodeURIComponent("/cart"));
+          const next = action === "buy" ? window.DigioneShop.productUrl(product) : "/cart";
+          location.assign("/login?next=" + encodeURIComponent(next));
           return;
         }
         await window.DigioneCartSync?.ready();
       } catch (e) {
         showToast(e.message);
         return;
+      } finally {
+        button.disabled = false;
       }
       if ((state.cart[id] || 0) >= 99) {
         showToast("Bu məhsul üçün səbətdə maksimum 99 ədəd saxlamaq olar.", {
@@ -717,8 +625,21 @@
         return;
       }
       state.cart[id] = (state.cart[id] || 0) + 1;
+      if (action === "buy") {
+        persist();
+        sync();
+        button.disabled = true;
+        try {
+          await window.DigioneCartSync?.flush();
+          location.assign("/checkout");
+        } catch (error) {
+          showToast(error.message || "Səbəti yoxlayıb yenidən cəhd et.", { tone: "warning" });
+        } finally {
+          button.disabled = false;
+        }
+        return;
+      }
       confirmCardAdd(button, product);
-      if (quick.open) quick.close();
       showToast(`${product.name} · ${state.cart[id]} ədəd`, {
         title: "Səbətə əlavə edildi",
         icon: "shopping-cart",
@@ -739,19 +660,17 @@
     sync();
     if (cart.open && !window.DigioneCart) renderCart(action, id);
   });
-  [quick, cart].forEach((dialog) =>
-    dialog.addEventListener("click", (event) => {
-      const rect = dialog.getBoundingClientRect();
-      if (
-        event.target === dialog &&
-        (event.clientX < rect.left ||
-          event.clientX > rect.right ||
-          event.clientY < rect.top ||
-          event.clientY > rect.bottom)
-      )
-        dialog.close();
-    }),
-  );
+  cart.addEventListener("click", (event) => {
+    const rect = cart.getBoundingClientRect();
+    if (
+      event.target === cart &&
+      (event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom)
+    )
+      cart.close();
+  });
   cart.addEventListener("close", () => {
     window.DigioneCart?.unmount(cart);
     if (!lastCartOpener?.getClientRects().length)

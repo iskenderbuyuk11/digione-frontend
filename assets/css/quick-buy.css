@@ -35,19 +35,6 @@
   height: 36px;
   border-radius: 9px;
 }
-.dg-quick__details .dg-purchase-actions {
-  width: 100%;
-  margin-top: 14px;
-}
-.dg-quick__details .dg-buy-now {
-  flex-basis: 45px;
-  width: 45px;
-  height: 45px;
-}
-.dg-quick__details .dg-purchase-actions .dg-product__add {
-  flex: 1;
-  margin-top: 0;
-}
 @media (max-width: 600px) {
   .dg-product--compact .dg-buy-now {
     flex-basis: 33px;

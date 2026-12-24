@@ -416,7 +416,7 @@
     updateStatus();
     if (more.hidden)
       allGrid.children[previous]
-        ?.querySelector(".dg-product__title")
+        ?.querySelector(".dg-product-card__body [data-product-link]")
         ?.focus({ preventScroll: true });
   });
   fields.hidden = false;
