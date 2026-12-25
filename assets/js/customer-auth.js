@@ -220,10 +220,6 @@
         "is-open",
         open && !!customer && desktop.matches,
       );
-      document.documentElement.classList.toggle(
-        "dg-pp-lock",
-        open && !!customer && desktop.matches,
-      );
 
       pop.inert = !open;
       trigger.setAttribute("aria-expanded", String(open));
@@ -252,7 +248,7 @@
         e.preventDefault();
         const open = !wrap.classList.contains("is-open");
         setOpen(open);
-        if (open) pop.querySelector("[data-profile-close]")?.focus();
+        if (open) pop.querySelector("[data-profile-close]")?.focus({ preventScroll: true });
         return;
       }
       if (!matchMedia("(hover: hover) and (pointer: fine)").matches) {
@@ -265,7 +261,7 @@
       if (["ArrowDown", " "].includes(e.key)) {
         e.preventDefault();
         setOpen(true);
-        pop.querySelector("a")?.focus();
+        pop.querySelector("a")?.focus({ preventScroll: true });
       }
     });
     document.addEventListener(
@@ -297,7 +293,7 @@
         }
       }
       if (e.key === "Escape" && wrap.classList.contains("is-open")) {
-        trigger.focus();
+        trigger.focus({ preventScroll: true });
         setOpen(false);
       }
     });
@@ -362,7 +358,7 @@
     pop.addEventListener("click", async (e) => {
       if (e.target.closest("[data-profile-close]")) {
         setOpen(false);
-        trigger.focus();
+        trigger.focus({ preventScroll: true });
         return;
       }
       const button = e.target.closest("[data-user-logout]");

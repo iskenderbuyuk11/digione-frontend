@@ -12,6 +12,7 @@
   const labels = { pending:"Ödəniş gözlənilir", payment_confirmed:"Ödəniş təsdiqlənib", preparing:"Hazırlanır", delivering:"Çatdırılır", completed:"Tamamlanıb", failed:"Uğursuz oldu", cancelled:"Ləğv edilib", refund_pending:"Geri ödəniş gözlənilir", refunded:"Geri qaytarılıb", unpaid:"Ödənilməyib", paid:"Ödənilib" };
   const methods = { wallet:"DIGIONE balansı", epoint:"Epoint · Bank kartı", manual:"Bank köçürməsi", giftcard:"Giftcard.az", webhook:"Ödəniş provayderi" };
   const stateInfo = {
+    receipt: ["file-check", "Sifariş qəbzi", "Ödəniş məlumatlarını və sifarişin cari vəziyyətini burada izləyə bilərsiniz."],
     paid: ["circle-check", "Ödəniş uğurla tamamlandı!", "Sifarişiniz uğurla qəbul edildi. DIGIONE-u seçdiyiniz üçün təşəkkür edirik!"],
     pending: ["clock", "Ödəniş gözlənilir", "Sifarişiniz yaradıldı. Ödəniş serverdə təsdiqləndikdən sonra sifarişiniz emal ediləcək."],
     failed: ["x", "Ödəniş uğursuz oldu", "Bu sifariş üzrə uğurlu ödəniş təsdiqlənməyib. Statusu yoxlaya və ya dəstəyə müraciət edə bilərsiniz."],
@@ -52,7 +53,8 @@
       .filter(([,value])=>Number(value)>0).map(([label,value])=>`<div><span>${label}</span><b>−${money(value)}</b></div>`).join("");
     const instructionsMarkup=state === "pending" && order.payment_method === "manual" ? `<aside class="ct-result-instructions"><h3>${icon("building-2")} Ödəniş məlumatları</h3><p>${esc(instructions || "Köçürmə təlimatları üçün dəstəyə müraciət edin.")}</p></aside>` : "";
     const codesMarkup=paid && order.codes?.length ? `<section class="ct-result-codes"><h3>${icon("package-check")} Məhsul kodların</h3>${order.codes.map(c=>`<div><small>${esc((order.items || []).find(i=>i.product_id===c.productId)?.name || "Məhsul")}</small><code>${esc(c.code)}</code></div>`).join("")}</section>` : "";
-    const heading = order.payment_method === "epoint" && state === "failed" ? "epointFailed"
+    const heading = order.payment_method === "wallet" && state === "paid" && !celebrate ? "receipt"
+      : order.payment_method === "epoint" && state === "failed" ? "epointFailed"
       : order.payment_method === "epoint" && state === "pending" ? "epointPending" : state;
     return `<div class="ct-result-page" data-order-result="${esc(order.payment_status)}" data-result-state="${state}">${hero(heading, celebrate)}
       <section class="ct-result-receipt"><header><span class="ct-result-section-icon">${icon("file-check")}</span><div><h2>Sifariş məlumatları</h2><strong>${esc(number)}</strong></div><span class="ct-result-status-pill">${icon(paid ? "shield-check" : state === "pending" ? "clock" : "info")} ${esc(labels[order.payment_status] || order.payment_status)}</span></header>

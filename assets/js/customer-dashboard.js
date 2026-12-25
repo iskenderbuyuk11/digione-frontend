@@ -42,6 +42,7 @@
     failed: "Uğursuz",
   };
   const methods = {
+    epoint: "Epoint · Bank kartı",
     manual: "Bank köçürməsi",
     configured: "Ödəniş provayderi",
     manual_refund: "Geriödəmə",
@@ -891,8 +892,9 @@
       status === "refunded" ? "arrow-down" : "clock";
     return `<span class="cd-tag" data-state="${esc(status)}">${icon(glyph)}${esc(label || status)}</span>`;
   }
-  function detailButton(id) {
-    return button("Ətraflı " + icon("chevron-right"), `data-cd-order="${esc(id)}"`, "cd-button--soft");
+  let paymentPage = [];
+  function detailButton(id, index) {
+    return button("Ətraflı bax " + icon("chevron-right"), `data-cd-order="${esc(id)}" ${index == null ? "" : 'data-payment-index="' + index + '"'}`, "cd-button--soft");
   }
   function orderRows(rows) {
     return `<div class="cd-records">${rows.map(o => `<article class="cd-surface cd-purchase">
@@ -908,7 +910,8 @@
     </article>`).join("")}</div>`;
   }
   function paymentRows(rows) {
-    return `<div class="cd-records">${rows.map(p => `<article class="cd-surface cd-payment">
+    paymentPage = rows;
+    return `<div class="cd-records">${rows.map((p,index) => `<article class="cd-surface cd-payment">
       <div class="cd-record-head"><span class="cd-tile">${icon(p.status === "refunded" ? "arrow-down" : "arrow-up-right")}</span>
         <div><small>DGN-${esc(p.number)} · ${date(p.verified_at)}</small>
           <h3>${esc(methods[p.provider] || p.provider)}</h3><small>${esc(p.reference)}</small>
@@ -916,35 +919,91 @@
       </div>
       ${statusTag(p.status)}
       <strong>${money(p.amount_cents)}</strong>
-      ${detailButton(p.order_id)}
+      ${detailButton(p.order_id,index)}
     </article>`).join("")}</div>`;
   }
   function notificationRows(rows) {
     return `<div class="cd-notification-list">${rows.map((n) => `<article class="cd-inbox-card ${n.read_at ? "" : "is-unread"}"><span class="cd-inbox-icon">${icon(types[n.type]?.[1] || "mail")}</span><div><div class="cd-inbox-meta"><span>${types[n.type]?.[0] || "Sistem"}</span><small>${date(n.created_at)}</small><b>${n.read_at ? "Oxunub" : "Oxunmayıb"}</b></div><h3>${esc(n.title)}</h3><p>${esc(n.message)}</p></div><div class="cd-inbox-actions">${!n.read_at ? button(icon("badge-check"), `data-cd-read="${esc(n.id)}" aria-label="Oxunmuş kimi işarələ"`, "cd-button--soft") : ""}${button(icon("trash-2"), `data-cd-delete="${esc(n.id)}" aria-label="Bildirişi sil"`, "cd-button--soft")}</div></article>`).join("")}</div>`;
   }
-  async function orderModal(id) {
+  const copyValue = (value, label) => `<button type="button" class="dx-copy" data-copy-value="${esc(value)}" aria-label="${esc(label)} kopyala" title="Kopyala">${icon("copy")}</button>`;
+  function detailContent(o, p) {
+    const number = "DGN-" + o.number;
+    const field = (glyph, label, value, copy = false) => `<div class="dx-field">
+      <small>${icon(glyph)}${label}</small><div><b>${esc(value)}</b>${copy ? copyValue(value,label) : ""}</div></div>`;
+    const heading = (glyph, title) => `<h3>${icon(glyph)}${title}</h3>`;
+    const method = methods[p?.provider || o.payment_method] || p?.provider || "Ödəniş provayderi";
+    const refund = p?.status === "refunded";
+    const title = p ? (refund ? "Geri ödəniş" : "Ödəniş detalları") : "Sifariş detalları";
+    return `<header class="dx-head"><span class="dx-symbol">${icon(p ? (refund ? "arrow-down" : "wallet-cards") : "package-check")}</span>
+      <h2>${title}</h2>${button(icon("x"),'data-cd-close aria-label="Pəncərəni bağla"',"cd-button--soft")}</header>
+      <div class="dx-main">
+        <section class="dx-sum"><div><small>${p ? (refund ? "Qaytarılan məbləğ" : "Ödənilən məbləğ") : "Yekun məbləğ"}</small>
+        <strong>${money(p ? p.amount_cents : o.total_cents)}</strong></div>
+        <div class="dx-tags">${p ? statusTag(p.status) : statusTag(o.status)+statusTag(o.payment_status)}</div></section>
+        <div class="dx-fields">
+          ${field("file-text","Sifariş nömrəsi",number,true)}
+          ${field("clock",p ? "Əməliyyat tarixi" : "Sifariş tarixi",date(p ? p.verified_at : o.created_at))}
+          ${field("wallet-cards","Ödəniş üsulu",method)}
+          ${p ? field("package-check","Sifariş statusu",labels[o.status] || o.status) : field("shopping-bag","Məhsul sayı",o.items.reduce((n,i)=>n+Number(i.quantity),0)+" ədəd")}
+          ${p?.reference ? field("shield-check","Əməliyyat kodu",p.reference,true) : ""}
+          ${p?.id ? field("file-check","Ödəniş ID-si",p.id,true) : ""}
+          ${!p && o.discount_cents ? field("badge-percent","Endirim",money(o.discount_cents)) : ""}
+          ${!p && o.bonus_spent ? field("gift","İstifadə olunan bonus",o.bonus_spent+" xal") : ""}
+        </div>
+        ${heading("shopping-bag",p ? "Əlaqəli məhsullar" : "Sifarişin tərkibi")}
+        <div class="dx-items">${o.items.map(i=>`<article>
+          <div class="dx-line"><span><b>${esc(i.name)}${i.variant_name ? " · "+esc(i.variant_name) : ""}</b>
+          <small>${i.quantity} ədəd × ${money(i.unit_cents)}</small></span><b>${money(i.quantity*i.unit_cents)}</b></div>
+          ${i.game_account?.playerId ? field("gamepad-2","Oyunçu ID-si",i.game_account.playerId,true) +
+          (i.game_account.nickname ? field("user-round","Oyunçu",i.game_account.nickname) : "") +
+          (i.game_account.serverId ? field("layers-2","Server",i.game_account.serverId,true) : "") : ""}
+        </article>`).join("")}</div>
+        ${o.payment_status==="unpaid" && o.payment_method==="manual" ? `<p class="cd-order-instructions">${esc(summary.paymentInstructions || "Ödəniş təlimatları üçün dəstəyə müraciət edin.")}</p>` : ""}
+        ${o.codes?.length ? heading("gift","Məhsul kodları")+o.codes.map(c=>field("file-check",esc(o.items.find(i=>i.product_id===c.productId)?.name || "Məhsul"),c.code,true)).join("") : ""}
+        ${heading("history","Sifariş tarixçəsi")}
+        <ol class="cd-order-history">${(o.history||[]).map(h=>`<li><strong>${esc(labels[h.status]||h.status)}</strong><small>${date(h.created_at)}</small>${h.note ? `<p>${esc(h.note)}</p>` : ""}</li>`).join("")}</ol>
+        <div data-detail-tools></div><span role="status" class="dg-visually-hidden" data-copy-status></span>
+      </div>`;
+  }
+  async function orderModal(id, payment) {
+    dialog.classList.add("dx");
+    dialog.setAttribute("aria-label",payment ? "Ödəniş detalları" : "Sifariş detalları");
     const version = ++detailToken;
-    dialog.innerHTML = `<div class="cd-dialog-heading"><h2>Sifariş detalları</h2>${button(icon("x"), 'data-cd-close aria-label="Pəncərəni bağla"', "cd-button--soft")}</div><div class="cd-skeleton"></div>`;
+    dialog.innerHTML = `<div class="cd-dialog-heading"><h2>${payment ? "Ödəniş detalları" : "Sifariş detalları"}</h2>${button(icon("x"), 'data-cd-close aria-label="Pəncərəni bağla"', "cd-button--soft")}</div><div class="cd-skeleton"></div>`;
     if (!dialog.open) dialog.showModal();
     try {
       const o = await api.request("customer/orders/" + id);
       if (version !== detailToken || !dialog.open) return;
-      dialog.innerHTML = `<div class="cd-dialog-heading"><div><span class="cd-eyebrow">${icon("package-check")} SİFARİŞ</span><h2>DGN-${esc(o.number)}</h2><small>${date(o.created_at)}</small></div>${button(icon("x"), 'data-cd-close aria-label="Pəncərəni bağla"', "cd-button--soft")}</div><div class="cd-order-status">${badge(o.status)}${badge(o.payment_status)}<small>${esc(methods[o.payment_method]||"Ödəniş provayderi")}</small></div><div class="cd-order-items">${o.items.map((i) => `<div><span><strong>${esc(i.name)}</strong><small>${i.quantity} ədəd · ${money(i.unit_cents)}</small>${i.game_account?.playerId ? `<small class="pg-order-account">Oyunçu ID: ${esc(i.game_account.playerId)}${i.game_account.serverId ? " · Server: " + esc(i.game_account.serverId) : ""} · ${esc(i.game_account.nickname || "Ad təsdiqlənməyib")}</small>` : ""}</span><b>${money(i.unit_cents * i.quantity)}</b></div>`).join("")}</div><div class="cd-order-total"><span>Yekun məbləğ</span><strong>${money(o.total_cents)}</strong></div>${o.payment_status === "unpaid" ? `<div class="cd-order-instructions"><h3>Ödəniş məlumatı</h3><p>${esc(summary.paymentInstructions || "Ödəniş təlimatları üçün dəstək bölməsinə müraciət edin.")}</p></div>` : ""}${o.codes?.length ? `<h3>Məhsul kodlarınız</h3>${o.codes.map((c) => `<div class="cd-code"><small>${esc(o.items.find((i) => i.product_id === c.productId)?.name || "Məhsul")}</small><code>${esc(c.code)}</code></div>`).join("")}` : ""}<h3 class="cd-history-title">${icon("history")} Sifariş tarixçəsi</h3><ol class="cd-order-history">${o.history.map((h) => `<li><strong>${esc(labels[h.status] || h.status)}</strong><small>${date(h.created_at)}</small><p>${esc(h.note)}</p></li>`).join("")}</ol>`;
+      dialog.innerHTML = detailContent(o, payment);
       if(o.gift){
         const giftLink=document.createElement("a");
         giftLink.className="cd-button cd-button--soft";
         giftLink.href="/profile?tab=gifts";
         giftLink.textContent="Hədiyyəni idarə et";
-        dialog.append(giftLink);
+        dialog.querySelector(".dx-main").append(giftLink);
       }
-      window.DigioneOrderTools?.decorate(dialog, o, () => orderModal(id));
+      window.DigioneOrderTools?.decorate(dialog.querySelector("[data-detail-tools]"), o, () => orderModal(id,payment), {showStatus:false});
+      dialog.scrollTop = 0;
+      dialog.querySelector("[data-cd-close]").focus({preventScroll:true});
     } catch (e) {
       if (version === detailToken && dialog.open)
         dialog.innerHTML = `${button(icon("x"), 'data-cd-close aria-label="Bağla"', "cd-button--soft")}${empty("Sifariş yüklənmədi", esc(e.message))}`;
     }
   }
-  dialog.addEventListener("click", (e) => {
+  dialog.addEventListener("click", async (e) => {
     if (e.target.closest("[data-cd-close]")) dialog.close();
+    const copy = e.target.closest("[data-copy-value]");
+    if (!copy) return;
+    const status = dialog.querySelector("[data-copy-status]");
+    try {
+      await navigator.clipboard.writeText(copy.dataset.copyValue);
+      status.textContent = "Kopyalandı";
+      copy.innerHTML = icon("circle-check");
+      setTimeout(()=>{copy.innerHTML=icon("copy");},1500);
+    } catch {
+      window.getSelection()?.selectAllChildren(copy.previousElementSibling);
+      status.textContent = "Mətni seçib kopyalayın";
+    }
   });
   root.addEventListener("click", async (e) => {
     const b = e.target.closest("button,a");
@@ -998,7 +1057,7 @@
       return;
     }
     if (b.dataset.cdOrder) {
-      orderModal(b.dataset.cdOrder);
+      orderModal(b.dataset.cdOrder, paymentPage[b.dataset.paymentIndex]);
       return;
     }
     if (b.dataset.cdPage) {

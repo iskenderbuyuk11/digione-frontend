@@ -391,7 +391,23 @@
       }
       const signature=JSON.stringify([key,o.status,o.payment_status,o.updated_at,o.history?.length,o.codes?.length]);
       if(!background || signature!==lastResultSignature) {
-        content.innerHTML=ui.orderMarkup(o,{instructions:summary.paymentInstructions,celebrate:state==="paid"&&key!==lastResultKey});
+        let celebrate = state === "paid" && key !== lastResultKey;
+        if (celebrate && o.payment_method === "wallet") {
+          const marker = "digione-wallet-receipt:" + o.id;
+          const claim = () => {
+            for (const storage of ["localStorage", "sessionStorage"]) {
+              try {
+                if (window[storage].getItem(marker)) return false;
+                window[storage].setItem(marker, "1");
+                return true;
+              } catch {}
+            }
+            return false;
+          };
+          celebrate = navigator.locks ? await navigator.locks.request(marker, claim) : claim();
+          if (version !== resultVersion) return;
+        }
+        content.innerHTML=ui.orderMarkup(o,{instructions:summary.paymentInstructions,celebrate});
         document.title=content.querySelector("[data-result-heading]").textContent+" — Digione.az";
         bindResult(content,()=>openOrder(id),!background);
         window.DigioneOrderTools?.decorate(content.querySelector("[data-result-tools]"),o,()=>openOrder(id),{showStatus:false});

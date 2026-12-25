@@ -959,9 +959,9 @@
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-}
-html.dg-pp-lock {
-  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: contain;
+  overflow: auto;
 }
 .dg-auth-popover.dg-user-popover {
   width: min(410px, calc(100vw - 30px));

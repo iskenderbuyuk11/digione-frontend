@@ -49,7 +49,8 @@
           sessionStorage.removeItem(key);
           for (let i = sessionStorage.length - 1; i >= 0; i--) {
             const stored = sessionStorage.key(i);
-            if (stored?.startsWith(key + ":") && stored !== key + ":" + scope)
+            if ((stored?.startsWith(key + ":") && stored !== key + ":" + scope) ||
+                (stored?.startsWith("digione-profile:") && !stored.startsWith("digione-profile:" + scope + ":")))
               sessionStorage.removeItem(stored);
           }
           if (!account.playerId)
@@ -114,8 +115,25 @@
       verificationToken: value.verificationToken,
     };
   }
+  function selection(game, id) {
+    if (!scope || scope === "guest") return;
+    const name = "digione-profile:" + scope + ":" + game;
+    try {
+      if (id === undefined) return sessionStorage.getItem(name);
+      if (id) sessionStorage.setItem(name, id);
+      else sessionStorage.removeItem(name);
+    } catch {}
+  }
   async function savedPicker(host, game, signal, choose) {
     try {
+      let changed = false;
+      host.addEventListener("input", e => {
+        if (!e.target.matches("input")) return;
+        changed = true;
+        selection(game, "");
+        const picker = host.querySelector(".pg-saved-picker select");
+        if (picker) picker.value = "";
+      }, {signal});
       const user = await identity;
       if (!user || signal.aborted || !host.isConnected) return;
       const { rows } = await api.request("customer/game-accounts", { signal });
@@ -129,11 +147,18 @@
         "change",
         (e) => {
           const row = records.find((r) => r.id === e.target.value);
+          selection(game, row?.id || "");
           if (row) choose(row);
         },
         { signal },
       );
       host.prepend(picker);
+      const selected = records.find(r => r.id === selection(game));
+      if (!changed && selected) {
+        picker.querySelector("select").value = selected.id;
+        if (game !== "pubg-mobile" || !current().verified || current().playerId !== selected.playerId)
+          choose(selected);
+      }
     } catch {} // Manual input remains available even if saved profiles cannot load.
   }
   function mountOther(host, game, required) {
@@ -419,12 +444,50 @@
       },
     };
   }
+  function forgetProfile(row) {
+    if (!row || selection(row.game) !== row.id) return;
+    selection(row.game, "");
+    if (row.game === "pubg-mobile" && current().playerId === row.playerId) save({});
+    otherAccounts.delete(row.game);
+  }
+  function gameView(game) {
+    const categories = window.DigioneCategories || [];
+    const matches = categories.filter(c => c.game === game || c.slug === game || c.slug?.startsWith(game + "-"));
+    const main = matches.find(c => !c.parentId) || matches[0];
+    const shop = window.DigioneShop;
+    const product = shop?.products?.find(p => p.game === game && p.requiresPlayerId);
+    const target = product && categories.find(c => c.id === product.categoryId);
+    return {
+      url: target?.url || (product && shop.productUrl(product)) || main?.url,
+      banner: main?.banner || main?.image || product?.image,
+      logo: main?.logo || target?.logo,
+    };
+  }
+  function profileCard(r) {
+    const {url, banner, logo} = gameView(r.game);
+    const id = esc(r.id);
+    return `<article class="ga-card" data-game="${esc(r.game)}">
+      <div class="ga-cover">${banner ? `<img src="${esc(banner)}" alt="" loading="lazy">` : ""}
+        <span>${logo ? `<img src="${esc(logo)}" alt="">` : icon("gamepad-2")}</span>
+        <div><small>${esc(games[r.game])}</small><h3>${esc(r.label)}</h3></div></div>
+      <div class="ga-info">
+        <div class="dx-field"><small>${icon("crosshair")}Oyunçu ID-si</small>
+          <div><b>${esc(r.playerId)}</b><button class="dx-copy" data-copy="${id}" aria-label="Oyunçu ID-sini kopyala">${icon("copy")}</button></div></div>
+        ${r.playerName ? `<div class="ga-row">${icon("user-round")}Oyunçu <b>${esc(r.playerName)}</b></div>` : ""}
+        ${r.serverId ? `<div class="ga-row">${icon("layers-2")}Server <b>${esc(r.serverId)}</b></div>` : ""}
+      </div>
+      <div class="ga-actions">
+        <button class="cd-button cd-button--primary" data-buy="${id}" ${url ? "" : "disabled"}>${icon("shopping-bag")}${url ? "Alış et" : "Satışda deyil"}</button>
+        <button class="cd-button cd-button--soft" data-edit="${id}">Redaktə</button>
+        <button class="cd-button cd-button--soft" data-delete="${id}" aria-label="Hesabı sil" title="Sil">${icon("trash-2")}</button>
+      </div></article>`;
+  }
   function mountProfiles(host) {
     const lifecycle = new AbortController(),
       signal = lifecycle.signal;
     let records = [],
       editing = null;
-    host.innerHTML = `<section class="cd-surface"><h2>${icon("gamepad-2")}Hesab məlumatları</h2><form class="pg-profile-form"><label>Oyun<select name="game">${Object.entries(
+    host.innerHTML = `<section class="ga-panel"><div class="ga-bar"><h2>${icon("gamepad-2")}Saxlanmış hesablar</h2><button class="cd-button cd-button--primary" data-add>${icon("plus")}Hesab əlavə et</button></div><form class="pg-profile-form"><label>Oyun<select name="game">${Object.entries(
       games,
     )
       .map(([id, name]) => `<option value="${id}">${name}</option>`)
@@ -432,10 +495,10 @@
         "",
       )}</select></label><label>Hesab adı<input name="label" required maxlength="60" placeholder="Məsələn, əsas hesabım"></label>
       <label>Oyunçu ID-si<input name="playerId" required inputmode="numeric" maxlength="20" pattern="[0-9]{5,20}"></label>
-      <label data-server-field hidden>Server ID-si<input name="serverId" inputmode="numeric" maxlength="20" pattern="[0-9]{1,20}"></label>
+      <label>Oyunçu adı (istəyə görə)<input name="playerName" maxlength="80"></label><label data-server-field hidden>Server ID-si<input name="serverId" inputmode="numeric" maxlength="20" pattern="[0-9]{1,20}"></label>
       <div class="pg-profile-actions"><button type="submit" class="cd-button cd-button--primary">Hesab əlavə et</button><button type="button" class="cd-button cd-button--soft" data-cancel hidden>Ləğv et</button></div></form>
       <p role="status" aria-live="polite" data-game-feedback></p></section>
-      <section class="cd-surface"><h2>${icon("gamepad-2")}Saxlanmış hesablar</h2><div class="pg-profile-list" data-game-list></div></section>`;
+      <section><div class="ga-list" data-game-list></div></section>`;
     const form = host.querySelector("form"),
       feedback = host.querySelector("[data-game-feedback]"),
       list = host.querySelector("[data-game-list]");
@@ -447,20 +510,27 @@
     };
     const reset = () => {
       editing = null;
+      form.hidden = true;
+      if (!records.length) list.hidden = false;
       form.reset();
       server();
       form.querySelector('[type="submit"]').textContent = "Hesab əlavə et";
       form.querySelector("[data-cancel]").hidden = true;
     };
+    host.querySelector("[data-add]").addEventListener("click", () => {
+      reset();
+      feedback.textContent = "";
+      form.hidden = false;
+      form.querySelector("[data-cancel]").hidden = false;
+      if (!records.length) list.hidden = true;
+      form.elements.game.focus();
+    }, {signal});
     function render() {
-      list.innerHTML = records.length
-        ? records
-            .map(
-              (r) =>
-                `<article class="pg-profile-row"><div><strong>${esc(r.label)}</strong><small>${esc(games[r.game])} · ID: ${esc(r.playerId)}${r.serverId ? " · Server: " + esc(r.serverId) : ""}</small></div><button type="button" class="cd-button cd-button--soft" data-edit="${esc(r.id)}">Redaktə</button><button type="button" class="cd-button cd-button--soft" data-delete="${esc(r.id)}">Sil</button></article>`,
-            )
-            .join("")
-        : '<p class="cd-help">Hələ oyun hesabı saxlamamısınız.</p>';
+      host.querySelector(".ga-bar").hidden = !records.length;
+      list.innerHTML = records.length ? records.map(profileCard).join("") :
+        `<div class="ga-empty"><span>${icon("gamepad-2")}</span><h3>İlk oyun hesabını əlavə et</h3>
+        <p>Oyunçu ID-ni bir dəfə saxla, növbəti alışda hesabını seç.</p>
+        <button class="cd-button cd-button--soft" data-start>${icon("plus")}Hesab əlavə et</button></div>`;
     }
     async function load() {
       try {
@@ -484,13 +554,15 @@
         const submit = form.querySelector('[type="submit"]');
         submit.disabled = true;
         try {
-          await api.request(
+          const previous = records.find(r => r.id === editing);
+          const saved = await api.request(
             "customer/game-accounts" + (editing ? "/" + editing : ""),
             {
               method: editing ? "PATCH" : "POST",
               body: {
                 game: form.elements.game.value,
                 label: form.elements.label.value,
+                playerName: form.elements.playerName.value,
                 playerId: form.elements.playerId.value,
                 serverId: form.elements.serverId.disabled
                   ? ""
@@ -500,6 +572,8 @@
             },
           );
           if (!signal.aborted) {
+            if (previous && ["game","playerId","serverId"].some(k => previous[k] !== saved[k]))
+              forgetProfile(previous);
             reset();
             feedback.textContent = "Hesab yadda saxlanıldı.";
             await load();
@@ -517,12 +591,34 @@
       async (e) => {
         const edit = e.target.closest("[data-edit]"),
           del = e.target.closest("[data-delete]");
+        if (e.target.closest("[data-start]")) host.querySelector("[data-add]").click();
+        const action = e.target.closest("[data-buy],[data-copy]");
+        if (action) {
+          const row = records.find(r => r.id === (action.dataset.buy || action.dataset.copy));
+          if (!row) return;
+          if (action.dataset.buy) {
+            const { url } = gameView(row.game);
+            if (!url) return;
+            selection(row.game, row.id);
+            if (row.game === "pubg-mobile" && current().playerId !== row.playerId) save({});
+            location.assign(url);
+          } else {
+            try {
+              await navigator.clipboard.writeText(row.playerId);
+              action.innerHTML = icon("circle-check");
+              feedback.textContent = "Oyunçu ID-si kopyalandı.";
+              setTimeout(() => action.innerHTML = icon("copy"), 1800);
+            } catch { feedback.textContent = "Kopyalama mümkün olmadı."; }
+          }
+        }
         if (edit) {
           const row = records.find((r) => r.id === edit.dataset.edit);
           if (!row) return;
           editing = row.id;
-          for (const field of ["game", "label", "playerId", "serverId"])
-            form.elements[field].value = row[field];
+          feedback.textContent = "";
+          form.hidden = false;
+          for (const field of ["game", "label", "playerId", "serverId", "playerName"])
+            form.elements[field].value = row[field] || "";
           server();
           form.querySelector('[type="submit"]').textContent =
             "Dəyişiklikləri saxla";
@@ -536,6 +632,8 @@
               method: "DELETE",
               signal,
             });
+            const removed = records.find(r => r.id === del.dataset.delete);
+            forgetProfile(removed);
             if (editing === del.dataset.delete) reset();
             feedback.textContent = "Hesab silindi.";
             await load();
