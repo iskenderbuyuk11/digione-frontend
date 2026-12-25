@@ -45,9 +45,38 @@
   }
   const rows = items => items.map(i => `<li class="ct-result-item"><span class="ct-result-item-icon">${icon("shopping-bag")}</span><span><strong>${esc(i.name)}${i.variant_name || i.variantName ? ` · ${esc(i.variant_name || i.variantName)}` : ""}</strong><small>${esc(i.quantity)} ədəd${i.game_account?.playerId ? ` · Oyunçu ID: ${esc(i.game_account.playerId)}${i.game_account.serverId ? ` · Server: ${esc(i.game_account.serverId)}` : ""}` : ""}</small></span><b>${money((i.unit_cents ?? i.unitCents)*i.quantity)}</b></li>`).join("");
   const detail = (title, value, glyph = "clock") => `<div><dt>${icon(glyph)}${title}</dt><dd>${esc(value)}</dd></div>`;
+  const stageIcons = {
+    pending:"clock", payment_confirmed:"wallet-cards", preparing:"layers-2",
+    delivering:"send", completed:"package-check", failed:"info", cancelled:"x",
+    refund_pending:"history", refunded:"coins",
+  };
+  function trackingMarkup(order, number) {
+    const history = [...(order.history || [])];
+    if (history.at(-1)?.status !== order.status) history.push({status:order.status});
+    const steps = history.map((event, index) => {
+      const current = index === history.length - 1;
+      const stamp = date(event.created_at);
+      return `<li ${current ? 'aria-current="step"' : ""} style="--step:${Math.min(index,6)}">
+        <span class="ct-stage-icon">${icon(stageIcons[event.status] || "history")}</span>
+        <div class="ct-stage-body">
+          <div><strong>${esc(labels[event.status] || event.status)}</strong>
+          ${stamp !== "—" ? `<time datetime="${esc(event.created_at)}">${esc(stamp)}</time>` : ""}</div>
+          ${event.note ? `<p>${esc(event.note)}</p>` : ""}
+        </div></li>`;
+    }).join("");
+    return `<section class="ct-result-tracking" id="order-tracking" tabindex="-1"
+      aria-labelledby="ct-track-title" data-stage="${esc(order.status)}">
+      <header><span class="ct-result-section-icon">${icon("history")}</span>
+        <div><small>${esc(number)}</small><h2 id="ct-track-title">Sifarişin gedişatı</h2></div>
+        <span class="ct-stage-status">${icon(stageIcons[order.status] || "info")}${esc(labels[order.status] || order.status)}</span>
+      </header>
+      <ol class="ct-result-history">${steps}</ol>
+      <div data-result-tools></div><p class="ct-track-feedback" role="status"></p>
+    </section>`;
+  }
   function orderMarkup(order, { instructions = "", celebrate = false } = {}) {
     const state = stateFor(order), paid = order.payment_status === "paid", number = "DGN-" + order.number;
-    const tracking = `<section class="ct-result-tracking" id="order-tracking" tabindex="-1"><header><span class="ct-result-section-icon">${icon("history")}</span><h2>Sifarişin gedişatı</h2></header><ol class="ct-result-history">${(order.history || []).map(h => `<li><i aria-hidden="true"></i><div><strong>${esc(labels[h.status] || h.status)}</strong><small>${esc(date(h.created_at))}</small>${h.note ? `<p>${esc(h.note)}</p>` : ""}</div></li>`).join("") || `<li><i></i><div><strong>${esc(labels[order.status] || order.status)}</strong></div></li>`}</ol><div data-result-tools></div></section>`;
+    const tracking = trackingMarkup(order, number);
     const deductions = [["Endirim",order.discount_cents],["Bonusla ödəniş",order.bonus_spent]]
       .filter(([,value])=>Number(value)>0).map(([label,value])=>`<div><span>${label}</span><b>−${money(value)}</b></div>`).join("");
     const instructionsMarkup=state === "pending" && order.payment_method === "manual" ? `<aside class="ct-result-instructions"><h3>${icon("building-2")} Ödəniş məlumatları</h3><p>${esc(instructions || "Köçürmə təlimatları üçün dəstəyə müraciət edin.")}</p></aside>` : "";

@@ -28,12 +28,14 @@
       }
     };
     const receipt = document.createElement("a");
+    receipt.dataset.operation = "document";
     receipt.className = "dg-secondary";
     receipt.textContent = "Sifariş sənədini yüklə";
     receipt.href =
       window.DigioneRuntime?.api("customer/orders/" + order.id + "/receipt") ||
       "/api/customer/orders/" + order.id + "/receipt";
     const support = document.createElement("a");
+    support.dataset.operation = "support";
     support.className = "dg-secondary";
     support.textContent = "Sifarişlə bağlı dəstək";
     support.href =
@@ -41,6 +43,7 @@
     tools.append(copy, receipt, support);
     if (["paid", "refunded"].includes(order.payment_status)) {
       const pdf = document.createElement("a");
+      pdf.dataset.operation = "pdf";
       pdf.className = "dg-secondary";
       pdf.textContent = "Elektron qəbz · PDF";
       const path = "customer/orders/" + order.id + "/receipt.pdf";
@@ -49,6 +52,7 @@
     }
     if (refresh) {
       const check = document.createElement("button");
+      check.dataset.operation = "refresh";
       check.type = "button";
       check.className = "dg-secondary";
       check.textContent = "Statusu yenilə";
@@ -67,6 +71,7 @@
       order.payment_status !== "paid"
     ) {
       const retry = document.createElement("button");
+      retry.dataset.operation = "retry";
       retry.type = "button";
       retry.className = "dg-secondary";
       retry.textContent = "Yenidən sifariş et";
@@ -94,6 +99,24 @@
         }
       };
       tools.append(retry);
+    }
+    if (host.matches("[data-result-tools]")) {
+      // The receipt already has a copy control beside the order number.
+      copy.remove();
+      const symbols = {
+        document: ["file-text","download"], pdf:["file-check","download"],
+        support:["headset","arrow-up-right"], refresh:["history","arrow-right"],
+        retry:["shopping-cart","arrow-right"],
+      };
+      const glyph = name => `<svg aria-hidden="true" class="dg-icon"><use href="/assets/icons/lucide.svg#${name}"></use></svg>`;
+      for (const action of tools.children) {
+        const [symbol, arrow] = symbols[action.dataset.operation];
+        const label = document.createElement("span");
+        label.textContent = action.textContent;
+        action.replaceChildren(label);
+        action.insertAdjacentHTML("afterbegin",`<span class="ct-tool-icon">${glyph(symbol)}</span>`);
+        action.insertAdjacentHTML("beforeend",glyph(arrow));
+      }
     }
     const status = document.createElement("p");
     status.className = "pd-alert";

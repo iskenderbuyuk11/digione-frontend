@@ -369,7 +369,7 @@
       openOrder(id,{background:true});
     },delay);
   }
-  async function openOrder(id, { background = false } = {}) {
+  async function openOrder(id, { background = false, fromTracking = false } = {}) {
     clearTimeout(resultTimer);
     const version = ++resultVersion, content=resultContent(), ui=window.DigioneCheckoutResult;
     if(!background) {
@@ -411,16 +411,29 @@
         document.title=content.querySelector("[data-result-heading]").textContent+" — Digione.az";
         bindResult(content,()=>openOrder(id),!background);
         ui.bindReceipt(content);
-        window.DigioneOrderTools?.decorate(content.querySelector("[data-result-tools]"),o,()=>openOrder(id),{showStatus:false});
+        window.DigioneOrderTools?.decorate(content.querySelector("[data-result-tools]"),o,()=>openOrder(id,{background:true,fromTracking:true}),{showStatus:false});
         if(o.payment_method==="wallet"&&o.payment_status==="paid"&&key!==lastResultKey)document.dispatchEvent(new Event("digione:auth-change"));
         lastResultKey=key;lastResultSignature=signature;
+      }
+      if (fromTracking) {
+        const tracking = content.querySelector("#order-tracking");
+        if (tracking) {
+          tracking.querySelector(".ct-track-feedback").textContent = "Status yoxlanıldı.";
+          if (!tracking.contains(document.activeElement))
+            tracking.querySelector('[data-operation="refresh"]')?.focus({preventScroll:true});
+        }
       }
       if(state==="pending" || state==="refund_pending" || (state==="paid" && o.status!=="completed")) {
         scheduleStatus(id, o.payment_method === "epoint" && state === "pending" && Date.now() - Date.parse(o.created_at) < 120000 ? 3000 : 15000);
       }
     } catch (e) {
       if(version!==resultVersion)return;
-      if(background){scheduleStatus(id,30000);return;}
+      if(background){
+        const feedback = content.querySelector(".ct-track-feedback");
+        if (fromTracking && feedback) feedback.textContent = "Status yoxlanılmadı. Yenidən cəhd edin.";
+        scheduleStatus(id,30000);
+        return;
+      }
       content.innerHTML=ui.statusMarkup("error",e.message);
       document.title="Status yoxlanıla bilmədi — Digione.az";
       bindResult(content,()=>openOrder(id));
