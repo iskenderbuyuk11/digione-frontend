@@ -205,11 +205,7 @@
 @keyframes ct-symbol { from { opacity: 0; transform: scale(.55); } to { opacity: 1; transform: scale(1); } }
 @keyframes ct-draw { to { stroke-dashoffset: 0; } }
 @keyframes ct-ring { 0% { opacity: 0; transform: scale(.65); } 40% { opacity: .9; } 100% { opacity: 1; transform: scale(1); } }
-.ct-result-confetti { position: absolute; inset: 0 0 30%; overflow: hidden; pointer-events: none; z-index: -1; }
-.ct-result-confetti i { position: absolute; left: var(--x); top: -15px; width: 6px; height: 10px; border-radius: 2px; background: var(--cp-gold); opacity: 0; animation: ct-confetti 1.6s var(--d) ease-out both; }
-.ct-result-confetti i:nth-child(3n) { width: 5px; height: 5px; border-radius: 50%; background: #ffe9a1; }
-.ct-result-confetti i:nth-child(4n) { background: color-mix(in srgb,var(--cp-text) 50%,var(--cp-gold)); }
-@keyframes ct-confetti { 0% { opacity: 0; transform: translateY(0) rotate(var(--r)); } 16% { opacity: .8; } 100% { opacity: 0; transform: translateY(215px) rotate(calc(var(--r) + 180deg)); } }
+.ct-result-confetti { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:9999; }
 
 @media (max-width: 980px) {
   .ct-checkout-mode .ct-layout { grid-template-columns: 1fr; gap: 18px; }
@@ -270,3 +266,80 @@
   .ct-result-confetti { display: none !important; }
   .ct-result-celebrate .ct-result-symbol path { stroke-dashoffset: 0; }
 }
+
+/* Checkout ticket */
+.ct-result-page[data-result-state="paid"] .ct-result-hero {
+  padding-block:28px 32px;
+  background:radial-gradient(ellipse at top,#ffda2630,transparent 72%),var(--cp-surface);
+  border-color:color-mix(in srgb,var(--cp-gold) 30%,var(--cp-line));
+}
+.ct-result-page[data-result-state="paid"] .ct-result-hero::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:radial-gradient(circle,#e2b32177 1px,transparent 1.5px) center/18px 18px;
+  mask-image:linear-gradient(100deg,#000,transparent 36%,transparent 64%,#000);
+}
+.ct-result-orbit { margin-bottom:14px; }
+.ct-result-page[data-result-state="paid"] .ct-result-orbit::after {
+  content:""; position:absolute; width:12px; height:12px; top:14%; left:0;
+  background:var(--cp-gold); transform:rotate(45deg); border-radius:3px;
+  box-shadow:109px -43px 0 -2px #ffba26,81px 55px 0 -3px #f6cf32,69px -78px 0 -3px #ffd86c;
+}
+.ct-result-receipt {
+  position:relative; --ticket-pad:clamp(16px,3vw,28px); padding:var(--ticket-pad);
+  box-shadow:0 16px 42px #0000000c,0 2px 6px #00000007;
+}
+.ct-result-receipt > header { border-bottom:1px dashed color-mix(in srgb,var(--cp-text) 23%,transparent); position:relative; gap:12px; }
+.ct-result-receipt > header::before,.ct-result-receipt > header::after {
+  content:""; position:absolute; bottom:-10px; width:10px; height:20px;
+  border-radius:0 12px 12px 0; background:var(--dg-bg,var(--cp-soft)); border:1px solid var(--cp-line); border-left:0;
+}
+.ct-result-receipt > header::before { left:calc(-1 * var(--ticket-pad) - 1px); }
+.ct-result-receipt > header::after { right:calc(-1 * var(--ticket-pad) - 1px); transform:rotate(180deg); }
+.ct-result-receipt .ct-result-section-icon { width:48px; height:52px; border-radius:15px; background:#ffdb35; color:#241e09; }
+.ct-checkout-host .ct-ticket-id h2 { font-size:12px; color:var(--cp-muted); letter-spacing:.15px; font-weight:650; }
+.ct-ticket-id > div { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.ct-ticket-id strong { font-size:clamp(19px,3vw,25px); font-weight:850; letter-spacing:-.65px; overflow-wrap:anywhere; user-select:all; }
+.ct-ticket-id [data-ticket-copy] { display:grid; place-items:center; background:var(--cp-soft); color:var(--cp-text); cursor:pointer; width:36px; height:36px; border-radius:11px; border:1px solid var(--cp-line); transition:background .2s,transform .2s; }
+.ct-ticket-id [data-ticket-copy]:hover { background:var(--cp-gold); color:#171717; transform:translateY(-2px); }
+.ct-ticket-id [data-ticket-copy] svg,.ct-result-meta dt svg { width:16px; height:16px; }
+[data-ticket-copy]:not(.is-copied) svg:last-child,[data-ticket-copy].is-copied svg:first-child { display:none; }
+.ct-ticket-id [data-ticket-copy].is-copied { background:#a3ecc7; color:#114a2f; }
+.ct-result-page[data-result-state="paid"] .ct-result-status-pill { background:#dcf8e9; border-color:#b2ebcf; color:#116540; }
+.ct-result-page[data-result-state="paid"] .ct-result-status-pill svg { color:inherit; }
+.ct-result-meta dt { display:flex; align-items:center; gap:6px; margin-bottom:7px; }
+.ct-result-meta dd { padding-left:22px; }
+.ct-result-amount { background:linear-gradient(110deg,#171717 36%,#332e1e); box-shadow:inset 0 1px #ffffff12; }
+.ct-result-actions .ct-result-btn { position:relative; overflow:hidden; min-height:60px; justify-content:flex-start; padding:10px 15px; gap:12px; border-radius:17px; font-size:14px; }
+.ct-result-actions .ct-result-btn svg:first-child { box-sizing:border-box; width:36px; height:36px; padding:8px; background:var(--cp-surface); border-radius:11px; }
+.ct-result-actions .ct-result-primary svg:first-child { background:#201c0d; color:#ffdf51; }
+.ct-result-actions .ct-result-btn svg:last-child:not(:first-child) { margin-left:auto; transition:transform .24s; }
+.ct-result-actions .ct-result-btn:hover svg:last-child:not(:first-child) { transform:translateX(4px); }
+.ct-result-actions .ct-result-primary { background:linear-gradient(115deg,#ffe886,#ffd124 62%,#f6bd29); box-shadow:0 6px 18px #ecb51a30,inset 0 1px #ffffff85; }
+.ct-result-actions .ct-result-primary:hover { box-shadow:0 10px 24px #ecb51a50; }
+.ct-result-actions .ct-result-btn:active { transform:scale(.98); }
+.ct-result-tracking .dg-order-tools { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); }
+.ct-result-tracking .dg-order-tools > :is(a,button) { border-radius:13px; min-height:46px; padding:12px; text-align:center; white-space:normal; transition:background .2s,border-color .2s; }
+.ct-result-tracking .dg-order-tools > :is(a,button):hover { border-color:var(--cp-gold); background:color-mix(in srgb,var(--cp-gold) 10%,var(--cp-surface)); }
+.ct-result-tracking .dg-order-tools > button:first-child { display:none; }
+@media(max-width:540px) {
+  .ct-result-receipt > header { gap:8px; }
+  .ct-result-receipt .ct-result-section-icon { display:none; }
+  .ct-result-status-pill { padding:6px 8px; }
+  .ct-result-meta dd { padding-left:0; }
+  .ct-result-page[data-result-state="paid"] .ct-result-hero { padding-block:22px; }
+}
+@media(max-width:370px) {
+  .ct-result-receipt > header .ct-ticket-id { flex-basis:100%; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .ct-result-actions .ct-result-primary::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(110deg,transparent 32%,#ffffff80,transparent 68%);
+    animation:ct-sheen 1.1s .6s both;
+  }
+  .ct-result-celebrate .ct-result-orbit::after { animation:ct-twinkle 1.2s ease-in-out 2; }
+  .ct-result-celebrate h1 { animation:ct-title-in .55s .22s both; }
+}
+@keyframes ct-sheen { from { transform:translateX(-105%); } to { transform:translateX(105%); } }
+@keyframes ct-twinkle { 50% { opacity:.35; translate:0 -6px; } }
+@keyframes ct-title-in { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:none; } }

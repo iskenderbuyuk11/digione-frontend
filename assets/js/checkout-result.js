@@ -40,12 +40,11 @@
   }
   function hero(state, celebrate = false) {
     const [glyph, heading, description] = stateInfo[state];
-    // Fixed decorative pieces, only on a real successful payment transition.
-    const confetti = celebrate && state === "paid" ? `<div class="ct-result-confetti" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="--i:${i};--x:${(i*37)%97}%;--r:${(i*73)%360}deg;--d:${(i%6)*70}ms"></i>`).join("")}</div>` : "";
-    return `<header class="ct-result-hero${celebrate && state === "paid" ? " ct-result-celebrate" : ""}">${confetti}<div class="ct-result-orbit" aria-hidden="true"><i></i><i></i><span class="ct-result-symbol">${state === "paid" ? '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M15 33l11 11 24-24" pathLength="1" stroke-linecap="round" stroke-linejoin="round"/></svg>' : icon(glyph)}</span></div><h1 tabindex="-1" data-result-heading>${heading}</h1><p>${description}</p>${state === "test" ? '<span class="ct-result-test-label">TEST · REAL ÖDƏNİŞ DEYİL</span>' : ""}</header>`;
+    const confetti = celebrate && state === "paid" ? `<canvas class="ct-result-confetti" aria-hidden="true"></canvas>` : "";
+    return `${confetti}<header class="ct-result-hero${celebrate && state === "paid" ? " ct-result-celebrate" : ""}"><div class="ct-result-orbit" aria-hidden="true"><i></i><i></i><span class="ct-result-symbol">${state === "paid" ? '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M15 33l11 11 24-24" pathLength="1" stroke-linecap="round" stroke-linejoin="round"/></svg>' : icon(glyph)}</span></div><h1 tabindex="-1" data-result-heading>${heading}</h1><p>${description}</p>${state === "test" ? '<span class="ct-result-test-label">TEST · REAL ÖDƏNİŞ DEYİL</span>' : ""}</header>`;
   }
   const rows = items => items.map(i => `<li class="ct-result-item"><span class="ct-result-item-icon">${icon("shopping-bag")}</span><span><strong>${esc(i.name)}${i.variant_name || i.variantName ? ` · ${esc(i.variant_name || i.variantName)}` : ""}</strong><small>${esc(i.quantity)} ədəd${i.game_account?.playerId ? ` · Oyunçu ID: ${esc(i.game_account.playerId)}${i.game_account.serverId ? ` · Server: ${esc(i.game_account.serverId)}` : ""}` : ""}</small></span><b>${money((i.unit_cents ?? i.unitCents)*i.quantity)}</b></li>`).join("");
-  const detail = (title, value, extra = "") => `<div><dt>${title}</dt><dd${extra ? ` class="${extra}"` : ""}>${esc(value)}</dd></div>`;
+  const detail = (title, value, glyph = "clock") => `<div><dt>${icon(glyph)}${title}</dt><dd>${esc(value)}</dd></div>`;
   function orderMarkup(order, { instructions = "", celebrate = false } = {}) {
     const state = stateFor(order), paid = order.payment_status === "paid", number = "DGN-" + order.number;
     const tracking = `<section class="ct-result-tracking" id="order-tracking" tabindex="-1"><header><span class="ct-result-section-icon">${icon("history")}</span><h2>Sifarişin gedişatı</h2></header><ol class="ct-result-history">${(order.history || []).map(h => `<li><i aria-hidden="true"></i><div><strong>${esc(labels[h.status] || h.status)}</strong><small>${esc(date(h.created_at))}</small>${h.note ? `<p>${esc(h.note)}</p>` : ""}</div></li>`).join("") || `<li><i></i><div><strong>${esc(labels[order.status] || order.status)}</strong></div></li>`}</ol><div data-result-tools></div></section>`;
@@ -57,13 +56,16 @@
       : order.payment_method === "epoint" && state === "failed" ? "epointFailed"
       : order.payment_method === "epoint" && state === "pending" ? "epointPending" : state;
     return `<div class="ct-result-page" data-order-result="${esc(order.payment_status)}" data-result-state="${state}">${hero(heading, celebrate)}
-      <section class="ct-result-receipt"><header><span class="ct-result-section-icon">${icon("file-check")}</span><div><h2>Sifariş məlumatları</h2><strong>${esc(number)}</strong></div><span class="ct-result-status-pill">${icon(paid ? "shield-check" : state === "pending" ? "clock" : "info")} ${esc(labels[order.payment_status] || order.payment_status)}</span></header>
-        <dl class="ct-result-meta">${detail("Sifariş tarixi",date(order.created_at))}${detail("Ödəniş üsulu",methods[order.payment_method] || "Ödəniş provayderi")}${detail("Ödəniş statusu", labels[order.payment_status] || order.payment_status)}${detail("Sifariş statusu",labels[order.status] || order.status)}</dl>
+      <section class="ct-result-receipt"><header><span class="ct-result-section-icon">${icon("file-check")}</span><div class="ct-ticket-id"><h2>Sifariş nömrəsi</h2>
+          <div><strong>${esc(number)}</strong><button type="button" data-ticket-copy aria-label="Sifariş nömrəsini kopyala" title="Kopyala">${icon("copy")}${icon("circle-check")}</button></div>
+        </div><span class="ct-result-status-pill">${icon(paid ? "shield-check" : state === "pending" ? "clock" : "info")} ${esc(labels[order.payment_status] || order.payment_status)}</span></header>
+        <dl class="ct-result-meta">${detail("Sifariş tarixi",date(order.created_at))}${detail("Ödəniş üsulu",methods[order.payment_method] || "Ödəniş provayderi","wallet-cards")}${detail("Ödəniş statusu", labels[order.payment_status] || order.payment_status,"shield-check")}${detail("Sifariş statusu",labels[order.status] || order.status,"package-check")}</dl>
         <h3>Alınan məhsullar</h3><ul class="ct-result-items">${rows(order.items || [])}</ul>
         ${deductions?`<div class="ct-result-deductions">${deductions}</div>`:""}
         <div class="ct-result-amount"><span>${paid ? "Ödənilmiş məbləğ" : state === "refunded" ? "Sifariş məbləği" : "Yekun məbləğ"}<small>AZN</small></span><strong>${money(order.total_cents)}</strong></div>${instructionsMarkup}
-        <nav class="ct-result-actions" aria-label="Sifariş əməliyyatları">${state === "pending" ? `<button type="button" class="ct-result-btn ct-result-primary" data-result-refresh>${icon("clock")} Statusu yoxla</button>` : `<a class="ct-result-btn ct-result-primary" href="#order-tracking">${icon("package-check")} Sifarişimi izlə ${icon("arrow-right")}</a>`}<a class="ct-result-btn" href="/profile?tab=orders">${icon("shopping-bag")} Sifarişlərim</a><a class="ct-result-shop" href="/#all-products">Alış-verişə davam et ${icon("arrow-right")}</a></nav>
-        ${codesMarkup}${order.gift ? '<a class="ct-result-gift" href="/profile?tab=gifts">Hədiyyəni idarə et '+icon("arrow-right")+'</a>' : ""}
+        ${codesMarkup}
+        <nav class="ct-result-actions" aria-label="Sifariş əməliyyatları">${state === "pending" ? `<button type="button" class="ct-result-btn ct-result-primary" data-result-refresh>${icon("clock")} Statusu yoxla</button>` : `<a class="ct-result-btn ct-result-primary" href="#order-tracking">${icon("package-check")} Sifarişimi izlə ${icon("arrow-right")}</a>`}<a class="ct-result-btn" href="/profile?tab=orders">${icon("shopping-bag")} Sifarişlərim ${icon("arrow-up-right")}</a><a class="ct-result-shop" href="/#all-products">Alış-verişə davam et ${icon("arrow-right")}</a></nav>
+        ${order.gift ? '<a class="ct-result-gift" href="/profile?tab=gifts">Hədiyyəni idarə et '+icon("arrow-right")+'</a>' : ""}
       </section>${tracking}</div>`;
   }
   function sandboxMarkup(payment) {
@@ -74,5 +76,99 @@
     if (state === "unknown") return `<div class="ct-result-page ct-result-transient">${hero(state)}<a class="ct-result-btn ct-result-primary" href="/profile?tab=orders">Sifarişlərim</a></div>`;
     return `<div class="ct-result-page ct-result-transient" data-result-state="${state}">${hero(state)}${state === "error" ? `<p class="ct-result-error" role="alert">${esc(message)}</p><button type="button" class="ct-result-btn ct-result-primary" data-result-refresh>${icon("clock")} Yenidən yoxla</button><a class="ct-result-shop" href="/profile?tab=orders">Sifarişlərim ${icon("arrow-right")}</a>` : '<span class="ct-pay-spinner" aria-hidden="true"></span>'}</div>`;
   }
-  window.DigioneCheckoutResult = Object.freeze({stateFor, orderMarkup, sandboxMarkup, statusMarkup});
+  function bindReceipt(content) {
+    const copy = content.querySelector("[data-ticket-copy]");
+    copy?.addEventListener("click", async () => {
+      const number = copy.previousElementSibling;
+      try {
+        await navigator.clipboard.writeText(number.textContent);
+        copy.classList.add("is-copied");
+        copy.setAttribute("aria-label","Kopyalandı");
+        setTimeout(() => {
+          copy.classList.remove("is-copied");
+          copy.setAttribute("aria-label","Sifariş nömrəsini kopyala");
+        },1800);
+      } catch {
+        window.getSelection()?.selectAllChildren(number);
+      }
+    });
+    const canvas = content.querySelector("canvas.ct-result-confetti");
+    if (canvas) fireworks(canvas);
+  }
+
+  // Time-based trajectories keep launches and spark trails in sync on slower phones.
+  function fireworks(canvas) {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    if (motion.matches) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const owner = canvas.parentElement;
+    document.body.append(canvas);
+    const w = innerWidth, h = innerHeight;
+    const scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3500000/(w*h)));
+    canvas.width = w*scale;
+    canvas.height = h*scale;
+    ctx.scale(scale,scale);
+    ctx.lineCap = "round";
+    const radius = Math.min(185,w*.21,h*.24);
+    const bursts = [];
+    for (const side of [-1,1]) {
+      for (let i=0;i<3;i++) {
+        const edge = side<0 ? 0 : w;
+        const colors = [["#ffba16","#ffe982","#ff8c36"],["#54dac0","#affff0","#f7ce40"],["#ffda26","#fff2aa","#ff9660"]][i];
+        const sparks = Array.from({length:w<600?44:76},(_,j)=>{
+          const angle = j*2.4;
+          const speed = radius*(.33+Math.sqrt(Math.random())*.88);
+          return {vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
+            life:.72+Math.random()*.62,color:colors[j%3],size:1+Math.random()*1.8};
+        });
+        bursts.push({edge,x:edge-side*radius*[.82,.48,1.12][i],
+          y:h*[.31,.51,.22][i],delay:i*.54+(side > 0 ? .13 : 0),sparks});
+      }
+    }
+    function streak(x,y,tx,ty,size,color,opacity) {
+      ctx.globalAlpha=opacity;
+      ctx.lineWidth=size;
+      ctx.strokeStyle=color;
+      ctx.beginPath();
+      ctx.moveTo(tx,ty);
+      ctx.lineTo(x,y);
+      ctx.stroke();
+    }
+    const start=performance.now();
+    function frame(now) {
+      const t=(now-start)/1000;
+      if (!owner.isConnected || motion.matches || t>3.1 || document.hidden) {
+        canvas.remove();
+        return;
+      }
+      ctx.clearRect(0,0,w,h);
+      for (const b of bursts) {
+        const age=t-b.delay-.44;
+        if (age<-.44 || age>1.35) continue;
+        if (age<0) {
+          const p=1+age/.44;
+          const x=u=>b.edge+(b.x-b.edge)*u;
+          const y=u=>b.y+(h*.85-b.y)*(1-u)**2;
+          for(let j=0;j<12;j++){
+            const u=p-j*.012;
+            streak(x(u),y(u),x(u-.012),y(u-.012),3-j*.19,"#ffcb36",1-j/12);
+          }
+          continue;
+        }
+        const distance=u=>1-Math.exp(-3.7*u);
+        const prev=Math.max(0,age-.045);
+        const d=distance(age), tail=distance(prev);
+        for(const s of b.sparks){
+          if(age>=s.life) continue;
+          const alpha=Math.min(1,(s.life-age)*2)*(.86+.14*Math.cos(age*24+s.vx));
+          streak(b.x+s.vx*d,b.y+s.vy*d+radius*.48*age*age,
+            b.x+s.vx*tail,b.y+s.vy*tail+radius*.48*prev*prev,s.size,s.color,alpha);
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  window.DigioneCheckoutResult = Object.freeze({bindReceipt, stateFor, orderMarkup, sandboxMarkup, statusMarkup});
 })();

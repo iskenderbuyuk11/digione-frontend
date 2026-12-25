@@ -392,8 +392,8 @@
       const signature=JSON.stringify([key,o.status,o.payment_status,o.updated_at,o.history?.length,o.codes?.length]);
       if(!background || signature!==lastResultSignature) {
         let celebrate = state === "paid" && key !== lastResultKey;
-        if (celebrate && o.payment_method === "wallet") {
-          const marker = "digione-wallet-receipt:" + o.id;
+        if (celebrate) {
+          const marker = (o.payment_method === "wallet" ? "digione-wallet-receipt:" : "digione-receipt:") + o.id;
           const claim = () => {
             for (const storage of ["localStorage", "sessionStorage"]) {
               try {
@@ -410,6 +410,7 @@
         content.innerHTML=ui.orderMarkup(o,{instructions:summary.paymentInstructions,celebrate});
         document.title=content.querySelector("[data-result-heading]").textContent+" — Digione.az";
         bindResult(content,()=>openOrder(id),!background);
+        ui.bindReceipt(content);
         window.DigioneOrderTools?.decorate(content.querySelector("[data-result-tools]"),o,()=>openOrder(id),{showStatus:false});
         if(o.payment_method==="wallet"&&o.payment_status==="paid"&&key!==lastResultKey)document.dispatchEvent(new Event("digione:auth-change"));
         lastResultKey=key;lastResultSignature=signature;
