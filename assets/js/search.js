@@ -62,11 +62,29 @@
   let suppressTrigger = false;
   let returnFocus = trigger;
   const mobile = matchMedia("(max-width: 768px)");
+  query.autofocus = true;
+  query.enterKeyHint = "search";
+  // The keyboard can shrink and pan the visual viewport independently of CSS vh.
+  function fitSearch() {
+    const view = window.visualViewport;
+    const height = view?.height || window.innerHeight;
+    dialog.style.setProperty("--search-height", height + "px");
+    dialog.style.setProperty("--search-top", (view?.offsetTop || 0) + "px");
+    dialog.classList.toggle("is-short", height < 265);
+  }
+  function trackViewport(active) {
+    const method = active ? "addEventListener" : "removeEventListener";
+    window[method]("resize", fitSearch);
+    window.visualViewport?.[method]("resize", fitSearch);
+    window.visualViewport?.[method]("scroll", fitSearch);
+    if (active) fitSearch();
+  }
   trigger.readOnly = true;
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-controls", dialog.id);
   trigger.setAttribute("aria-expanded", "false");
   function render() {
+    results.scrollTop = 0;
     const data = index.search(query.value),
       categories = data.categories.slice(0, 6),
       products = data.products.slice(0, 8);
@@ -118,7 +136,9 @@
     all.textContent = `Bütün nəticələrə bax · ${data.products.length} məhsul`;
   }
   function close(restoreFocus = true) {
+    if (!dialog.open) return;
     suppressTrigger = true;
+    trackViewport(false);
     dialog.close();
     trigger.setAttribute("aria-expanded", "false");
     if (restoreFocus) returnFocus.focus({ preventScroll: true });
@@ -140,10 +160,10 @@
       (mobile.matches && document.querySelector("[data-mobile-search]")) ||
       trigger;
     dialog.classList.toggle("is-mobile", mobile.matches);
-    if (mobile.matches) dialog.show();
-    else dialog.showModal();
+    if (mobile.matches) trackViewport(true);
+    dialog.showModal();
     trigger.setAttribute("aria-expanded", "true");
-    query.focus();
+    query.focus({ preventScroll: true });
     query.select();
   }
   function showAll() {
@@ -266,15 +286,6 @@
     },
     true,
   );
-  document.addEventListener("click", (event) => {
-    if (
-      mobile.matches &&
-      dialog.open &&
-      !dialog.contains(event.target) &&
-      !event.target.closest("[data-mobile-search],.dg-search")
-    )
-      close(false);
-  });
   mobile.addEventListener("change", () => {
     if (dialog.open) close(false);
   });
@@ -285,4 +296,5 @@
     })
     .catch(() => {});
   window.DigioneSearch = Object.freeze({ open, close });
+  document.dispatchEvent(new Event("digione:search-ready"));
 })();

@@ -243,22 +243,16 @@
     function bindSearchState() {
       const search = document.getElementById("dg-search-dialog");
       if (!search) return;
+      searchButton.disabled = false;
+      searchButton.title = "";
       new MutationObserver(() => {
         searchButton.setAttribute("aria-expanded", String(search.open));
         if (search.open && drawer.open) closeDrawer(false, true);
       }).observe(search, { attributes: true, attributeFilter: ["open"] });
     }
-    bindSearchState();
-    document.addEventListener(
-      "digione:storefront-ready",
-      () => {
-        refreshCategories();
-        bindSearchState();
-        searchButton.disabled = !window.DigioneSearch;
-        searchButton.title = "";
-      },
-      { once: true },
-    );
+    if (window.DigioneSearch) bindSearchState();
+    else document.addEventListener("digione:search-ready", bindSearchState, { once: true });
+    document.addEventListener("digione:storefront-ready", refreshCategories, { once: true });
     drawer.querySelector("[data-mobile-close]").onclick = () => closeDrawer();
     drawer.addEventListener("cancel", (event) => {
       event.preventDefault();
