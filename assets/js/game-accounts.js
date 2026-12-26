@@ -23,7 +23,9 @@
     "free-fire": "Free Fire",
     "mobile-legends": "Mobile Legends",
     "genshin-impact": "Genshin Impact",
+    ...window.DigioneSite?.gameNames,
   };
+  const numericGame = game => ["pubg-mobile","free-fire","mobile-legends","genshin-impact"].includes(game);
   const otherAccounts = new Map();
   let scope = null;
   // Never restore a previous customer's ID or verification token into another session.
@@ -165,7 +167,7 @@
     const lifecycle = new AbortController();
     const value = current(game);
     host.classList.add("pg-lookup");
-    host.innerHTML = `<div class="pg-lookup-heading"><span>${icon("gamepad-2")}</span><div><strong>${esc(games[game])}</strong><small>ID-ni oyun profilinizdən götürün. Şifrə tələb olunmur.</small></div></div><label>Oyunçu ID-si<input data-player type="text" inputmode="numeric" autocomplete="off" maxlength="20" value="${esc(value.playerId)}" ${required ? "required" : ""}></label>${game === "mobile-legends" ? `<label>Server ID-si<input data-server type="text" inputmode="numeric" autocomplete="off" maxlength="20" value="${esc(value.serverId)}" required></label>` : ""}<small class="pg-lookup-hint">ID-nin düzgünlüyünü yoxlayın. Bu oyun üçün avtomatik ad yoxlaması yoxdur.</small>`;
+    host.innerHTML = `<div class="pg-lookup-heading"><span>${icon("gamepad-2")}</span><div><strong>${esc(games[game])}</strong><small>ID-ni oyun profilinizdən götürün. Şifrə tələb olunmur.</small></div></div><label>Oyunçu ID-si<input data-player type="text" inputmode="${numericGame(game) ? "numeric" : "text"}" autocomplete="off" maxlength="${numericGame(game) ? 20 : 100}" value="${esc(value.playerId)}" ${required ? "required" : ""}></label>${game === "mobile-legends" ? `<label>Server ID-si<input data-server type="text" inputmode="numeric" autocomplete="off" maxlength="20" value="${esc(value.serverId)}" required></label>` : ""}<small class="pg-lookup-hint">ID-nin düzgünlüyünü yoxlayın. Bu oyun üçün avtomatik ad yoxlaması yoxdur.</small>`;
     const update = () => {
       const playerId = host.querySelector("[data-player]").value.trim();
       const serverId = host.querySelector("[data-server]")?.value.trim() || "";
@@ -173,7 +175,7 @@
         playerId,
         serverId,
         valid:
-          /^\d{5,20}$/.test(playerId) &&
+          (numericGame(game) ? /^\d{5,20}$/.test(playerId) : playerId.length > 0 && playerId.length <= 100) &&
           (game !== "mobile-legends" || /^\d{1,20}$/.test(serverId)),
       });
       host.dispatchEvent(new Event("digione:player-state", { bubbles: true }));
@@ -490,11 +492,11 @@
     host.innerHTML = `<section class="ga-panel"><div class="ga-bar"><h2>${icon("gamepad-2")}Saxlanmış hesablar</h2><button class="cd-button cd-button--primary" data-add>${icon("plus")}Hesab əlavə et</button></div><form class="pg-profile-form"><label>Oyun<select name="game">${Object.entries(
       games,
     )
-      .map(([id, name]) => `<option value="${id}">${name}</option>`)
+      .map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`)
       .join(
         "",
       )}</select></label><label>Hesab adı<input name="label" required maxlength="60" placeholder="Məsələn, əsas hesabım"></label>
-      <label>Oyunçu ID-si<input name="playerId" required inputmode="numeric" maxlength="20" pattern="[0-9]{5,20}"></label>
+      <label>Oyunçu ID-si və ya hesab identifikatoru<input name="playerId" required inputmode="numeric" maxlength="20" pattern="[0-9]{5,20}"></label>
       <label>Oyunçu adı (istəyə görə)<input name="playerName" maxlength="80"></label><label data-server-field hidden>Server ID-si<input name="serverId" inputmode="numeric" maxlength="20" pattern="[0-9]{1,20}"></label>
       <div class="pg-profile-actions"><button type="submit" class="cd-button cd-button--primary">Hesab əlavə et</button><button type="button" class="cd-button cd-button--soft" data-cancel hidden>Ləğv et</button></div></form>
       <p role="status" aria-live="polite" data-game-feedback></p></section>
@@ -503,6 +505,10 @@
       feedback = host.querySelector("[data-game-feedback]"),
       list = host.querySelector("[data-game-list]");
     const server = () => {
+      const numeric = numericGame(form.elements.game.value);
+      form.elements.playerId.maxLength = numeric ? 20 : 100;
+      form.elements.playerId.inputMode = numeric ? "numeric" : "text";
+      form.elements.playerId.pattern = numeric ? "[0-9]{5,20}" : ".{1,100}";
       const show = form.elements.game.value === "mobile-legends";
       form.querySelector("[data-server-field]").hidden = !show;
       form.elements.serverId.required = show;

@@ -86,7 +86,18 @@
       bonus = "0";
     let features = null, familyBonus = "0", giftEnabled = false, giftMode = "account",
       giftRecipient = "", giftMessage = "", giftAnonymous = false, upsellDismissed = false, upsellGeneration = 0;
-    const giftEligible = items => items.length && items.every(i => i.product.delivery === "automatic" && i.product.isSubscription !== "yes" && !i.product.requiresPlayerId);
+    const loginDrafts = new Map();
+    function loginForm(item) {
+      const values = loginDrafts.get(item.id) || {};
+      const methods = window.DigioneSite?.loginMethods || [];
+      return `<fieldset class="pg-lookup" data-account-login="${esc(item.id)}"><legend>${esc(item.product.name)} · Hesaba giriş ilə yükləmə</legend>
+        <label>Giriş üsulu<select data-login-method required><option value="">Seçin</option>${methods.map(m => `<option${values.method === m ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
+        <label>E-poçt və ya istifadəçi adı<input data-login-id type="text" maxlength="254" autocomplete="off" required value="${esc(values.identifier || "")}"></label></fieldset>`;
+    }
+    function readLogin(field) {
+      return {method:field.querySelector("[data-login-method]").value, identifier:field.querySelector("[data-login-id]").value.trim()};
+    }
+    const giftEligible = items => items.length && items.every(i => i.product.delivery === "automatic" && i.product.isSubscription !== "yes" && !i.product.requiresPlayerId && !i.product.loginTopup);
     let gameLookup = [];
     const destroyGameLookups = () => {
       gameLookup.forEach((controller) => controller.destroy());
@@ -166,6 +177,7 @@
           : `<div class="ct-page-heading"><div><h1>Səbətin<span>.</span></h1></div><a class="ct-text-link" href="/#all-products">${icon("arrow-left")}Alış-verişə davam et</a></div>`;
     function render(focus, offerData) {
       if (busy || signal.aborted) return;
+      host.querySelectorAll("[data-account-login]").forEach(field => loginDrafts.set(field.dataset.accountLogin, readLogin(field)));
       destroyGameLookups();
       const t = totals();
       snapshot = JSON.stringify(shop.getCart());
@@ -194,6 +206,9 @@
             window.DigioneGame.mountLookup(lookup, { required: true, game }),
           );
         }
+      }
+      if (checkout && t.items.length) {
+        host.querySelector(".ct-main").insertAdjacentHTML("afterbegin", t.items.filter(i => i.product.loginTopup).map(loginForm).join(""));
       }
       if (focus) {
         const target = [...host.querySelectorAll("[data-cart-quantity]")].find(
@@ -674,7 +689,15 @@
               ),
             ].map((game) => [game, window.DigioneGame.orderAccount(game)]),
           );
+          const loginAccounts = {};
+          for (const field of host.querySelectorAll("[data-account-login]")) {
+            const details = readLogin(field);
+            if (!details.method || !details.identifier || (details.method === "E-poçt" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.identifier)))
+              throw new Error(field.querySelector("legend").textContent + ": giriş üsulunu və hesab məlumatlarını yoxlayın.");
+            loginAccounts[field.dataset.accountLogin] = details;
+          }
           await options.onSubmit({
+            ...(Object.keys(loginAccounts).length ? {loginAccounts} : {}),
             ...body,
             paymentMethod: selected.id,
             ...(["wallet","epoint","epoint_widget"].includes(selected.id) ? {expectedTotalCents:approvedTotalCents} : {}),

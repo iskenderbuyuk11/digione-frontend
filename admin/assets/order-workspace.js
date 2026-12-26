@@ -333,6 +333,7 @@ function product(i, o) {
   return `<div class="ow-item"><img alt="" src="${esc(productImage(i.image))}" width="54" height="54">
     <div><strong>${esc(i.name)}</strong>${i.variant_name ? `<small>${esc(i.variant_name)}</small>` : ""}
     <small>${i.quantity} × ${money(i.unit_cents)} · ${esc(delivered)} ${i.delivered_at || o.completed_at ? " · " + date(i.delivered_at || o.completed_at) : ""}</small>
+    ${game?.login ? `<small>Hesaba giriş ilə yükləmə · ${esc(game.login.method)} · ${esc(game.login.identifier)}</small>` : ""}
     ${game?.playerId ? `<small>Oyunçu ID · ${esc(game.playerId)} ${game.serverId ? " / " + esc(game.serverId) : ""} · ${esc(game.nickname)} · ${game.verified ? "Yoxlanılıb" : "Təsdiq gözləyir"}</small>` : ""}</div>
     <strong>${money(i.quantity * i.unit_cents)}</strong></div>`;
 }

@@ -405,7 +405,7 @@ async function render() {
         version,
       );
     else if (module.id === "orders") {
-      const { ordersPage } = await import("./order-workspace.js?v=1");
+      const { ordersPage } = await import("./order-workspace.js?v=687099667d66");
       if (ctx.current()) await ordersPage(main, module, parts[1], ctx);
     } else if (
       ["products", "categories", "subcategories"].includes(module.id)
