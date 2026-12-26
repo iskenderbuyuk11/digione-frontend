@@ -87,40 +87,48 @@
   new ResizeObserver(measureHeader).observe(header);
   measureHeader();
 
-  const demoMessage =
-    "Bu demo mühitidir. Nümunə məhsullar real satış üçün nəzərdə tutulmayıb.";
-  const demoNotice = document.createElement("section");
-  demoNotice.className = "dg-demo-notice";
-  demoNotice.setAttribute("aria-label", "Demo versiya haqqında bildiriş");
-  demoNotice.innerHTML = `
-    <span class="dg-demo-notice__badge" aria-hidden="true">DEMO</span>
-    <span class="dg-demo-notice__accessible"></span>
-    <div class="dg-demo-notice__viewport" aria-hidden="true">
-      <div class="dg-demo-notice__track"><span></span><span></span></div>
-    </div>
-    <button class="dg-demo-notice__pause" type="button" aria-label="Bildirişin hərəkətini dayandır" aria-pressed="false" title="Hərəkəti dayandır">
-      <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path class="dg-demo-notice__pause-icon" d="M4 3h3v10H4zm5 0h3v10H9z"/><path class="dg-demo-notice__play-icon" d="M5 3v10l8-5z"/></svg>
-    </button>`;
-  demoNotice.querySelector(".dg-demo-notice__accessible").textContent =
-    demoMessage;
-  demoNotice
-    .querySelectorAll(".dg-demo-notice__track > span")
-    .forEach((copy) => {
-      copy.textContent = demoMessage;
+  function showDemoWarning() {
+    const key = "digione:demo-warning:v1";
+    try {
+      if (sessionStorage.getItem(key) === "accepted") return;
+    } catch { /* Keep the warning available when storage is disabled. */ }
+
+    const dialog = document.createElement("dialog");
+    dialog.className = "dg-demo-warning";
+    dialog.setAttribute("aria-labelledby", "dg-demo-title");
+    dialog.setAttribute("aria-describedby", "dg-demo-message");
+    dialog.setAttribute("closedby", "none");
+    dialog.innerHTML = `
+      <form>
+        <div class="dg-demo-heading">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.8a2 2 0 0 1 3.4 0l8 14A2 2 0 0 1 20 21H4a2 2 0 0 1-1.7-3.2zM12 9v4m0 3.5v.1"/></svg>
+          Test / Demo
+        </div>
+        <h2 id="dg-demo-title">Hörmətli müştəri!</h2>
+        <p id="dg-demo-message">Digione.az hazırda test (demo) versiyasındadır. Xahiş edirik, <strong>heç bir əməliyyat aparmağa cəhd etməyin.</strong> Əks halda maddi zərər çəkə bilərsiniz.</p>
+        <label>
+          <input type="checkbox" required autocomplete="off">
+          <span>Xəbərdarlığı oxudum. Digione.az-ın test versiyasında əməliyyat aparıb zərər çəksəm, bütün məsuliyyəti öz üzərimə götürürəm.</span>
+        </label>
+        <button type="submit" disabled>Sayta davam et
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+        </button>
+      </form>`;
+    const checkbox = dialog.querySelector("input");
+    const button = dialog.querySelector("button");
+    checkbox.addEventListener("change", () => { button.disabled = !checkbox.checked; });
+    dialog.addEventListener("cancel", event => event.preventDefault());
+    dialog.querySelector("form").addEventListener("submit", event => {
+      event.preventDefault();
+      if (!checkbox.checked) return;
+      try { sessionStorage.setItem(key, "accepted"); } catch {}
+      dialog.close();
+      dialog.remove();
     });
-  const demoPause = demoNotice.querySelector("button");
-  demoPause.addEventListener("click", () => {
-    const paused = demoNotice.classList.toggle("is-paused");
-    demoPause.setAttribute("aria-pressed", String(paused));
-    demoPause.setAttribute(
-      "aria-label",
-      paused
-        ? "Bildirişin hərəkətini davam etdir"
-        : "Bildirişin hərəkətini dayandır",
-    );
-    demoPause.title = paused ? "Hərəkəti davam etdir" : "Hərəkəti dayandır";
-  });
-  if (window.DigioneSite?.mode !== "production") header.prepend(demoNotice);
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+  showDemoWarning();
 
   if (!["/", "/index.html"].includes(location.pathname))
     header.querySelectorAll(".dg-brand__tagline").forEach((n) => n.remove());
@@ -169,6 +177,7 @@
   });
 
   document.addEventListener("keydown", (event) => {
+    if (document.querySelector(".dg-demo-warning[open]")) return;
     if (event.key === "Escape") closePanel(true);
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
       event.preventDefault();

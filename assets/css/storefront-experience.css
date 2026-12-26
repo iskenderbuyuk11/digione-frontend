@@ -37,10 +37,6 @@
     padding-bottom: 9px;
   }
 }
-.dg-header[data-digione-header] .dg-demo-notice {
-  z-index: 3;
-  pointer-events: auto;
-}
 .dg-header[data-digione-header] .dg-subnav {
   z-index: 1;
   pointer-events: auto;
