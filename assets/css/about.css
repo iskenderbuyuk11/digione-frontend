@@ -1,0 +1,295 @@
+/* Digione — Haqqımızda */
+.dg-editorial.dg-about {
+  --da-yellow: #ffda26;
+  --da-muted: color-mix(in srgb, var(--dg-text-muted) 80%, var(--dg-text));
+  --da-gap: clamp(32px, 5vw, 72px);
+  max-width: 1376px;
+  padding: 28px clamp(20px, 4vw, 64px) var(--da-gap);
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.dg-about .dc-breadcrumb { margin-bottom: 22px; }
+.dg-about .dg-icon { width: 20px; height: 20px; flex: none; }
+.dg-about .dc-breadcrumb .dg-icon { width: 15px; height: 15px; }
+.dg-about h1, .dg-about h2, .dg-about h3 {
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.dg-about h2 { font-size: clamp(25px, 3vw, 38px); }
+.dg-about h3 { font-size: 21px; }
+.dg-about p {
+  max-width: 62ch;
+  margin-top: 14px;
+  line-height: 1.75;
+  font-size: 15px;
+  color: var(--da-muted);
+}
+.da-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .15em;
+}
+.da-label::before {
+  content: "";
+  width: 25px;
+  height: 4px;
+  border-radius: 5px;
+  background: var(--da-yellow);
+}
+.da-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  background: radial-gradient(ellipse at 86% 108%, #494027 0, transparent 49%), #141415;
+  color: #fff;
+  border-radius: 30px;
+  padding: clamp(34px, 5vw, 72px);
+}
+.da-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(#ffffff26 .8px, transparent 1px) 0 0 / 16px 16px;
+  mask-image: linear-gradient(105deg, transparent 30%, #000);
+}
+.da-intro { position: relative; z-index: 1; }
+.da-hero .da-label { color: var(--da-yellow); margin-bottom: 22px; }
+.da-hero h1 { font-size: clamp(34px, 4.4vw, 64px); line-height: 1.08; letter-spacing: -.06em; }
+.da-hero h1 span, .da-card strong span { color: var(--da-yellow); }
+.da-hero p { color: #d0d0d3; font-size: clamp(15px, 1.3vw, 17px); max-width: 47ch; margin: 20px 0 26px; }
+.dg-about .da-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 21px;
+  border-radius: 15px;
+  background: var(--da-yellow);
+  color: #141414;
+  font-size: 14px;
+  font-weight: 800;
+  transition: transform .2s, background .2s;
+}
+.da-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  pointer-events: none;
+}
+.da-orbit {
+  position: absolute;
+  width: 98%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #ffdc561f;
+  box-shadow: 0 0 0 36px #ffffff03, 0 0 0 37px #ffdc5617, 0 0 0 87px #ffffff02, 0 0 0 88px #ffdc5612;
+}
+.da-orbit::after, .da-orbit::before {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--da-yellow);
+  box-shadow: 0 0 14px #ffdf4b88;
+  top: 20%;
+  right: 8.5%;
+}
+.da-orbit::after { inset: auto auto 20% 8.5%; }
+.da-stack {
+  position: relative;
+  width: min(74%, 376px);
+  aspect-ratio: 1.6;
+  container-type: inline-size;
+}
+.da-stack::before, .da-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 6cqw;
+  box-shadow: 0 2px 0 #080808, 0 6px 10px #0004, 0 30px 40px #0006;
+}
+.da-stack::before {
+  content: "";
+  transform: translate(4%, -5%) rotate(11deg);
+  background: repeating-linear-gradient(112deg, transparent 0 4px, #f8ab0023 4px 5px), linear-gradient(120deg, #fff8ac, #ffda26 45%, #edaf00);
+  border: 1px solid #fff7b2;
+}
+.da-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: space-between;
+  overflow: hidden;
+  border: 1px solid #ffffff47;
+  background: linear-gradient(125deg, #38393c 1%, #151619 38%, #292a2c 86%, #141416);
+  transform: translate(-3%, 5%) rotate(-10deg);
+  padding: 6.5%;
+}
+.da-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-radial-gradient(circle at 83% 95%, transparent 0 3.1%, #ffffff12 3.2% 3.45%);
+  mask-image: linear-gradient(95deg, transparent 16%, #000);
+}
+.da-card strong { font-size: 6.2cqw; line-height: 1; letter-spacing: -.055em; }
+.da-card img {
+  position: absolute;
+  width: 41%;
+  height: 66%;
+  right: 6%;
+  bottom: 4%;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 6px #0006);
+}
+.da-date { grid-row: 2; letter-spacing: .14em; font-weight: 700; font-size: 3.2cqw; }
+.da-card .dg-icon { grid-area: 1 / 2; width: 6cqw; height: 6cqw; color: var(--da-yellow); }
+.da-section { margin-top: var(--da-gap); }
+.da-story, .da-account, .da-principles, .da-contact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--da-gap);
+  align-items: center;
+}
+.da-story { grid-template-columns: 1.25fr 1fr; }
+.dg-about dl, .dg-about dd { margin: 0; }
+.da-facts {
+  background: var(--dg-surface-soft);
+  border: 1px solid var(--dg-line);
+  border-radius: 22px;
+  padding: 5px clamp(18px, 2.3vw, 32px);
+}
+.da-facts > div, .da-seller > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 14px;
+  padding: 21px 0;
+}
+.dg-about dl > div + div, .dg-about nav a + a { border-top: 1px solid var(--dg-line); }
+.dg-about dt { display: flex; align-items: center; gap: 10px; color: var(--da-muted); font-weight: 600; }
+.dg-about dd { font-weight: 800; text-align: end; }
+.da-services {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 26px;
+}
+.da-services article {
+  border: 1px solid var(--dg-line);
+  background: var(--dg-surface);
+  border-radius: 22px;
+  padding: clamp(20px, 2.3vw, 32px);
+}
+.da-tile {
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 26px;
+  color: #171717;
+  background: var(--da-yellow);
+}
+.da-tile .dg-icon { width: 25px; height: 25px; }
+.da-services p { font-size: 14px; margin-top: 10px; }
+.da-account {
+  background: var(--dg-surface-soft);
+  border-radius: 24px;
+  padding: clamp(25px, 4vw, 55px);
+}
+.dg-about nav a, .da-details > div, .da-channels {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.dg-about nav a { padding: 15px 0; font-size: 14px; font-weight: 700; }
+.dg-about nav .dg-icon:last-child { margin-left: auto; width: 17px; transition: transform .2s; }
+.da-account nav a:first-child { padding-top: 0; }
+.da-account nav a:last-child { padding-bottom: 0; }
+.da-account nav strong { font-size: 15px; }
+.da-account small { display: block; font-size: 13px; font-weight: 500; color: var(--da-muted); margin-top: 3px; }
+.da-principles, .da-contact { align-items: start; }
+.da-principles { padding-bottom: var(--da-gap); border-bottom: 1px solid var(--dg-line); }
+.da-principles details + details { border-top: 1px solid var(--dg-line); }
+.da-principles summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 0;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 800;
+  list-style: none;
+}
+.da-principles summary::-webkit-details-marker { display: none; }
+.da-principles details[open] .dg-icon { transform: rotate(180deg); }
+.da-principles p { margin: 0 0 18px; font-size: 14px; }
+.da-channels { margin-top: 22px; flex-wrap: wrap; gap: 10px; }
+.da-channels a:not(.da-action) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--dg-line);
+}
+.da-channels svg { width: 20px; height: 20px; }
+.da-details > div { margin-top: 16px; font-size: 14px; font-weight: 650; gap: 10px; }
+.da-details .dg-icon { width: 17px; color: var(--da-muted); }
+.da-contact nav, .da-contact .da-seller { margin-top: 18px; }
+.da-seller > div { padding: 12px 0; align-items: start; font-size: 13px; }
+.da-seller dt { min-width: 26%; }
+.da-seller dd { font-weight: 650; }
+@media (hover: hover) {
+  .dg-about .da-action:hover { transform: translateY(-2px); background: #ffe566; }
+  .dg-about nav a:hover .dg-icon:last-child { transform: translateX(3px); }
+  .da-details a:hover, .dg-about nav a:hover strong { text-decoration: underline; }
+  .da-channels a:hover { border-color: var(--da-yellow); }
+}
+@media (max-width: 960px) {
+  .da-story { grid-template-columns: 1fr 1fr; }
+  .da-services { gap: 12px; }
+  .da-facts > div { flex-wrap: wrap; gap: 8px; padding: 16px 0; }
+}
+@media (max-width: 760px) {
+  .dg-editorial.dg-about { padding: 17px 15px 42px; }
+  .dg-about .dc-breadcrumb { margin: 0 0 15px 4px; }
+  .da-hero, .da-story, .da-services, .da-account, .da-principles, .da-contact { grid-template-columns: minmax(0, 1fr); }
+  .da-hero { padding: 28px 22px 0; border-radius: 23px; }
+  .da-hero h1 { font-size: clamp(26px, 8.1vw, 42px); }
+  .da-hero .da-label { margin-bottom: 15px; }
+  .da-hero p { margin: 15px 0 18px; font-size: 14px; }
+  .da-art { width: min(100%, 390px); margin: 32px auto 40px; }
+  .da-orbit { width: 95%; }
+  .da-stack { width: 68%; }
+  .da-story, .da-account { gap: 22px; }
+  .da-principles { gap: 12px; }
+  .da-label { margin-bottom: 11px; }
+  .da-facts > div { font-size: 13px; }
+  .da-facts dt { gap: 6px; }
+  .da-facts .dg-icon { width: 16px; }
+  .da-services { margin-top: 19px; }
+  .da-services article { display: grid; grid-template-columns: auto 1fr; column-gap: 13px; align-items: center; border-radius: 18px; }
+  .da-tile { margin: 0; width: 38px; height: 38px; border-radius: 12px; }
+  .da-tile .dg-icon { width: 21px; height: 21px; }
+  .da-services h3 { font-size: 18px; }
+  .da-services p { grid-column: 1 / -1; }
+  .da-account { padding: 24px 19px; }
+  .da-contact { padding: 0 5px; }
+}

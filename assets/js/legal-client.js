@@ -761,7 +761,15 @@
         );
     }
   }
+  let companyRequest;
+  function companyDetails() {
+    return (companyRequest ??= request("company").catch((error) => {
+      companyRequest = null;
+      throw error;
+    }));
+  }
   window.DigioneLegal = Object.freeze({
+    companyDetails,
     request,
     url,
     esc,
@@ -827,7 +835,7 @@
       cookieState = await request("cookies");
       applyChoices(cookieState.choices || choice);
       if (!cookieState.choices) cookieBanner();
-      const c = await request("company");
+      const c = await companyDetails();
       company = c.company;
       publishedDocuments = new Set(c.documentSlugs || []);
       enhance();

@@ -432,18 +432,22 @@
   const infoPage = document.querySelector("[data-info-page]");
   if (infoPage) {
     const topic = new URLSearchParams(location.search).get("topic") || "about";
-    const page = Object.hasOwn(data.pages, topic)
-      ? data.pages[topic]
-      : {
-          title: "Səhifə tapılmadı",
-          subtitle: "Bu bölmə hazırda mövcud deyil.",
-          icon: "info",
-          paragraphs: [
-            "Ana səhifəyə qayıdıb digər bölmələrə nəzər sala bilərsən.",
-          ],
-        };
-    document.title = `${page.title} — Digione.az`;
-    infoPage.innerHTML = `<a class="dc-breadcrumb" href="./">${icon("arrow-left")}Ana səhifə</a><article class="dc-info-page"><span class="dc-dialog__icon">${icon(page.icon)}</span><h1>${escape(page.title)}</h1><p class="dc-info-page__subtitle">${escape(page.subtitle)}</p><div class="dc-info-page__body">${page.paragraphs.map((paragraph) => `<p>${escape(paragraph)}</p>`).join("")}</div><a class="dc-button" href="./#all-products">Məhsullara bax${icon("arrow-right")}</a></article>`;
+    if (topic === "about" && window.DigioneAbout) {
+      window.DigioneAbout(infoPage, { icon, escape, safeLink, socialIcon, footer: data.footer });
+    } else {
+      const page = Object.hasOwn(data.pages, topic)
+        ? data.pages[topic]
+        : {
+            title: "Səhifə tapılmadı",
+            subtitle: "Bu bölmə hazırda mövcud deyil.",
+            icon: "info",
+            paragraphs: [
+              "Ana səhifəyə qayıdıb digər bölmələrə nəzər sala bilərsən.",
+            ],
+          };
+      document.title = `${page.title} — Digione.az`;
+      infoPage.innerHTML = `<a class="dc-breadcrumb" href="./">${icon("arrow-left")}Ana səhifə</a><article class="dc-info-page"><span class="dc-dialog__icon">${icon(page.icon)}</span><h1>${escape(page.title)}</h1><p class="dc-info-page__subtitle">${escape(page.subtitle)}</p><div class="dc-info-page__body">${page.paragraphs.map((paragraph) => `<p>${escape(paragraph)}</p>`).join("")}</div><a class="dc-button" href="./#all-products">Məhsullara bax${icon("arrow-right")}</a></article>`;
+    }
   }
 
   const overlays = document.createElement("div");

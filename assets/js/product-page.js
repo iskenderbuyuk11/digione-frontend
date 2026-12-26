@@ -50,7 +50,6 @@
   let data,
     product,
     selected = null,
-    lookup,
     busy = false,
     unavailable = false,
     gallery = [],
@@ -62,7 +61,6 @@
   const current = () => selected || product;
   const cartKey = () =>
     product.id + (selected?.sku ? "::" + encodeURIComponent(selected.sku) : "");
-  const needsPlayer = () => product.requiresPlayerId === true;
   const delivery = () =>
     product.deliveryTime ||
     (product.delivery === "automatic"
@@ -209,8 +207,9 @@
     ];
     if (!gallery.length) gallery = [fallback];
     galleryIndex = 0;
-    return `<div class="pd-visual"><button class="pd-zoom" type="button" data-pd-zoom aria-label="Şəkli böyüt"><img class="pd-art" data-pd-image src="${esc(gallery[0])}" ${responsiveImage(gallery[0]) ? `srcset="${esc(responsiveImage(gallery[0]))}" sizes="${artSizes}"` : ""} alt="${esc(product.name)}" width="800" height="650" fetchpriority="high" decoding="async"></button><div class="pd-gallery-tools"><button type="button" data-pd-favorite aria-label="Favorilərə əlavə et" aria-pressed="false">${icon("heart")}</button><button type="button" data-pd-share aria-label="Məhsulu paylaş">${icon("arrow-up-right")}</button></div>
-      ${gallery.length > 1 ? `<button type="button" class="pd-gallery-arrow pd-prev" data-pd-gallery-step="-1" aria-label="Əvvəlki şəkil">${icon("chevron-left")}</button><button type="button" class="pd-gallery-arrow pd-next" data-pd-gallery-step="1" aria-label="Növbəti şəkil">${icon("chevron-right")}</button><span class="pd-gallery-counter" data-pd-gallery-count>1 / ${gallery.length}</span>` : ""}<span class="pd-zoom-hint">${icon("search")} Böyüt</span></div>
+    return `<div class="pd-visual"><div class="pd-image-frame"><img class="pd-art" data-pd-image src="${esc(gallery[0])}" ${responsiveImage(gallery[0]) ? `srcset="${esc(responsiveImage(gallery[0]))}" sizes="${artSizes}"` : ""} alt="${esc(product.name)}" width="800" height="650" fetchpriority="high" decoding="async"></div>
+      <div class="pd-gallery-bar"><div class="pd-gallery-tools"><button type="button" data-pd-favorite aria-label="Favorilərə əlavə et" aria-pressed="false">${icon("heart")}</button><button type="button" data-pd-share aria-label="Məhsulu paylaş">${icon("arrow-up-right")}</button></div>
+      ${gallery.length > 1 ? `<button type="button" class="pd-gallery-arrow pd-prev" data-pd-gallery-step="-1" aria-label="Əvvəlki şəkil">${icon("chevron-left")}</button><button type="button" class="pd-gallery-arrow pd-next" data-pd-gallery-step="1" aria-label="Növbəti şəkil">${icon("chevron-right")}</button><span class="pd-gallery-counter" data-pd-gallery-count>1 / ${gallery.length}</span>` : ""}</div></div>
       ${gallery.length > 1 ? `<div class="pd-thumbs" aria-label="Şəkillər">${gallery.map((v, i) => `<button type="button" data-pd-thumb="${i}" aria-label="${i + 1}-ci şəkil" aria-pressed="${!i}"><img src="${esc(responsiveImage(v) ? v.replace(/-800\.webp$/, "-400.webp") : v)}" width="80" height="64" alt="" loading="lazy" decoding="async"></button>`).join("")}</div>` : ""}`;
   }
   function variantMarkup() {
@@ -225,7 +224,7 @@
         .filter(Boolean)
         .filter((x, j, a) => a.indexOf(x) === j)
         .join(" · ");
-      const content = `<span class="pd-variant-symbol">${icon(v.currency ? "wallet-cards" : needsPlayer() ? "gamepad-2" : duration() ? "clock" : "layers-2")}</span><span class="pd-variant-name"><strong>${esc(v.name)}</strong>${meta ? `<small>${esc(meta)}</small>` : ""}${!v.inStock ? "<small>Stokda yoxdur</small>" : ""}</span><b>${money(v.price)}</b><span class="pd-variant-check">${icon("circle-check")}</span>`;
+      const content = `<span class="pd-variant-symbol">${icon(v.currency ? "wallet-cards" : product.requiresPlayerId ? "gamepad-2" : duration() ? "clock" : "layers-2")}</span><span class="pd-variant-name"><strong>${esc(v.name)}</strong>${meta ? `<small>${esc(meta)}</small>` : ""}${!v.inStock ? "<small>Stokda yoxdur</small>" : ""}</span><b>${money(v.price)}</b><span class="pd-variant-check">${icon("circle-check")}</span>`;
       return isFamily
         ? `<a class="pd-variant" href="${esc(localUrl(v.url))}" aria-current="${active ? "page" : "false"}" data-pd-family data-stock="${v.inStock === true}">${content}</a>`
         : `<label class="pd-variant" data-stock="${v.inStock === true}"><input type="radio" name="pd-variant" value="${i}" ${active ? "checked" : ""}>${content}</label>`;
@@ -264,8 +263,7 @@
       <p class="pd-saving" data-pd-saving hidden></p>
       <div class="pd-purchase-meta" data-pd-meta></div>
       ${variants}
-      ${needsPlayer() ? '<div class="pd-player" data-pd-lookup></div>' : ""}
-      ${!variants && !needsPlayer() && product.description
+      ${!variants && product.description
         ? `<a class="pd-intro" href="#pd-info"><span>${esc(product.description)}</span>${icon("arrow-down")}</a>` : ""}
     </section>`;
   }
@@ -395,7 +393,6 @@
     });
   }
   function render() {
-    lookup?.destroy();
     clearTimeout(feedbackTimer);
     chooseStoredSku();
     document.querySelector("[data-server-product]")?.remove();
@@ -416,12 +413,7 @@
         <div class="pd-content" id="pd-info">${detailsMarkup()}${reviewMarkup()}</div>
       </div>
       <div data-pd-recommendations></div>
-      <div class="pd-sticky"><div class="pd-sticky-price"><small data-pd-mobile-label>Yekun məbləğ</small><strong data-pd-mobile-price></strong></div><button type="button" class="pd-button pd-secondary pd-mobile-add" data-pd-add aria-label="Səbətə əlavə et">${icon("shopping-cart")}</button><button type="button" class="pd-button pd-primary" data-pd-buy>${icon("zap")}<span>İndi al</span></button><span class="pd-mobile-feedback" data-pd-mobile-feedback role="status" hidden></span></div>`;
-    if (needsPlayer())
-      lookup = window.DigioneGame?.mountLookup(q("[data-pd-lookup]"), {
-        required: true,
-        game: product.game || "pubg-mobile",
-      });
+      <div class="pd-sticky" role="group" aria-label="Məhsulu al"><div class="pd-sticky-price" aria-live="polite"><small data-pd-mobile-label>Yekun məbləğ</small><strong data-pd-mobile-price></strong></div><button type="button" class="pd-button pd-secondary pd-mobile-add" data-pd-add aria-label="Səbətə əlavə et">${icon("shopping-cart")}</button><button type="button" class="pd-button pd-primary" data-pd-buy>${icon("zap")}<span>İndi al</span></button><span class="pd-mobile-feedback" data-pd-mobile-feedback role="status" hidden></span></div>`;
     document.dispatchEvent(new Event("digione:reviews-ready"));
     recommendations();
     update();
@@ -457,13 +449,8 @@
       (available ? "Stokda var" : "Stokda yoxdur");
     q("[data-pd-total]").textContent = q("[data-pd-mobile-price]").textContent =
       quantity && !unavailable ? shop.formatPrice(price * quantity) : "—";
-    const playerReady =
-      !needsPlayer() ||
-      (product.game === "pubg-mobile" || !product.game
-        ? window.DigioneGame?.current().verified
-        : window.DigioneGame?.current(product.game).valid);
     root.querySelectorAll("[data-pd-add],[data-pd-buy]").forEach((b) => {
-      b.disabled = busy || !available || !playerReady || !quantity;
+      b.disabled = busy || !available || !quantity;
       b.classList.toggle("is-loading", busy);
       b.setAttribute("aria-busy", String(busy));
     });
@@ -484,17 +471,13 @@
       ? "Bu variant artıq mövcud deyil. Başqa variant seç."
       : !available
         ? "Bu variant hazırda satış üçün əlçatan deyil."
-        : !playerReady
-          ? "Alış üçün oyunçu ID-sini təsdiqlə."
-          : !quantity
-            ? "Miqdar 1–99 aralığında olmalıdır."
-            : "Qiymət və stok sifariş zamanı serverdə təsdiqlənir.";
+        : !quantity
+          ? "Miqdar 1–99 aralığında olmalıdır."
+          : "Qiymət və stok sifariş zamanı serverdə təsdiqlənir.";
     q("[data-pd-purchase-note]").textContent = note;
     q("[data-pd-mobile-label]").textContent = !available
       ? "Stokda yoxdur"
-      : !playerReady
-        ? "ID tələb olunur"
-        : "Yekun məbləğ";
+      : "Yekun məbləğ";
     q("[data-pd-meta]").innerHTML = [
       ["package-check", "Çatdırılma", delivery()],
       ["globe", "Region", p.region || product.region],
@@ -560,8 +543,6 @@
     let addedLocally = false,
       navigating = false;
     try {
-      if (needsPlayer())
-        window.DigioneGame.orderAccount(product.game || "pubg-mobile");
       const user = await api.session();
       if (!user) {
         navigating = true;
@@ -669,7 +650,6 @@
       q("#pd-panel-" + b.dataset.pdTab).hidden = b !== tab;
     });
   }
-  root.addEventListener("digione:player-state", update);
   root.addEventListener("input", (e) => {
     if (e.target.matches("[data-pd-quantity]")) update();
   });
@@ -738,30 +718,13 @@
     if (thumb) showImage(Number(thumb.dataset.pdThumb));
     const arrow = e.target.closest("[data-pd-gallery-step]");
     if (arrow) showImage(galleryIndex + Number(arrow.dataset.pdGalleryStep));
-    if (e.target.closest("[data-pd-zoom]")) {
-      if (touchStart?.swiped) {
-        touchStart = null;
-        return;
-      }
-      const d = document.createElement("dialog");
-      d.className = "pd-gallery-dialog";
-      d.setAttribute("aria-label", "Məhsul şəkli");
-      d.innerHTML = `<button class="dg-secondary" type="button" aria-label="Şəkli bağla">${icon("x")}</button><img src="${esc(q("[data-pd-image]").src)}" alt="${esc(product.name)}">`;
-      document.body.append(d);
-      d.querySelector("button").onclick = () => d.close();
-      d.addEventListener("click", (event) => {
-        if (event.target === d) d.close();
-      });
-      d.addEventListener("close", () => d.remove(), { once: true });
-      d.showModal();
-    }
     const tab = e.target.closest("[data-pd-tab]");
     if (tab) selectTab(tab);
   });
   root.addEventListener(
     "touchstart",
     (e) => {
-      if (e.target.closest(".pd-visual"))
+      if (e.target.closest(".pd-image-frame"))
         touchStart = {
           x: e.changedTouches[0].clientX,
           y: e.changedTouches[0].clientY,
@@ -772,7 +735,7 @@
   root.addEventListener(
     "touchend",
     (e) => {
-      if (!touchStart || !e.target.closest(".pd-visual")) return;
+      if (!touchStart || !e.target.closest(".pd-image-frame")) return;
       const dx = e.changedTouches[0].clientX - touchStart.x,
         dy = e.changedTouches[0].clientY - touchStart.y;
       if (
@@ -781,11 +744,8 @@
         Math.abs(dx) > Math.abs(dy) * 1.5
       ) {
         showImage(galleryIndex + (dx < 0 ? 1 : -1));
-        touchStart.swiped = true;
-        setTimeout(() => {
-          touchStart = null;
-        }, 300);
-      } else touchStart = null;
+      }
+      touchStart = null;
     },
     { passive: true },
   );

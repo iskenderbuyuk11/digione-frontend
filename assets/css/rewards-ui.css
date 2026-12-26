@@ -31,16 +31,16 @@
 }
 .dg-product__media,
 .dg-mini-product__media,
-.pd-zoom {
+.pd-image-frame {
   position: relative;
 }
-.pd-zoom > .dg-stock-stamp {
+.pd-image-frame > .dg-stock-stamp {
   display: none;
   left: 15%;
   right: 15%;
   bottom: 8%;
 }
-.pd-out-of-stock .pd-zoom > .dg-stock-stamp {
+.pd-out-of-stock .pd-image-frame > .dg-stock-stamp {
   display: flex;
 }
 .sr-product[data-stock="false"] .sr-product-text > small {
