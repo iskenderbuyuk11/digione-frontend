@@ -72,7 +72,7 @@
 .dg-filter-reset:hover { text-decoration: underline; text-underline-offset: 3px; }
 .dg-price-error { margin: 12px 0 0; color: #737373; font-size: 14px; line-height: 1.6; }
 .dg-results-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
-.dg-results-bar p { margin: 0; color: var(--dg-text-muted); font-size: 14px; line-height: 1.6; }
+.dg-results-bar[hidden] { display:none; }
 .dg-query-chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 8px; border: 1px solid var(--dg-line); border-radius: 8px; background: var(--dg-surface-soft); font-size: 14px; }
 .dg-query-chip button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--dg-text-muted); }
 .dg-query-chip .dg-icon { width: 13px; height: 13px; }

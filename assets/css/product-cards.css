@@ -281,3 +281,11 @@
     .dg-product-card__buy:not(:disabled):hover .dg-icon { transform: translateY(-2px) rotate(9deg); }
   }
 }
+
+@media (max-width:768px) {
+  .dg-product-card__media { aspect-ratio:16/9; }
+  .dg-product-card__body { gap:2px; padding:6px 8px; }
+  .dg-product-card__footer { padding-top:2px; }
+  .dg-product-card .dg-product-card__body h3 { line-height:1.24; }
+  .dg-product-card__meta { line-height:1.2; }
+}

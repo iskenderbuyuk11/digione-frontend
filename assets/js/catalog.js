@@ -24,7 +24,6 @@
   const filterToggle = root.querySelector("[data-filter-toggle]");
   const error = root.querySelector("[data-price-error]");
   const more = root.querySelector("[data-load-more]");
-  const status = root.querySelector("[data-results-status]");
   const queryChip = root.querySelector("[data-query-chip]");
   const viewport = root.querySelector("[data-category-viewport]");
   const categoryList = root.querySelector("[data-category-list]");
@@ -281,6 +280,7 @@
       else link.removeAttribute("aria-current");
     });
     queryChip.hidden = !filters.query;
+    queryChip.parentElement.hidden = !filters.query;
     queryChip.querySelector("span").textContent = `“${filters.query}” axtarışı`;
   }
   function updateUrl(anchor = false) {
@@ -293,9 +293,6 @@
     history.replaceState(null, "", url);
   }
   function updateStatus() {
-    status.textContent = matched.length
-      ? `${matched.length} məhsuldan ${Math.min(visibleCount, matched.length)}-i göstərilir`
-      : "Uyğun məhsul tapılmadı.";
     more.hidden = visibleCount >= matched.length;
   }
   function render(anchor = false) {
