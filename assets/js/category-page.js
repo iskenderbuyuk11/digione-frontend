@@ -14,18 +14,6 @@
       categories.find((c) => c.url === location.pathname)?.id;
   const category = categories.find((c) => c.id === id);
   if (!category) return;
-  const esc = (v) =>
-    String(v ?? "").replace(
-      /[&<>"']/g,
-      (c) =>
-        ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          '"': "&quot;",
-          "'": "&#39;",
-        })[c],
-    );
   document.querySelector("[data-server-category]")?.remove();
   const base = shop.products.filter((p) =>
       (p.categoryPath || [p.categoryId]).includes(id),
@@ -41,135 +29,77 @@
   intro.textContent =
     category.description ||
     `${base.length} məhsulu müqayisə et və seçiminə uyğun olanı tap.`;
-  const params = new URLSearchParams(location.search),
-    state = {
-      min: params.get("min") || "",
-      max: params.get("max") || "",
-      region: params.get("region") || "",
-      stock: params.get("stock") === "1",
-      sort: params.get("sort") || "featured",
-    };
-  const regions = [
-    ...new Set(
-      base
-        .flatMap((p) => [p.region, ...(p.variants || []).map((v) => v.region)])
-        .filter(Boolean),
-    ),
-  ].sort();
+  const params = new URLSearchParams(location.search);
+  const children = categories.filter(c => c.parentId === id).map(c => ({ ...c, parentId: "" }));
+  const defaults = { min:"", max:"", category:"", region:"", stock:"all", type:"all", sort:"featured", discount:false, query:"" };
+  const state = {
+    ...defaults,
+    min: params.get("min") || "",
+    max: params.get("max") || "",
+    category: children.find(c => c.id === params.get("subcategory"))?.id || "",
+    region: params.get("region") || "",
+    stock: params.get("stock") === "1" ? "in" : params.get("stock") === "out" ? "out" : "all",
+    type: params.get("type") || "all",
+    sort: ({sales:"bestsellers",new:"newest"})[params.get("sort")] || params.get("sort") || "featured",
+    discount: params.get("discount") === "1",
+  };
   const layout = document.createElement("div");
   layout.className = "dg-category-layout";
-  const aside = document.createElement("aside");
-  aside.className = "dg-category-sidebar";
-  aside.setAttribute("aria-label", "Məhsul filtrləri");
-  const form = document.createElement("form");
-  form.className = "dg-category-filters";
-  form.innerHTML = `<h2>Filtrlər</h2><label>Minimum qiymət (₼)<input name="min" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><label>Maksimum qiymət (₼)<input name="max" inputmode="decimal" autocomplete="off" placeholder="Maksimum"></label><label>Region<select name="region"><option value="">Bütün regionlar</option>${regions.map((r) => `<option value="${esc(r)}">${esc(r)}</option>`).join("")}</select></label><label class="dg-filter-check"><input name="stock" type="checkbox"> Yalnız stokda olanlar</label><label>Sıralama<select name="sort"><option value="featured">Standart</option><option value="price-asc">Qiymət: ucuzdan bahaya</option><option value="price-desc">Qiymət: bahadan ucuza</option><option value="sales">Ən çox satılanlar</option><option value="new">Ən yenilər</option></select></label><p class="dg-filter-error" role="status" data-filter-error></p><button class="dg-primary" type="submit">Nəticələri göstər</button><button class="dg-secondary" type="reset">Hamısını təmizlə</button>`;
-  for (const [key, value] of Object.entries(state)) {
-    const field = form.elements[key];
-    if (field.type === "checkbox") field.checked = value;
-    else field.value = value;
+  layout.innerHTML = `<div class="dg-store-heading"><div><h2 class="dg-category-section-title">Bütün məhsullar</h2>
+    <p role="status"></p></div></div><div class="dg-filter-chips" aria-label="Aktiv filtrlər"></div>`;
+  grid.before(layout);
+  layout.append(grid);
+  const count = layout.querySelector("[role=status]");
+  const chips = layout.querySelector(".dg-filter-chips");
+  const variants = new Map();
+  for (const item of shop.cartProducts) {
+    if (!item.isVariant) continue;
+    if (!variants.has(item.productId)) variants.set(item.productId, []);
+    variants.get(item.productId).push(item);
   }
-  const panel = document.createElement("div");
-  panel.className = "dg-category-results";
-  const toolbar = document.createElement("div");
-  toolbar.className = "dg-category-toolbar";
-  const toggle = document.createElement("button");
-  toggle.type = "button";
-  toggle.className = "dg-primary dg-category-filter-toggle";
-  toggle.innerHTML =
-    window.DigioneCategoryUI.icon("sliders-horizontal") +
-    "Filtrlər və sıralama";
-  toggle.setAttribute("aria-expanded", "false");
-  const count = document.createElement("p");
-  count.setAttribute("role", "status");
-  toolbar.append(count, toggle);
-  const chips = document.createElement("div");
-  chips.className = "dg-filter-chips";
-  chips.setAttribute("aria-label", "Aktiv filtrlər");
-  const productsHeading = document.createElement("h2");
-  productsHeading.className = "dg-category-section-title";
-  productsHeading.textContent = category.name + " — Bütün məhsullar";
-  grid.before(productsHeading, layout);
-  aside.append(form);
-  panel.append(toolbar, chips, grid);
-  layout.append(aside, panel);
-  const sheet = document.createElement("dialog");
-  sheet.className = "dg-filter-sheet";
-  sheet.setAttribute("aria-label", "Məhsul filtrləri");
-  sheet.innerHTML =
-    '<button class="dg-filter-sheet-close" type="button" aria-label="Filtrləri bağla"><svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg#x"></use></svg></button><div data-sheet-content></div>';
-  document.body.append(sheet);
-  toggle.onclick = () => {
-    sheet.querySelector("[data-sheet-content]").append(form);
-    sheet.showModal();
-    toggle.setAttribute("aria-expanded", "true");
-  };
-  sheet.querySelector("button").onclick = () => sheet.close();
-  sheet.addEventListener("click", (e) => {
-    if (e.target === sheet) sheet.close();
+
+  function match(f) {
+    const cents = value => value.trim() ? Math.round(Number(value.replace(",", ".")) * 100) : null;
+    const min = cents(f.min), max = cents(f.max);
+    const now = Date.now();
+    const items = [];
+    for (const p of base) {
+      if (f.category && !(p.categoryPath || [p.categoryId]).includes(f.category)) continue;
+      if (f.type === "popular" && !p.popular) continue;
+      if (f.type === "new" && !(now >= Date.parse(p.addedAt) && now - Date.parse(p.addedAt) <= 30 * 86400000)) continue;
+      if (!f.region && f.stock === "all" && min === null && max === null && !f.discount) {
+        items.push(p);
+        continue;
+      }
+      // All conditions must match one purchasable variant.
+      const item = (variants.get(p.id) || [p]).filter(v =>
+        (!f.discount || v.discount > 0) &&
+        (f.stock === "all" || (f.stock === "in") === (v.inStock !== false)) &&
+        (!f.region || v.region === f.region) &&
+        (min === null || v.cents >= min) &&
+        (max === null || v.cents <= max)
+      ).sort((a,b) => a.cents - b.cents)[0];
+      if (item) items.push(item);
+    }
+    const sorts = {
+      "price-asc": (a,b) => a.cents - b.cents,
+      "price-desc": (a,b) => b.cents - a.cents,
+      newest: (a,b) => Date.parse(b.addedAt) - Date.parse(a.addedAt),
+      bestsellers: (a,b) => b.salesCount - a.salesCount,
+      popular: (a,b) => Number(!!b.popular) - Number(!!a.popular) || b.salesCount - a.salesCount,
+      discount: (a,b) => b.discount - a.discount,
+    };
+    return Object.hasOwn(sorts, f.sort) ? items.sort(sorts[f.sort]) : items;
+  }
+  const modal = window.DigioneHomeFilters({
+    section:layout, categories:children, products:base, get:()=>state, match,
+    apply(selection) {
+      Object.assign(state, selection);
+      render();
+    },
   });
-  sheet.addEventListener("close", () => {
-    aside.append(form);
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.focus({ preventScroll: true });
-  });
-  const media = matchMedia("(min-width:768px)");
-  media.addEventListener("change", () => {
-    if (media.matches && sheet.open) sheet.close();
-  });
-  const price = (v) =>
-    v.trim() === ""
-      ? null
-      : /^\d+(?:[.,]\d{1,2})?$/.test(v.trim())
-        ? Math.round(Number(v.replace(",", ".")) * 100)
-        : NaN;
   function render() {
-    const min = price(state.min),
-      max = price(state.max),
-      invalid =
-        Number.isNaN(min) ||
-        Number.isNaN(max) ||
-        (min !== null && max !== null && min > max);
-    form.querySelector("[data-filter-error]").textContent = invalid
-      ? "Qiymət aralığını düzgün daxil et."
-      : "";
-    for (const key of ["min", "max"])
-      form.elements[key].setAttribute("aria-invalid", String(invalid));
-    const items = invalid
-      ? []
-      : base
-          .map((p) => {
-            const filtering =
-              state.stock || state.region || min !== null || max !== null;
-            if (!filtering) return p;
-            const candidates = p.variants?.length
-              ? shop.cartProducts.filter(
-                  (v) => v.productId === p.id && v.isVariant,
-                )
-              : [p];
-            // Price, stock and region must match the same purchasable SKU.
-            return candidates
-              .filter(
-                (v) =>
-                  (!state.stock || v.inStock !== false) &&
-                  (!state.region || v.region === state.region) &&
-                  (min === null || v.cents >= min) &&
-                  (max === null || v.cents <= max),
-              )
-              .sort((a, b) => a.cents - b.cents)[0];
-          })
-          .filter(Boolean)
-          .sort((a, b) =>
-            state.sort === "price-asc"
-              ? a.cents - b.cents
-              : state.sort === "price-desc"
-                ? b.cents - a.cents
-                : state.sort === "sales"
-                  ? b.salesCount - a.salesCount
-                  : state.sort === "new"
-                    ? Date.parse(b.addedAt) - Date.parse(a.addedAt)
-                    : a.order - b.order,
-          );
+    const items = match(state);
     shop.renderGrid(grid, items, { variant: "minimal" });
     if (!items.length) {
       const empty = document.createElement("p");
@@ -182,63 +112,34 @@
     count.textContent = `${base.length} məhsuldan ${items.length}-i göstərilir`;
     chips.replaceChildren();
     const labels = {
-      min: `Minimum: ${state.min} ₼`,
-      max: `Maksimum: ${state.max} ₼`,
-      region: state.region,
-      stock: "Stokda olanlar",
+      min: `Minimum: ${state.min} ₼`, max: `Maksimum: ${state.max} ₼`,
+      region: state.region, category: children.find(c=>c.id===state.category)?.name,
+      stock: state.stock === "in" ? "Stokda olanlar" : "Stokda olmayanlar",
+      type: state.type === "new" ? "Son 30 gün" : "Populyar",
+      discount:"Endirimli məhsullar",
     };
-    for (const key of Object.keys(labels))
-      if (state[key]) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.textContent = labels[key] + " ×";
-        b.setAttribute("aria-label", labels[key] + " filtrini sil");
-        b.onclick = () => {
-          state[key] = key === "stock" ? false : "";
-          if (key === "stock") form.elements[key].checked = false;
-          else form.elements[key].value = "";
-          render();
-        };
-        chips.append(b);
-      }
     const url = new URL(location.href);
-    for (const [key, value] of Object.entries(state)) {
-      if (value && !(key === "sort" && value === "featured"))
-        url.searchParams.set(key, value === true ? "1" : value);
-      else url.searchParams.delete(key);
+    for (const key of Object.keys(defaults)) {
+      if (key === "query") continue;
+      const param = key === "category" ? "subcategory" : key;
+      if (state[key] === defaults[key]) {
+        url.searchParams.delete(param);
+        continue;
+      }
+      url.searchParams.set(param, state[key] === true || (key === "stock" && state[key] === "in") ? "1" : state[key]);
+      if (!labels[key]) continue;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = labels[key] + " ×";
+      b.setAttribute("aria-label", labels[key] + " filtrini sil");
+      b.onclick = () => {
+        state[key] = defaults[key];
+        render();
+      };
+      chips.append(b);
     }
-    history.replaceState(null, "", url);
+    history.replaceState(history.state, "", url);
+    modal.sync();
   }
-  let timer;
-  form.addEventListener("input", () => {
-    for (const key of Object.keys(state))
-      state[key] =
-        form.elements[key].type === "checkbox"
-          ? form.elements[key].checked
-          : form.elements[key].value;
-    clearTimeout(timer);
-    timer = setTimeout(render, 160);
-  });
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    clearTimeout(timer);
-    render();
-    if (sheet.open) sheet.close();
-  };
-  form.onreset = (e) => {
-    e.preventDefault();
-    Object.assign(state, {
-      min: "",
-      max: "",
-      region: "",
-      stock: false,
-      sort: "featured",
-    });
-    for (const key of Object.keys(state)) {
-      if (key === "stock") form.elements[key].checked = false;
-      else form.elements[key].value = state[key];
-    }
-    render();
-  };
   render();
 })();

@@ -1,43 +1,31 @@
-.dg-category-page {
-  max-width: 1440px;
-  margin: auto;
-  padding: 24px;
+.dg-deals.dg-category-page {
+  padding-inline: clamp(24px, 3.8vw, 80px);
+}
+@media (max-width: 767px) {
+  .dg-deals.dg-category-page { padding-inline: 16px; }
 }
 .dg-category-page h1 {
   font-size: clamp(26px, 4vw, 42px);
   letter-spacing: -0.04em;
 }
 .dg-category-layout {
-  display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  gap: 28px;
-  align-items: start;
+  margin-top: 34px;
 }
-.dg-category-sidebar {
-  position: sticky;
-  top: 100px;
-  border: 1px solid var(--dg-line, #ddd);
-  border-radius: 18px;
-  padding: 20px;
-  background: var(--dg-surface, #fff);
+.dg-category-layout > .dg-store-heading {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
-.dg-category-filters {
-  display: grid;
-  gap: 16px;
-  color: var(--dg-text, #111);
-}
-.dg-category-filters h2 {
-  font-size: 20px;
+.dg-category-layout .dg-store-heading .dg-category-section-title {
   margin: 0;
+  font-size: clamp(20px, 2.2vw, 32px);
 }
-.dg-category-filters label {
-  display: grid;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 700;
+.dg-category-layout .dg-store-heading p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 5px;
 }
-.dg-category-filters input:not([type="checkbox"]),
-.dg-category-filters select,
 .dc-review-form select {
   width: 100%;
   min-width: 0;
@@ -48,32 +36,6 @@
   background: var(--dg-surface, #fff);
   color: var(--dg-text, #111);
   font: inherit;
-}
-.dg-category-filters .dg-filter-check {
-  display: flex;
-  align-items: center;
-}
-.dg-filter-check input {
-  width: 18px;
-  height: 18px;
-  accent-color: #ffd600;
-}
-.dg-category-results {
-  min-width: 0;
-}
-.dg-category-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-.dg-category-toolbar p {
-  font-size: 13px;
-  color: var(--dg-muted, #666);
-}
-.dg-category-filter-toggle {
-  display: none;
 }
 .dg-filter-chips {
   display: flex;
@@ -92,41 +54,6 @@
   color: var(--dg-text, #111);
   font: inherit;
   font-size: 12px;
-  cursor: pointer;
-}
-.dg-filter-error {
-  color: #c84848;
-  font-size: 12px;
-  margin: 0;
-}
-.dg-filter-error:empty {
-  display: none;
-}
-.dg-filter-sheet {
-  padding: 24px;
-  max-width: 480px;
-  width: 100%;
-  border: 1px solid var(--dg-line, #ddd);
-  border-radius: 24px 24px 0 0;
-  margin: auto auto 0;
-  max-height: 85dvh;
-  background: var(--dg-surface, #fff);
-  color: var(--dg-text, #111);
-  padding-bottom: max(24px, env(safe-area-inset-bottom));
-  overscroll-behavior: contain;
-}
-.dg-filter-sheet::backdrop {
-  background: #0009;
-  backdrop-filter: blur(5px);
-}
-.dg-filter-sheet-close {
-  float: right;
-  min-width: 44px;
-  min-height: 44px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font-size: 28px;
   cursor: pointer;
 }
 .dc-review__avatar img {
@@ -156,61 +83,6 @@
   display: inline-block;
   margin: 8px;
 }
-.dg-category-page .dg-catalog-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-@media (min-width: 1440px) {
-  .dg-category-page .dg-catalog-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
-@media (max-width: 1023px) {
-  .dg-category-layout {
-    grid-template-columns: 210px minmax(0, 1fr);
-    gap: 18px;
-  }
-  .dg-category-page .dg-catalog-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@media (max-width: 767px) {
-  .dg-category-page {
-    padding: 18px 14px;
-  }
-  .dg-category-layout {
-    display: block;
-  }
-  .dg-category-sidebar {
-    display: none;
-  }
-  .dg-category-filter-toggle {
-    display: block;
-    font-size: 12px;
-    padding: 12px;
-    min-height: 44px;
-  }
-  .dg-category-page .dg-catalog-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .dg-category-toolbar {
-    align-items: center;
-  }
-  .dg-category-toolbar p {
-    max-width: 45%;
-    font-size: 12px;
-  }
-  .dg-category-filters input:not([type="checkbox"]),
-  .dg-category-filters select {
-    font-size: 16px;
-  }
-  .dg-filter-sheet .dg-category-filters {
-    padding-top: 6px;
-  }
-}
-[data-theme="dark"] .dg-category-sidebar,
-[data-theme="dark"] .dg-filter-sheet,
-[data-theme="dark"] .dg-category-filters input:not([type="checkbox"]),
-[data-theme="dark"] .dg-category-filters select,
 [data-theme="dark"] .dg-filter-chips button,
 [data-theme="dark"] .dc-review-form select {
   background: #191919;

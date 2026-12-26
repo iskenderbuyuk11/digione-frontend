@@ -364,9 +364,11 @@
         .forEach(control => { control.disabled = true; });
     }
   }
+  const hasHomeBlock = id => !Array.isArray(site.home) ||
+    site.home.some(block => block.id === id && block.kind === id && block.active !== false);
   const ribbon = document.querySelector(".dg-marquee");
   if (ribbon) {
-    ribbon.hidden = settings.marqueeActive === false;
+    ribbon.hidden = !hasHomeBlock('marquee') || settings.marqueeActive === false;
     ribbon.style.setProperty(
       "background",
       `linear-gradient(112deg,${settings.marqueeBackground || "#ffd600"},${settings.marqueeGradient || settings.marqueeBackground || "#ffd600"})`,
@@ -424,7 +426,11 @@
         .querySelectorAll(":scope > dialog,:scope > [data-shop-toast]")
         .forEach((n) => overlays.append(n));
       if (overlays.children.length) document.body.append(overlays);
+      // The cart and toast are shared by every product grid, even without deals.
+      if (!hasHomeBlock("deals")) owner.remove();
+      else owner.hidden = false;
     }
+    if (!hasHomeBlock("marquee")) ribbon?.remove();
     for (const block of [...(site.home || [])].sort(
       (a, b) => Number(a.order || 0) - Number(b.order || 0),
     )) {

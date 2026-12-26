@@ -3,11 +3,8 @@
   const root = document.querySelector("[data-storefront]");
   const shop = window.DigioneShop;
   if (!root || !shop) return;
-  const products = shop.products.filter((p) => p.showOnHome !== false);
-  const allSelection = window.DigioneSite?.home?.find(
-    (b) => b.id === "all",
-  )?.productIds;
-  const allIds = allSelection?.length ? new Set(allSelection) : null;
+  const products = shop.products;
+  const homeProducts = products.filter(p => p.showOnHome !== false);
   const categories = (
     Array.isArray(window.DigioneCategories) ? window.DigioneCategories : []
   )
@@ -87,14 +84,8 @@
     sort: "featured",
     query: params.get("q")?.trim() || "",
   };
-  const pageSize = Math.min(
-    60,
-    Math.max(
-      1,
-      Number(window.DigioneSite?.home?.find((b) => b.kind === "all")?.count) ||
-        12,
-    ),
-  );
+  const batchCount = window.DigioneSite?.home?.find((b) => b.kind === "all")?.count;
+  const pageSize = Math.max(1, Math.floor(Number(batchCount) || 12));
   let visibleCount = pageSize;
   let matched = [];
   let filterTimer;
@@ -134,9 +125,9 @@
   );
   const popular = popularConfig?.productIds?.length
     ? popularConfig.productIds
-        .map((id) => products.find((p) => p.id === id))
+        .map((id) => homeProducts.find((p) => p.id === id))
         .filter(Boolean)
-    : products
+    : homeProducts
         .filter((p) => p.popular)
         .sort((a, b) => b.salesCount - a.salesCount);
   shop.renderGrid(
@@ -197,7 +188,7 @@
       current.query && searchIndex
         ? new Set(searchIndex.search(current.query).products.map((p) => p.id))
         : null;
-    return (current.query ? shop.products : products)
+    return products
       .filter((product) => {
         if (
           current.region &&
@@ -208,7 +199,6 @@
         if (current.stock === "in" && product.inStock === false) return false;
         if (current.stock === "out" && product.inStock !== false) return false;
         if (current.discount && product.discount <= 0) return false;
-        if (!current.query && allIds && !allIds.has(product.id)) return false;
         if (current.type === "discount" && product.discount <= 0) return false;
         if (current.type === "popular" && !product.popular) return false;
         if (

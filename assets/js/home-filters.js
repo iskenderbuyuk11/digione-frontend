@@ -22,7 +22,7 @@
     match,
     apply,
   }) => {
-    const maximum = Math.max(1, ...products.map((p) => p.cents)) / 100,
+    const maximum = Math.max(1, ...products.flatMap(p => [p.cents, ...(p.variants || []).map(v => Math.round(v.price * 100))])) / 100,
       ceiling = Math.ceil(maximum);
     const regions = [
       ...new Set(
@@ -81,6 +81,7 @@
       .join(
         "",
       )}</div>${regions.length ? `<label class="dg-hf-region">Region<select name="region"><option value="">Bütün regionlar</option>${regions.map((r) => `<option value="${esc(r)}">${esc(r)}</option>`).join("")}</select></label>` : ""}</fieldset></div><div class="dg-hf-footer"><button type="button" data-hf-reset>${icon("sliders-horizontal")}Filtrləri sıfırla</button><button type="submit" data-hf-apply>Nəticələri göstər</button></div></form>`;
+    if (!categories.length) dialog.querySelector("[data-hf-categories]").closest("fieldset").hidden = true;
     document.body.append(dialog);
     const form = dialog.querySelector("form"),
       q = (s) => dialog.querySelector(s);
