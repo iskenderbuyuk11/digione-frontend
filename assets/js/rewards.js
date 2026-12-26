@@ -77,40 +77,16 @@
   function cards(systems, compact = false) {
     return `<div class="rw-grid ${compact ? "rw-grid--compact" : ""}">${systems.map((s, i) => `<article class="rw-card rw-card--${i}"><div class="rw-card-art" aria-hidden="true"><span></span><span></span>${icon(s.icon)}</div><span class="rw-tag">${s.enabled ? "Aktiv" : s.id === "wheel" ? "Tezliklə" : "Deaktiv"}</span><h2>${esc(s.title)}</h2><p>${esc(s.description)}</p>${s.url || s.enabled ? `<a class="rw-link" href="${esc(s.url || "/rewards#rp-" + s.id)}">Bölməyə bax ${icon("arrow-up-right")}</a>` : ""}</article>`).join("")}</div>`;
   }
-  const historyRequests = new WeakMap();
-  async function history(host, page = 1) {
-    const request = Symbol();
-    historyRequests.set(host, request);
-    host.innerHTML =
-      '<div class="rw-skeleton" role="status">Tarixçə yüklənir…</div>';
-    try {
-      const d = await window.DigioneApi.request("rewards/history?page=" + page);
-      if (!host.isConnected || historyRequests.get(host) !== request) return;
-      host.innerHTML = d.items.length
-        ? `<div class="rw-history-list">${d.items.map((r) => `<article><span class="rw-history-icon">${icon("gift")}</span><div><strong>${esc(r.prize.name)}</strong><small>${date(r.created_at)}</small></div><span class="rw-tag">${esc({ none: r.prize.kind === "empty" ? "Nəticə qeydə alınıb" : "Qeydə alınıb", unclaimed: "Tələb gözlənilir", requested: "Tələb göndərilib" }[r.claim_status] || r.claim_status)}</span></article>`).join("")}</div><div class="rw-pagination"><button ${page === 1 ? "disabled" : ""} data-rw-page="${page - 1}">Əvvəlki</button><span>${page} / ${Math.max(1, Math.ceil(d.total / 10))}</span><button ${page * 10 >= d.total ? "disabled" : ""} data-rw-page="${page + 1}">Növbəti</button></div>`
-        : `<div class="rw-empty">${icon("gift")}<h3>İlk mükafatın üçün yer hazırdır</h3><p>Əvvəlki iştirakların və qazandığın mükafatlar burada görünəcək.</p></div>`;
-      host
-        .querySelectorAll("[data-rw-page]")
-        .forEach(
-          (b) => (b.onclick = () => history(host, Number(b.dataset.rwPage))),
-        );
-    } catch (e) {
-      if (!host.isConnected || historyRequests.get(host) !== request) return;
-      host.innerHTML = `<p role="alert">${esc(e.message)}</p><button class="rw-link" data-rw-retry>Yenidən yoxla</button>`;
-      host.querySelector("button").onclick = () => history(host, page);
-    }
-  }
   async function mountProfile(host, isCurrent = () => true) {
     host.innerHTML =
       '<div class="rw-skeleton" role="status">Mükafatlar yüklənir…</div>';
     try {
       const d = await load();
       if (!host.isConnected || !isCurrent()) return;
-      host.innerHTML = `<div class="cd-bar"><h2>${icon("trophy")}Mükafat proqramları</h2>
-        <a class="cd-button cd-button--soft" href="/rewards">Bütün mükafatlara bax ${icon("arrow-up-right")}</a></div>
-        ${cards(d.systems, true)}
-        <section class="cd-surface"><h2>${icon("history")}Şans çarxının tarixçəsi</h2><div data-rw-history></div></section>`;
-      await history(host.querySelector("[data-rw-history]"));
+      host.innerHTML = `<div class="cd-bar rw-program-heading">
+        <h2>${icon("trophy")}Mükafat proqramları</h2>
+        <a class="cd-button cd-button--soft cd-icon-action" href="/rewards" aria-label="Bütün mükafatlara bax" title="Bütün mükafatlara bax">${icon("arrow-right")}</a>
+      </div>${cards(d.systems, true)}`;
     } catch (e) {
       if (!host.isConnected || !isCurrent()) return;
       host.innerHTML = `<p role="alert">${esc(e.message)}</p><button class="rw-link">Yenidən yoxla</button>`;
@@ -121,7 +97,6 @@
   window.DigioneRewards = Object.freeze({
     load,
     cards,
-    history,
     mountProfile,
     wheelSvg,
   });
@@ -137,7 +112,6 @@
         window.DigioneRewardProgram.mount(
           root,
           overview.systems.find((s) => s.id === "wheel"),
-          history,
           overview.systems,
         );
         return;
@@ -147,14 +121,9 @@
         wheel ? window.DigioneApi.request("wheel/catalog") : null,
       ]);
       document.title = (wheel ? "Şans çarxı" : "Mükafatlar") + " — Digione";
-      const stats = `<div class="rw-stats"><div><span>Bonus balansın</span><strong>${d.authenticated ? money(d.bonusBalancePoints) : "—"}</strong><small>100 bonus xalı = 1 AZN</small></div><div><span>Qazanılmış mükafatlar</span><strong>${d.rewardCount ?? "—"}</strong><small>${d.authenticated ? "Hesabının real tarixçəsindən" : "Məlumat üçün hesabına daxil ol"}</small></div><a href="/rewards#rw-history">${icon("history")}Mükafat tarixçəsi ${icon("arrow-down")}</a></div>`;
+      const stats = `<div class="rw-stats"><div><span>Bonus balansın</span><strong>${d.authenticated ? money(d.bonusBalancePoints) : "—"}</strong><small>100 bonus xalı = 1 AZN</small></div><div><span>Qazanılmış mükafatlar</span><strong>${d.rewardCount ?? "—"}</strong><small>${d.authenticated ? "Hesabının real tarixçəsindən" : "Məlumat üçün hesabına daxil ol"}</small></div></div>`;
       const header = `<header class="rw-hero"><div><span class="rw-eyebrow">DIGIONE MÜKAFATLAR</span><h1>${wheel ? esc(catalog.settings.title) : "Mükafatlar"}</h1><p>${wheel ? esc(catalog.settings.description) : "Mükafatların, bonusların və gələcək imkanların üçün vahid mərkəz."}</p><span class="rw-tag">Tezliklə</span></div><div class="rw-hero-art" aria-hidden="true">${icon(wheel ? "disc-3" : "gift")}<i></i><i></i></div></header>`;
-      root.innerHTML = `<a class="rw-back" href="${wheel ? "/rewards" : "/"}">${icon("arrow-left")}${wheel ? "Mükafatlara qayıt" : "Mağazaya qayıt"}</a>${header}${wheel ? "" : stats}${wheel ? wheelContent(d, catalog) : cards(d.systems)}<section id="rw-history" class="rw-section"><div class="rw-section-head"><div><span class="rw-eyebrow">SƏNİN KOLLEKSİYAN</span><h2>Mükafat tarixçəsi</h2></div></div><div data-rw-history></div></section>${wheel ? faq() : ""}`;
-      if (d.authenticated)
-        await history(root.querySelector("[data-rw-history]"));
-      else
-        root.querySelector("[data-rw-history]").innerHTML =
-          `<div class="rw-empty">${icon("lock-keyhole")}<h3>Mükafatların hesabına özəldir</h3><p>Bonus balansını və əvvəlki iştiraklarını görmək üçün daxil ol.</p><a class="rw-link rw-link--cta" href="/login?next=${encodeURIComponent(location.pathname)}">Hesabına daxil ol ${icon("arrow-right")}</a></div>`;
+      root.innerHTML = `<a class="rw-back" href="${wheel ? "/rewards" : "/"}">${icon("arrow-left")}${wheel ? "Mükafatlara qayıt" : "Mağazaya qayıt"}</a>${header}${wheel ? "" : stats}${wheel ? wheelContent(d, catalog) : cards(d.systems)}${wheel ? faq() : ""}`;
     } catch (e) {
       root.innerHTML = `<div class="rw-empty"><h1>Məlumat yüklənmədi</h1><p role="alert">${esc(e.message)}</p><button class="rw-link rw-link--cta">Yenidən yoxla</button></div>`;
       root.querySelector("button").onclick = () => {

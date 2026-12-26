@@ -300,7 +300,7 @@
   function wheelSpotlight(wheel) {
     const desc =
       wheel?.description ||
-      "Şərtləri, mükafatları və şəxsi iştirak tarixçəni kəşf et.";
+      "Şərtləri və mükafatları kəşf et.";
     const active = !!wheel?.enabled;
     return `<section id="rp-wheel" class="rp-section rp-wheel-spotlight">
       <div class="rp-wheel-banner">
@@ -321,13 +321,6 @@
           </div>
         </div>
       </div>
-      <details class="rp-wheel-history">
-        <summary>
-          <span>${icon("history")} Şans çarxının iştirak tarixçəsi</span>
-          <span class="rp-summary-chevron">${icon("chevron-down")}</span>
-        </summary>
-        <div class="rp-wheel-history__body" data-rp-wheel-history></div>
-      </details>
     </section>`;
   }
 
@@ -348,7 +341,7 @@
       .join("")}</div>`;
   }
 
-  function mount(host, wheel, drawWheelHistory, systems = []) {
+  function mount(host, wheel, systems = []) {
     let data,
       page = 1,
       sequence = 0,
@@ -638,16 +631,6 @@
           ?.classList.add("is-new");
       }
 
-      const details = host.querySelector(".rp-wheel-history");
-      if (details) {
-        details.addEventListener("toggle", () => {
-          if (details.open && !details.dataset.loaded) {
-            details.dataset.loaded = "true";
-            drawWheelHistory(details.querySelector("[data-rp-wheel-history]"));
-          }
-        });
-      }
-
       clearInterval(timer);
       const countdown = host.querySelector("[data-rp-countdown]");
       if (countdown) {
@@ -725,16 +708,6 @@
               ${guestSystemsPreview(systems)}
             </section>` +
             wheelSection;
-          const details = host.querySelector(".rp-wheel-history");
-          if (details) {
-            details.addEventListener("toggle", () => {
-              if (details.open && !details.dataset.loaded) {
-                details.dataset.loaded = "true";
-                details.querySelector("[data-rp-wheel-history]").innerHTML =
-                  `<div class="rp-empty-inline">${icon("lock-keyhole")}<div><strong>Tarixçə hesabına özəldir</strong><p>İştirak tarixçəni görmək üçün hesabına daxil ol.</p></div></div>`;
-              }
-            });
-          }
         } else {
           host.innerHTML =
             topBar(false) +

@@ -57,9 +57,8 @@
   function mount() {
     const r = data.rules;
     document.title = "Bonuslarım — Digione.az";
-    root.innerHTML = `<div class="bn-heading"><div><span class="bn-eyebrow">HƏR ALIŞA ƏLAVƏ DƏYƏR</span><h1>Bonuslarım<span>.</span></h1><p>Seçimlərin dəyərə çevrildiyi yer.</p></div><a class="bn-link" href="/profile">${icon("user-round-plus")}Şəxsi kabinet${icon("arrow-right")}</a></div>
-      <div class="bn-overview"><section class="bn-wallet" aria-labelledby="bn-wallet-title"><div class="bn-wallet-top"><span>${icon("gift")}DIGIONE REWARDS</span><span class="bn-status ${r.active ? "" : "is-inactive"}">${r.active ? "Bonus sistemi aktivdir" : "Sistem hazırda aktiv deyil"}</span></div><div class="bn-wallet-body"><span id="bn-wallet-title">İstifadə edilə bilən bonus</span><div class="bn-balance"><strong data-bonus-balance>${number(data.balance)}</strong><span>xal</span></div><p>Alış-verişdə <b>${money(data.balance)}</b> dəyərində bonus</p></div><div class="bn-wallet-actions"><a class="bn-button bn-button--gold" href="/#all-products">${icon("shopping-bag")}Alış-verişə keç${icon("arrow-right")}</a><a class="bn-wallet-history" href="#bonus-history">Tarixçəyə bax${icon("chevron-down")}</a></div><div class="bn-wallet-stats"><div><span>Əlavə edilən xal</span><strong>+${number(data.creditedPoints)}</strong></div><div><span>Çıxılan xal</span><strong>−${number(data.debitedPoints)}</strong></div></div><span class="bn-wallet-art" aria-hidden="true">${icon("gift")}</span></section>
-      <section class="bn-calculator" aria-labelledby="bn-calculator-title"><div class="bn-card-icon">${icon("sparkles")}</div><span class="bn-eyebrow">NÖVBƏTİ ALIŞIN</span><h2 id="bn-calculator-title">Kiçik seçim.<br>Əlavə qazanc.</h2>${r.active && r.percent > 0 ? `<p>Standart alış bonusun <b>${number(r.percent)}%</b>. Məbləği yaz, bonusunu hesabla.</p><label class="bn-amount-label" for="bn-purchase">Alış məbləği</label><div class="bn-amount"><input id="bn-purchase" data-bonus-calculator type="text" inputmode="decimal" value="50" maxlength="12" autocomplete="off" aria-describedby="bn-calculator-note bn-calculator-error"><span>₼</span></div><p class="bn-input-error" id="bn-calculator-error" role="alert" hidden></p><div class="bn-estimate"><span>Təxmini standart bonus</span><strong><span data-bonus-estimate></span><small>xal</small></strong><span data-bonus-estimate-value></span></div><small id="bn-calculator-note">Nümunə hesablamadır. Məhsul və kampaniya bonusları daxil deyil. Yekun bonus sifarişə görə dəyişə bilər.</small>` : `<p>${r.active ? "Məhsullara aid xüsusi bonusları məhsul kartlarında görə bilərsiniz. Standart faiz bonusu təyin edilməyib." : "Yeni bonus qazanılması və bonusla ödəniş hazırda aktiv deyil. Mövcud balansınız və tarixçəniz burada saxlanılır."}</p><div class="bn-rate-symbol" aria-hidden="true">${icon("gift")}</div><a class="bn-link" href="#bonus-rules">Bonus qaydalarına bax${icon("arrow-right")}</a>`}</section></div>
+    root.innerHTML = `<div class="bn-heading"><h1>Bonuslarım<span>.</span></h1></div>
+      <section class="bn-wallet" aria-labelledby="bn-wallet-title"><div class="bn-wallet-top"><span>${icon("gift")}DIGIONE REWARDS</span><span class="bn-status ${r.active ? "" : "is-inactive"}">${r.active ? "Bonus sistemi aktivdir" : "Sistem hazırda aktiv deyil"}</span></div><div class="bn-wallet-body"><span id="bn-wallet-title">İstifadə edilə bilən bonus</span><div class="bn-balance"><strong data-bonus-balance>${number(data.balance)}</strong><span>xal</span></div><p>Alış-verişdə <b>${money(data.balance)}</b> dəyərində bonus</p></div><div class="bn-wallet-actions"><a class="bn-button bn-button--gold" href="/#all-products">${icon("shopping-bag")}Alış-verişə keç${icon("arrow-right")}</a><a class="bn-wallet-history" href="#bonus-history">Tarixçəyə bax${icon("chevron-down")}</a></div><div class="bn-wallet-stats"><div><span>Əlavə edilən xal</span><strong>+${number(data.creditedPoints)}</strong></div><div><span>Çıxılan xal</span><strong>−${number(data.debitedPoints)}</strong></div></div><span class="bn-wallet-art" aria-hidden="true">${icon("gift")}</span></section>
       <div class="bn-facts"><article><span>${icon("gift")}</span><div><strong>100 xal = 1 ₼</strong><p>Bonuslarının real alış dəyəri</p></div></article><article><span>${icon("shopping-bag")}</span><div><strong>${r.active && r.maxSpendPercent > 0 ? `${number(r.maxSpendPercent)}%-dək bonusla ödəniş` : "Bonusla ödəniş aktiv deyil"}</strong><p>Sifariş məbləğinə tətbiq olunan hədd</p></div></article><article><span>${icon("shield-check")}</span><div><strong>${r.minimumSpend > 0 ? `${number(r.minimumSpend)} xal minimum istifadə` : "Minimum xal həddi yoxdur"}</strong><p>Bonus qaydaları sifarişdə yoxlanılır</p></div></article></div>
       <div class="bn-lower"><section class="bn-history" id="bonus-history" aria-labelledby="bn-history-title"><div class="bn-history-heading"><div><span class="bn-eyebrow">HƏR XALIN HEKAYƏSİ</span><h2 id="bn-history-title">Bonus hərəkətləri</h2></div><span class="bn-ledger-total" data-bonus-total></span></div><div class="bn-filters" role="group" aria-label="Bonus əməliyyatlarını filtrlə">${[
         ["all", "Hamısı"],
@@ -83,30 +82,6 @@
       rewards.className = "bn-link";
       aside?.append(rewards);
     }
-    calculate();
-  }
-  function calculate() {
-    const input = root.querySelector("[data-bonus-calculator]");
-    if (!input) return;
-    const raw = input.value.trim(),
-      value = Number(raw.replace(",", "."));
-    const valid =
-      !raw ||
-      (/^\d+(?:[.,]\d{0,2})?$/.test(raw) &&
-        Number.isFinite(value) &&
-        value <= 1000000);
-    const error = root.querySelector("#bn-calculator-error");
-    input.setAttribute("aria-invalid", String(!valid));
-    error.hidden = valid;
-    error.textContent = valid
-      ? ""
-      : "0–1 000 000 ₼ aralığında, ən çox 2 onluq rəqəmi olan məbləğ yazın.";
-    const points = valid
-      ? Math.round((Math.round(value * 100) * data.rules.percent) / 100)
-      : 0;
-    root.querySelector("[data-bonus-estimate]").textContent = number(points);
-    root.querySelector("[data-bonus-estimate-value]").textContent =
-      money(points) + " alış dəyəri";
   }
   function renderRecords() {
     const target = root.querySelector("[data-bonus-records]");
@@ -189,9 +164,6 @@
       load();
     }
     if (event.target.closest("[data-bonus-retry]")) load();
-  });
-  root.addEventListener("input", (event) => {
-    if (event.target.matches("[data-bonus-calculator]")) calculate();
   });
   window.addEventListener("popstate", () => {
     readUrl();

@@ -63,6 +63,7 @@
   document.addEventListener("focusin", (e) => {
     if (
       matchMedia("(max-width:767px)").matches &&
+      !e.target.closest(".lc-screen") &&
       e.target.matches("input,textarea,select")
     )
       requestAnimationFrame(() =>

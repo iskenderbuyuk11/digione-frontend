@@ -245,6 +245,7 @@
           history.replaceState(history.state,"",url);
           if(result.status==="paid"){
             summary=await api.request("customer/summary");
+            document.dispatchEvent(new Event("digione:wallet-change"));
             wallet();
             root.querySelector("[data-bank-status]").textContent=money(result.amountCents)+" balansınıza əlavə edildi.";
             return;

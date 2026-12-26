@@ -207,19 +207,19 @@
   max-height: 300px;
   aspect-ratio: 4/5;
 }
-body:has(.dg-category-page) {
+body:has(.dg-category-page, .dg-discounts-page) {
   min-height: 100svh;
   display: flex;
   flex-direction: column;
 }
-body:has(.dg-category-page) > header {
+body:has(.dg-category-page, .dg-discounts-page) > header {
   flex-shrink: 0;
 }
-body:has(.dg-category-page) > main {
+body:has(.dg-category-page, .dg-discounts-page) > main {
   flex: 1 0 auto;
   width: 100%;
 }
-body:has(.dg-category-page) > .dg-site-footer {
+body:has(.dg-category-page, .dg-discounts-page) > .dg-site-footer {
   flex-shrink: 0;
   width: 100%;
   margin-top: auto;
@@ -615,3 +615,17 @@ body:has(.dg-category-page) > .dg-site-footer {
 }
 @keyframes dg-menu-return { from { opacity:0; transform:translateX(-16px); } }
 html:has(dialog[open]) { scrollbar-gutter:stable; }
+
+.dg-deals.dg-discounts-page {
+  width: 100%; min-width: 0; padding: 24px clamp(24px,3.8vw,80px) 38px;
+}
+.dg-discounts-page .dg-catalog-grid { gap: clamp(14px,1.25vw,22px); }
+.dg-discounts-page .dg-catalog-grid > * { min-width: 0; }
+.dg-discounts-page .dg-deals__empty { grid-column: 1/-1; }
+@media (max-width: 768px) {
+  .dg-deals.dg-discounts-page { padding: 16px 14px 24px; }
+  .dg-discounts-page .dg-deals__heading { align-items: center; flex-wrap: wrap; gap: 10px; }
+  .dg-discounts-page .dg-deals__heading > div { min-width: 0; }
+  .dg-discounts-page #dg-deals-title { font-size: 20px; overflow-wrap: anywhere; }
+  .dg-discounts-page .dg-catalog-grid[data-product-grid] { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 10px; }
+}

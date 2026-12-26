@@ -42,6 +42,7 @@
     <link rel="stylesheet" href="assets/css/theme.css?v=9b83b1c5d351" />
     <link rel="stylesheet" href="assets/css/products.css?v=ee209deea97b" />
     <link rel="stylesheet" href="assets/css/catalog.css?v=d20bfb2b7123" />
+    <link rel="stylesheet" href="/assets/css/mini-products.css?v=5d51945160cb" />
     <link rel="stylesheet" href="assets/css/brand.css?v=f91cf65559d7" />
     <link rel="stylesheet" href="assets/css/storefront.css?v=1c5f6e7ce05e" />
     <script src="/assets/js/branding.js?v=0400702f9c18" defer></script>
@@ -49,7 +50,7 @@
     <script src="/assets/js/category-ui.js?v=98740e8ad570" defer></script>
     <script src="assets/js/header.js?v=d8d1dd6e5686" defer></script>
     <script src="assets/js/navigation.js?v=c186ef452c68" defer></script>
-    <script src="/assets/js/mobile-navigation.js?v=499e2eaa28f6" defer></script>
+    <script src="/assets/js/mobile-navigation.js?v=ea98967c02fe" defer></script>
     <script
       src="https://api.digione.az/api/storefront-data.js"
       crossorigin="use-credentials"
@@ -69,6 +70,7 @@
     <link rel="stylesheet" href="/assets/css/search.css?v=557076cc3090" />
     <script src="/assets/js/search-index.js?v=f356032f35fa" defer></script>
     <script src="/assets/js/search.js?v=fc90924f1382" defer></script>
+    <script src="/assets/js/community.js?v=70c200657319" defer></script>
     <script src="assets/js/storefront.js?v=c5339e60c53b" defer></script>
     <link
       rel="stylesheet"
@@ -85,13 +87,13 @@
     <script src="/assets/js/cart.js?v=ae2b154e0140" defer></script>
     <link
       rel="stylesheet"
-      href="/assets/css/mobile-navigation.css?v=d74f6aa745a5"
+      href="/assets/css/mobile-navigation.css?v=97e88fa630d3"
     />
 
-    <link rel="stylesheet" href="/assets/css/live-chat.css?v=9f6c93cef80e" />
+    <link rel="stylesheet" href="/assets/css/live-chat.css?v=473a4a86784b" />
     <script src="/assets/vendor/socket.io.min.js?v=d5d79a35039e" defer></script>
     <script src="/assets/js/support-shared.js?v=e8896fc8d80a" defer></script>
-    <script src="/assets/js/live-chat.js?v=3cc6dd8d0289" defer></script>
+    <script src="/assets/js/live-chat.js?v=ffd5bfe6fb96" defer></script>
     <link rel="stylesheet" href="/assets/css/favorites.css?v=2558076e1653" />
     <script src="/assets/js/favorites.js?v=0517e84817b9" defer></script>
     <link rel="stylesheet" href="/assets/css/brand-logos.css?v=8aeadf90cdbb" />
@@ -107,7 +109,9 @@
       href="/assets/css/system-optimization.css?v=db4ceee4edf6"
     />
     <link rel="stylesheet" href="/assets/css/product-cards.css?v=995ab883dcf6" />
-  <link rel="stylesheet" href="/assets/css/rewards.css?v=e8d6ec6c3708"><link rel="stylesheet" href="/assets/css/rewards-ui.css?v=a9fc7296f8d1"><script src="/assets/js/rewards-ui.js?v=2a233e9dc60d" defer></script><script src="/assets/js/rewards.js?v=cca84eedfc83" defer></script><link rel="stylesheet" href="/assets/css/category-cards.css?v=233aafc68275"><link rel="stylesheet" href="/assets/css/storefront-experience.css?v=056ce24a69f3"><link rel="stylesheet" href="/assets/css/background-snow.css?v=3c13825c1f31"><script src="/assets/js/background-snow.js?v=c0a6418bd746" defer></script></head>
+  <link rel="stylesheet" href="/assets/css/rewards.css?v=947816336007"><link rel="stylesheet" href="/assets/css/rewards-ui.css?v=a9fc7296f8d1"><script src="/assets/js/rewards-ui.js?v=2a233e9dc60d" defer></script><script src="/assets/js/rewards.js?v=ef9aa3df4c38" defer></script><link rel="stylesheet" href="/assets/css/category-cards.css?v=233aafc68275"><link rel="stylesheet" href="/assets/css/storefront-experience.css?v=e0bb62d74a77"><link rel="stylesheet" href="/assets/css/background-snow.css?v=3c13825c1f31"><script src="/assets/js/background-snow.js?v=c0a6418bd746" defer></script>
+    <link rel="stylesheet" href="/assets/css/community.css?v=e0318fd15834" />
+  </head>
   <body>
     <a class="dg-skip-link" href="#main-content">Əsas məzmuna keç</a>
     <header class="dg-header" data-digione-header>
@@ -521,7 +525,7 @@
     </header>
     <main id="main-content" tabindex="-1">
       <section
-        class="dg-deals dg-deals--catalog"
+        class="dg-deals dg-deals--catalog dg-discounts-page"
         aria-labelledby="dg-deals-title"
         data-discount-section
         data-view="all"
@@ -535,14 +539,13 @@
               ></span>
               <h2 id="dg-deals-title">Endirimli məhsullar</h2>
             </div>
-            <p>Sevimli məhsullarını daha sərfəli qiymətlərlə əldə et!</p>
           </div>
           <a class="dg-deals__more" href="./"
             >Ana səhifə<svg class="dg-icon" aria-hidden="true">
               <use href="assets/icons/lucide.svg#arrow-left"></use></svg
           ></a>
         </div>
-        <div class="dg-deals__grid" data-product-grid></div>
+        <div class="dg-catalog-grid" data-product-grid></div>
         <noscript
           ><p class="dg-deals__empty">
             Məhsulları görmək üçün JavaScript-i aktiv edin.
@@ -608,15 +611,11 @@
             </svg>
           </button>
         </div>
-        <footer
-          class="dg-site-footer"
-          data-site-footer
-          aria-label="Saytın alt naviqasiyası"
-        ></footer>
       </section>
     </main>
+    <footer class="dg-site-footer" aria-label="Saytın alt naviqasiyası" data-site-footer></footer>
     <script
-      src="/assets/js/system-optimization.js?v=dcb9c0ea9c76"
+      src="/assets/js/system-optimization.js?v=5eab373219d8"
       defer
     ></script>
   </body>

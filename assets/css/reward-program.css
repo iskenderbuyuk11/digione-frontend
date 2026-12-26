@@ -1387,52 +1387,6 @@
   height: 28px;
 }
 
-.rp-wheel-history {
-  margin: 0;
-  background: var(--dg-surface, #fff);
-}
-
-.rp-wheel-history > summary {
-  list-style: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px clamp(20px, 3vw, 32px);
-  font-size: 13.5px;
-  font-weight: 700;
-  cursor: pointer;
-  color: var(--dg-text, #111);
-}
-
-.rp-wheel-history > summary::-webkit-details-marker {
-  display: none;
-}
-
-.rp-wheel-history > summary > span:first-child {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.rp-wheel-history > summary .dg-icon {
-  width: 17px;
-  height: 17px;
-  color: var(--dg-accent, #806900);
-}
-
-.rp-summary-chevron {
-  transition: transform 200ms ease;
-}
-
-.rp-wheel-history[open] .rp-summary-chevron {
-  transform: rotate(180deg);
-}
-
-.rp-wheel-history__body {
-  padding: 0 clamp(20px, 3vw, 32px) 24px;
-}
-
 /* Guest Systems Preview */
 .rp-guest-grid {
   display: grid;

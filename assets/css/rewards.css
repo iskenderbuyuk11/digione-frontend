@@ -152,7 +152,7 @@
 
 .rw-stats {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(2,minmax(0,1fr));
   gap: 18px;
   padding: 24px 0;
 }
@@ -911,3 +911,15 @@
     transform: none;
   }
 }
+
+.cd-hub .cd-bar.rw-program-heading { flex-wrap: nowrap; gap: 10px; }
+.cd-hub .rw-program-heading h2 { min-width: 0; }
+.cd-hub .rw-program-heading a.cd-button {
+  margin-left: auto; border-radius: 13px; background: var(--hub-tint);
+  transition: transform .18s, background-color .18s, box-shadow .18s;
+}
+.cd-hub .rw-program-heading a.cd-button:hover {
+  background: #ffda13; color: #171717 !important;
+  box-shadow: 0 4px 12px #f6cf3226;
+}
+.cd-hub .rw-program-heading a.cd-button:active { transform: scale(.93); }

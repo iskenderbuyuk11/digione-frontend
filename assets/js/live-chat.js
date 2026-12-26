@@ -27,6 +27,8 @@
     </button>
     <section id="digione-live-chat" class="lc-panel" aria-label="Digione Dəstək" hidden>
       <header class="lc-header">
+        <button type="button" data-lc-back aria-label="Geri qayıt">${icon("arrow-left")}</button>
+        <span class="lc-mobile-avatar" aria-hidden="true"></span>
         <span class="lc-emblem">${icon("headset")}</span>
         <div><h2>Digione Dəstək</h2><p data-lc-status>Qoşulur…</p></div>
         <button type="button" data-lc-sound aria-label="Bildiriş səsləri" aria-pressed="${ui.sound.enabled}">${icon(ui.sound.enabled ? "volume-2" : "volume-x")}</button>
@@ -64,6 +66,94 @@
     panel = $(".lc-panel"),
     log = $("[data-lc-messages]"),
     input = $("textarea");
+  const mobile = matchMedia("(max-width: 768px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px)");
+  const screen = document.createElement("dialog");
+  screen.className = "lc-screen";
+  screen.setAttribute("aria-label", "Canlı dəstək");
+  const viewport = window.visualViewport;
+  let savedScroll, closeTimer, viewportFrame, pinned = true;
+  function updateAgent() {
+    const agent = data?.conversation.status === "active" ? data.operator : null;
+    const title = $(".lc-header h2");
+    const avatar = $(".lc-mobile-avatar");
+    title.textContent = screen.open && agent?.name ? agent.name : "Digione Dəstək";
+    if (!screen.open) return;
+    const source = agent?.avatar || "/assets/brands/digione-mark-dark.png";
+    if (avatar.dataset.source !== source) {
+      avatar.dataset.source = source;
+      avatar.innerHTML = ui.avatar(agent?.name || "Digione Dəstək", source);
+      const image = avatar.querySelector("img");
+      if (image) image.onerror = () => {
+        image.onerror = null;
+        image.src = "/assets/brands/digione-mark-dark.png";
+      };
+    }
+    if (agent?.name) $("[data-lc-status]").textContent = "Canlı dəstək";
+  }
+  function followLatest() {
+    if (screen.open && pinned && !panel.classList.contains("lc-initial") && $("[data-lc-threads]").hidden)
+      log.scrollTop = log.scrollHeight;
+  }
+  function sizeScreen() {
+    if (!screen.open) return;
+    const height = viewport?.height ?? innerHeight;
+    screen.style.setProperty("--lc-top", (viewport?.offsetTop ?? 0) + "px");
+    screen.style.setProperty("--lc-height", height + "px");
+    screen.classList.toggle("is-short", height < 460);
+    followLatest();
+  }
+  function viewportChanged() {
+    cancelAnimationFrame(viewportFrame);
+    viewportFrame = requestAnimationFrame(sizeScreen);
+  }
+  log.addEventListener("scroll", () => {
+    if (screen.open && log.clientHeight) pinned = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  }, {passive:true});
+  const logResize = new ResizeObserver(followLatest);
+  function enterScreen() {
+    if (screen.open) return;
+    savedScroll = {x:scrollX, y:scrollY};
+    const html = document.documentElement;
+    html.style.setProperty("--lc-scroll-offset", -savedScroll.y + "px");
+    html.classList.add("lc-scroll-locked");
+    root.append(screen);
+    screen.append(panel);
+    screen.showModal();
+    pinned = true;
+    updateAgent();
+    sizeScreen();
+    logResize.observe(log);
+    viewport?.addEventListener("resize",viewportChanged);
+    viewport?.addEventListener("scroll",viewportChanged);
+    window.addEventListener("resize",viewportChanged);
+  }
+  function exitScreen() {
+    if (!savedScroll) return;
+    logResize.disconnect();
+    viewport?.removeEventListener("resize",viewportChanged);
+    viewport?.removeEventListener("scroll",viewportChanged);
+    window.removeEventListener("resize",viewportChanged);
+    cancelAnimationFrame(viewportFrame);
+    screen.close();
+    root.append(panel);
+    screen.remove();
+    const html = document.documentElement;
+    html.classList.remove("lc-scroll-locked");
+    html.style.removeProperty("--lc-scroll-offset");
+    window.scrollTo({left:savedScroll.x,top:savedScroll.y,behavior:"instant"});
+    savedScroll = null;
+    updateAgent();
+    if (data) status();
+  }
+  screen.addEventListener("cancel", event => {
+    event.preventDefault();
+    close();
+  });
+  mobile.addEventListener("change", () => {
+    if (opened && mobile.matches) enterScreen();
+    else if (screen.open) exitScreen();
+  });
+  $("[data-lc-back]").onclick = close;
   $("[data-lc-sound]").onclick = () => {
     const enabled = ui.sound.toggle();
     $("[data-lc-sound]").innerHTML = icon(enabled ? "volume-2" : "volume-x");
@@ -102,6 +192,7 @@
             ? "AI assistent · Onlayn"
             : "AI hazırda əlçatan deyil"
           : labels[state];
+    if (screen.open) updateAgent();
     const closed = state === "closed";
     input.disabled = closed;
     input.readOnly = busy;
@@ -258,12 +349,16 @@
   async function open() {
     try{if(window.DigioneLegal)await window.DigioneLegal.ensure("support",{save:true});}catch(error){notice(error.message,true);return;}
     if (session?.settings?.enabled === false) return;
+    clearTimeout(closeTimer);
+    screen.classList.remove("is-closing");
     opened = true;
     panel.hidden = false;
+    if (mobile.matches) enterScreen();
     launcher.setAttribute("aria-expanded", "true");
     panel.classList.remove("is-opening");
     requestAnimationFrame(() => panel.classList.add("is-opening"));
     await ready;
+    if (!opened) return;
     if (!identity) {
       ready = initialize();
       try {
@@ -273,6 +368,7 @@
         return;
       }
     }
+    if (!opened) return;
     if (!thread) {
       try {
         const d = await request("chat/conversations", {
@@ -286,19 +382,30 @@
     } else {
       await refresh();
     }
+    if (!opened) return;
     if (!session.ai.available && data?.conversation.status === "ai")
       notice(
         "AI hazırda əlçatan deyil. Canlı dəstəyə müraciət edə bilərsiniz.",
       );
     log.scrollTop = panel.classList.contains("lc-initial") ? 0 : log.scrollHeight;
-    if (!matchMedia("(pointer: coarse)").matches) input.focus();
+    if (!screen.open && !matchMedia("(pointer: coarse)").matches) input.focus();
   }
   function close() {
+    if (!opened) return;
     opened = false;
-    panel.hidden = true;
     launcher.setAttribute("aria-expanded", "false");
-    const tab=document.querySelector("[data-mobile-chat]");
-    (tab?.getClientRects().length ? tab : launcher).focus({preventScroll:true});
+    function finish() {
+      panel.hidden = true;
+      exitScreen();
+      screen.classList.remove("is-closing");
+      const tab = document.querySelector("[data-mobile-chat]");
+      (tab?.getClientRects().length ? tab : launcher).focus({preventScroll:true});
+    }
+    if (screen.open && !root.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      input.blur();
+      screen.classList.add("is-closing");
+      closeTimer = setTimeout(finish, 180);
+    } else finish();
   }
   async function send(text = input.value) {
     if (busy || !thread || (!text.trim() && !files.length)) return;
@@ -353,6 +460,11 @@
       event.preventDefault();
       send();
     }
+  });
+  input.addEventListener("focus", () => {
+    if (!screen.open) return;
+    pinned = true;
+    viewportChanged();
   });
   input.addEventListener("input", () => {
     input.style.height = "auto";
@@ -420,6 +532,7 @@
     const box = $("[data-lc-threads]");
     if (!box.hidden) {
       box.hidden = true;
+      followLatest();
       await markRead();
       return;
     }
@@ -440,6 +553,7 @@
       files = [];
       nonce = null;
       $("[data-lc-threads]").hidden = true;
+      pinned = true;
       await select(b.dataset.lcThread);
     }
   };
@@ -498,6 +612,7 @@
   );
   panel.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
+      event.preventDefault();
       event.stopPropagation();
       close();
     }
