@@ -31,7 +31,7 @@ export const empty = (
 ) =>
   `<div class="a-empty">${icon("layers-2")}<strong>${esc(title)}</strong>${esc(text)}</div>`;
 export const asset = (value) => {
-  if (!value) return "/assets/icons/favicon.svg";
+  if (!value) return "/assets/icons/favicon.svg?v=violet-1";
   if (/^[a-z0-9-]+$/.test(value))
     return `/assets/images/hero/${value}-960.webp`;
   const url = value.startsWith("assets/") ? "/" + value : value;

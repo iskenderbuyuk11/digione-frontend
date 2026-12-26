@@ -1,5 +1,5 @@
-import { apiUrl } from "./shared.js?v=part2-20261209-r1";
-import { mountWidget } from "./widget-renderer.js?v=part2-20261209-r1";
+import { apiUrl } from "./shared.js?v=8a316ff8cdb4";
+import { mountWidget } from "./widget-renderer.js?v=1477fca8d43c";
 const token = location.pathname.split("/").pop(),
   host = document.querySelector("#widget");
 let dispose, lastData, lastWire;

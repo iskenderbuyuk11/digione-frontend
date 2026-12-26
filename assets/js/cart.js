@@ -35,7 +35,7 @@
       sandbox: ["code-xml", "Yalnız sınaq · real vəsait tutulmur"],
       giftcard: ["gift", "Hədiyyə kartı ilə ödəniş"],
     };
-    const logos={epoint:"epoint.svg",wallet:"digione-mark-dark.png"};
+    const logos={epoint:"epoint.svg",wallet:"digione-mark-dark.png?v=violet-1"};
     const mark = (id) => `<span class="ct-pay-icon" aria-hidden="true">${logos[id]?`<img alt="" src="/assets/brands/${logos[id]}">`:icon(details[id]?.[0] || "wallet-cards")}</span>`;
     const cards = methods.map(m => {
       const unavailable = m.available === false && m.id !== "giftcard";
@@ -65,7 +65,7 @@
         ? value.startsWith("https://")
           ? value
           : "/" + value.replace(/^\//, "")
-        : "/assets/brands/digione-mark-light.png?v=20261206";
+        : "/assets/brands/digione-mark-light.png?v=violet-1";
   }
   function entries() {
     return Object.entries(shop.getCart())
@@ -615,7 +615,7 @@
           !event.target.dataset.fallback
         ) {
           event.target.dataset.fallback = "true";
-          event.target.src = "/assets/brands/digione-mark-light.png?v=20261206";
+          event.target.src = "/assets/brands/digione-mark-light.png?v=violet-1";
         }
       },
       { capture: true, signal },

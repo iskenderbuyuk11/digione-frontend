@@ -67,11 +67,10 @@
         return `<g transform="rotate(${(i * 360) / n} 250 250)"><path d="M250 250L${250 + r * Math.cos(a)} ${250 + r * Math.sin(a)}A211 211 0 ${n === 1 ? 1 : 0} 1 ${250 + r * Math.cos(b)} ${250 + r * Math.sin(b)}Z" fill="${color}" stroke="#ffffff30"/><text x="250" y="98" fill="${ink}" text-anchor="middle" font-size="15" font-weight="800">${esc(p.short || p.name).slice(0, 40)}</text><text x="250" y="120" fill="${ink}" opacity=".7" text-anchor="middle" font-size="10">${esc({ bonus: "BONUS", coupon: "KUPON", uc: "PUBG UC", empty: "YENİ ŞANS" }[p.kind] || "MÜKAFAT")}</text></g>`;
       })
       .join("");
-    const logo = /^\/(assets|uploads)\/[a-zA-Z0-9_./-]+$/.test(
-      settings.logo || "",
-    )
+    const logo = /^\/(assets|uploads)\/[a-zA-Z0-9_./-]+$/.test(settings.logo || "") &&
+      !/\/digione-mark-(light|dark)\.png$/.test(settings.logo)
       ? settings.logo
-      : "/assets/brands/digione-mark-light.png";
+      : "/assets/brands/digione-mark-dark.png?v=violet-1";
     return `<svg viewBox="0 0 500 500" class="rw-wheel-svg" role="img" aria-label="Şans çarxının mükafat sektorları"><circle cx="250" cy="256" r="235" fill="#080808"/><circle cx="250" cy="250" r="233" fill="#181818" stroke="#ffd600" stroke-width="6"/><g class="rw-wheel-disc">${paths}</g><circle cx="250" cy="250" r="213" fill="none" stroke="#ffd60070" stroke-width="2"/><circle cx="250" cy="250" r="53" fill="#111" stroke="#ffd600" stroke-width="4"/><image href="${esc(window.DigioneRuntime?.asset(logo) || logo)}" x="219" y="219" width="62" height="62"/>${Array.from({ length: 32 }, (_, i) => `<circle cx="${250 + 224 * Math.cos((i * Math.PI) / 16)}" cy="${250 + 224 * Math.sin((i * Math.PI) / 16)}" r="2" fill="#ffe675"/>`).join("")}</svg>`;
   }
   function cards(systems, compact = false) {

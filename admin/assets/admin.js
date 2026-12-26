@@ -256,7 +256,7 @@ async function render() {
       await legalPage(main, heading(module), module.id);
     } else if (["streamers", "streamer-widgets"].includes(module.id)) {
       const { streamerPage } =
-        await import("./streamer-management.js?v=5102bb89827e");
+        await import("./streamer-management.js?v=c32cc71b8a5c");
       await streamerPage(
         main,
         heading(
@@ -379,7 +379,7 @@ async function render() {
     } else if (["dashboard", "analytics"].includes(module.id))
       await dashboard(module, version);
     else if (["header", "footer"].includes(module.id)) {
-      const { layoutBuilderPage } = await import("./layout-builder.js?v=1");
+      const { layoutBuilderPage } = await import("./layout-builder.js?v=0609c5129663");
       if (ctx.current())
         await layoutBuilderPage(
           main,
@@ -930,7 +930,7 @@ async function editor(module, id, version) {
     } else if (module.id === "header") {
       const links = Array.isArray(d.links) ? d.links.filter((l) => l.label) : [];
       const cats = Array.isArray(d.popularCategoryIds) ? d.popularCategoryIds.length : 0;
-      const logoUrl = d.logoDark || d.logo || d.logoLight;
+      const logoUrl = d.logoDark || d.logo || "/assets/brands/digione-wordmark-dark.png?v=violet-1";
       preview.innerHTML = `<div class="a-panel-body"><span class="a-eyebrow">HEADER CANLI ÖNİZLƏMƏSİ</span><div class="a-site-mock"><div class="a-site-mock-bar">${logoUrl ? `<img class="a-site-mock-logo" src="${esc(asset(logoUrl))}" alt="">` : `<b class="a-site-mock-brand">${esc(d.name || "DIGIONE.AZ")}</b>`}<span class="a-site-mock-search">${icon("search")}${esc(d.placeholder || "Məhsul axtar…")}</span></div>${d.tagline ? `<div class="a-site-mock-tagline">${esc(d.tagline)}</div>` : ""}<div class="a-site-mock-nav">${links.length ? links.slice(0, 6).map((l) => `<span>${esc(l.label)}</span>`).join("") : "<em>Naviqasiya linki yoxdur</em>"}</div></div><div class="a-preview-stat"><span>Menyu keçidləri</span><b>${links.length} ədəd</b></div><div class="a-preview-stat"><span>Populyar kateqoriya</span><b>${cats} seçilib</b></div><div class="a-preview-stat"><span>Loqo dəsti</span><b>${[d.logoLight, d.logoDark, d.favicon].filter(Boolean).length} / 3</b></div></div>`;
     } else if (module.id === "footer") {
       const cols = Array.isArray(d.columns) ? d.columns : [];

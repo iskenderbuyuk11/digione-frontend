@@ -29,7 +29,7 @@
       <header class="lc-header">
         <button type="button" data-lc-back aria-label="Geri qayıt">${icon("arrow-left")}</button>
         <span class="lc-mobile-avatar" aria-hidden="true"></span>
-        <span class="lc-emblem">${icon("headset")}</span>
+        <span class="lc-emblem"><img src="/assets/brands/digione-avatar.webp" width="44" height="44" alt=""></span>
         <div><h2>Digione Dəstək</h2><p data-lc-status>Qoşulur…</p></div>
         <button type="button" data-lc-sound aria-label="Bildiriş səsləri" aria-pressed="${ui.sound.enabled}">${icon(ui.sound.enabled ? "volume-2" : "volume-x")}</button>
         <span class="lc-more">
@@ -114,14 +114,14 @@
     const avatar = $(".lc-mobile-avatar");
     title.textContent = screen.open && agent?.name ? agent.name : "Digione Dəstək";
     if (!screen.open) return;
-    const source = agent?.avatar || "/assets/brands/digione-mark-dark.png";
+    const source = agent?.avatar || "/assets/brands/digione-avatar.webp";
     if (avatar.dataset.source !== source) {
       avatar.dataset.source = source;
       avatar.innerHTML = ui.avatar(agent?.name || "Digione Dəstək", source);
       const image = avatar.querySelector("img");
       if (image) image.onerror = () => {
         image.onerror = null;
-        image.src = "/assets/brands/digione-mark-dark.png";
+        image.src = "/assets/brands/digione-avatar.webp";
       };
     }
     if (agent?.name) $("[data-lc-status]").textContent = "Canlı dəstək";

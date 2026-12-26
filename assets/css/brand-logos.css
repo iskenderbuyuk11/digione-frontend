@@ -1,23 +1,24 @@
 /* Shared artwork for the storefront, admin, support and streamer surfaces. */
 :root,
 [data-logo-theme="light"] {
-  --dg-wordmark: url("../brands/digione-wordmark-light.png?v=holiday-20261209");
-  --dg-emblem: url("../brands/digione-mark-light.png?v=20261206");
+  --dg-wordmark: url("../brands/digione-wordmark-light.png?v=violet-1");
+  --dg-emblem: url("../brands/digione-mark-light.png?v=violet-1");
 }
 :root[data-theme="dark"],
 :root[data-admin-theme="dark"],
 body[data-theme="dark"],
 [data-logo-theme="dark"] {
-  --dg-wordmark: url("../brands/digione-wordmark-dark.png?v=holiday-20261209");
-  --dg-emblem: url("../brands/digione-mark-dark.png?v=20261206");
+  --dg-wordmark: url("../brands/digione-wordmark-dark.png?v=violet-1");
+  --dg-emblem: url("../brands/digione-mark-dark.png?v=violet-1");
 }
 img[data-digione-logo="wordmark"] {
   content: var(--dg-wordmark);
-  object-fit: cover;
-  object-position: 50% 48%;
+  object-fit: contain;
+  object-position: center;
 }
 img[data-digione-logo="mark"] {
   content: var(--dg-emblem);
+  object-fit: contain;
 }
 :root img[data-digione-logo][data-custom-logo] {
   content: normal;
@@ -40,21 +41,21 @@ img[data-digione-logo="mark"] {
   min-width: 0;
 }
 :root :is(.dg-brand, .dc-footer-brand) .dg-brand__logo {
-  width: 260px;
+  width: 208px;
   height: 56px;
   max-width: 100%;
-  object-fit: cover;
+  object-fit: contain;
   transform: none;
   filter: none;
 }
 :root .dc-footer-brand .dg-brand__logo {
-  width: 250px;
-  height: 58px;
+  width: 202px;
+  height: 54px;
 }
 
 :root .dg-header[data-digione-header] .dg-brand .dg-brand__logo {
-  width: 290px;
-  height: 64px;
+  width: 224px;
+  height: 60px;
 }
 /* Fit the painted wordmark, not its transparent canvas. */
 :root :is(.dg-header[data-digione-header] .dg-brand,.dc-footer-brand):has(.dg-brand__logo) {
@@ -188,8 +189,8 @@ img[data-digione-logo="mark"] {
 }
 @media (max-width: 900px) {
   :root .dg-header[data-digione-header] .dg-brand .dg-brand__logo {
-    width: 230px;
-    height: 54px;
+    width: 184px;
+    height: 50px;
   }
 }
 

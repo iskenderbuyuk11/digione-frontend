@@ -82,7 +82,7 @@
   }
   function receiptMarkup(order,{instructions="",profile=false}={}) {
     const state=stateFor(order),paid=order.payment_status==="paid",number="DGN-"+order.number;
-    const logo={epoint:"epoint.svg",wallet:"digione-mark-dark.png"}[order.payment_method];
+    const logo={epoint:"epoint.svg",wallet:"digione-mark-dark.png?v=violet-1"}[order.payment_method];
     const status=order.status || order.payment_status;
     const deductions = [["Endirim",order.discount_cents],["Bonusla ödəniş",order.bonus_spent]]
       .filter(([,value])=>Number(value)>0).map(([label,value])=>`<div><span>${label}</span><b>−${money(value)}</b></div>`).join("");

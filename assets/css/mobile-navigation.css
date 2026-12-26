@@ -43,10 +43,10 @@
   :root .dg-header[data-digione-header] .dg-brand {
     flex:0 0 44px;
     height:44px;
-    background:center / contain no-repeat url("/assets/brands/digione-mark-light.png");
+    background:center / contain no-repeat url("/assets/brands/digione-mark-light.png?v=violet-1");
   }
   :root[data-theme="dark"] .dg-header[data-digione-header] .dg-brand {
-    background-image:url("/assets/brands/digione-mark-dark.png");
+    background-image:url("/assets/brands/digione-mark-dark.png?v=violet-1");
   }
   :root .dg-header[data-digione-header] .dg-brand > * {display:none!important}
   .dg-mobile-tools [data-mobile-notifications] {text-decoration:none;box-sizing:border-box}

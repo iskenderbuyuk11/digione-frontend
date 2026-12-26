@@ -25,12 +25,12 @@
     if (/^[a-z0-9-]+$/.test(value || ""))
       return `/assets/images/products/${value}-400.webp`;
     try {
-      const url = new URL(value || "/assets/icons/favicon.svg", location.href);
+      const url = new URL(value || "/assets/icons/favicon.svg?v=violet-1", location.href);
       return ["https:", "http:"].includes(url.protocol)
         ? url.href
-        : "/assets/icons/favicon.svg";
+        : "/assets/icons/favicon.svg?v=violet-1";
     } catch {
-      return "/assets/icons/favicon.svg";
+      return "/assets/icons/favicon.svg?v=violet-1";
     }
   }
   const dialog = document.createElement("dialog");
@@ -293,7 +293,7 @@
         !event.target.dataset.fallback
       ) {
         event.target.dataset.fallback = "true";
-        event.target.src = "/assets/icons/favicon.svg";
+        event.target.src = "/assets/icons/favicon.svg?v=violet-1";
       }
     },
     true,

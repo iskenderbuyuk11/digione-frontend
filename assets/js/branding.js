@@ -1,7 +1,14 @@
 (() => {
   "use strict";
   const root = document.documentElement;
-  const version = "20261206";
+  const version = "violet-1";
+  // Ignore only superseded uploads until the site settings have migrated.
+  const previousArtwork = new Set([
+    "3ed27906-9be6-4d59-866f-a5c47997e98d.webp",
+    "f1d4a03c-68e6-4d30-a577-cab47eaf1cdd.webp",
+    "f42c521e-920d-40f1-9dbb-926914480e4d.webp",
+    "a9401faf-4f14-432b-9535-58530d7b61e4.webp",
+  ]);
   const base = "/assets/brands/";
   let remoteBranding = {};
   // Inspect only a small thumbnail. Unreadable cross-origin artwork uses contain.
@@ -53,6 +60,7 @@
     try {
       const normalized = value.replace(/^(assets|uploads)\//, "/$1/");
       const url = new URL(window.DigioneRuntime?.asset(normalized) || normalized, location.origin);
+      if (previousArtwork.has(url.pathname.split("/").pop())) return "";
       return ["http:", "https:"].includes(url.protocol) ? url.href : "";
     } catch { return ""; }
   };
@@ -91,10 +99,9 @@
         const kind = img.dataset.digioneLogo || "mark";
         const theme =
           img.closest("[data-logo-theme]")?.dataset.logoTheme || pageTheme();
-        const assetVersion = kind === "wordmark" ? "holiday-20261209" : version;
-        const custom = customLogo(theme);
+        const custom = kind === "wordmark" ? customLogo(theme) : "";
         const selected = custom && img.dataset.logoFailed !== custom ? custom : "";
-        const src = selected || `${base}digione-${kind === "wordmark" ? "wordmark" : "mark"}-${theme === "dark" ? "dark" : "light"}.png?v=${assetVersion}`;
+        const src = selected || `${base}digione-${kind === "wordmark" ? "wordmark" : "mark"}-${theme === "dark" ? "dark" : "light"}.png?v=${version}`;
         if (!img.dataset.digioneLogo) img.dataset.digioneLogo = kind;
         img.toggleAttribute("data-custom-logo", !!selected);
         if (!watchedImages.has(img)) {

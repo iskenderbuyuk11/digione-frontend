@@ -19,7 +19,7 @@
     );
   const cents = (v) => Math.round(Number(v) * 100);
   const money = (v) => shop.formatPrice(cents(v));
-  const fallback = "/assets/brands/digione-mark-light.png";
+  const fallback = "/assets/brands/digione-mark-light.png?v=violet-1";
   function image(v) {
     if (/^[a-z0-9-]+$/.test(v || ""))
       return "/assets/images/products/" + v + "-800.webp";
