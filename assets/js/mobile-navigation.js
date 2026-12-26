@@ -207,7 +207,8 @@
     const streamerIcon =
       '<svg class="dg-icon" aria-hidden="true"><use href="/streamer-assets/icons.svg#signal"></use></svg>';
     const drawerItems = [
-      ["/rewards", "Mükafatlarım", icon("trophy"), false],
+      ["/siralama", "Sıralama", icon("trophy"), false],
+      ["/rewards", "Mükafatlarım", icon("gift"), false],
       ["/profile?tab=orders", "Sifarişlərim", icon("package-check"), true],
       ["/profile?tab=notifications", "Bildirişlər", icon("mail"), true],
       [streamerHref, "Yayımçı paneli", streamerIcon, false],

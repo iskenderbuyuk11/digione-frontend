@@ -97,7 +97,7 @@ if ($blocked) {
     if (in_array($path, ['/melumat', '/melumat.html'], true) && is_string($topic) && isset($legalTopics[$topic])) {
         header('Location: /melumat/topic='.$topic, true, 301); exit;
     }
-    $map = ['/'=>'index.html','/index'=>'index.html','/index.html'=>'index.html','/rewards'=>'pages/rewards.html','/rewards/wheel'=>'pages/rewards.html'];
+    $map = ['/'=>'index.html','/index'=>'index.html','/index.html'=>'index.html','/siralama'=>'pages/siralama.html','/rewards'=>'pages/rewards.html','/rewards/wheel'=>'pages/rewards.html'];
     foreach ($legalTopics as $name=>$template) $map['/melumat/topic='.$name]=$template;
     foreach (['profile','profil','balance','bonuses','checkout','support','cart','favorites','forgot-password','reset-password','login','register'] as $route) $map['/'.$route] = 'pages/customer.html';
     foreach (['endirimler','populyar','kateqoriya','xeberler','melumat'] as $route) { $map['/'.$route]='pages/'.$route.'.html'; $map['/'.$route.'.html']='pages/'.$route.'.html'; }

@@ -8,13 +8,24 @@
     const whole = Math.floor(cents / 100).toLocaleString("en-US").replaceAll(",", ".");
     return whole + "," + String(cents % 100).padStart(2, "0") + " ₼";
   };
-  let period = "month", generation = 0;
+  const full=section.hasAttribute("data-full");
+  const mobile=matchMedia("(max-width: 768px)");
+  const more=section.querySelector(".lb-more");
+  const limit=full?30:5;
+  let period=full && new URLSearchParams(location.search).get("period")==="all"?"all":"month", generation=0;
+  function selectPeriod(){
+    section.querySelectorAll("[data-period]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.period===period)));
+    const url="/siralama"+(period==="all"?"?period=all":"");
+    if(more)more.href=url;
+    if(full && location.pathname+location.search!==url) history.replaceState(history.state,"",url);
+  }
   async function refresh() {
     const version = ++generation;
+    if(!full && mobile.matches)return;
     try {
-      const result = await window.DigioneApi.request("leaderboard?period=" + period);
+      const result = await window.DigioneApi.request("leaderboard?period=" + period + "&limit=" + limit);
       if (version !== generation) return;
-      const rows = result.rows || [];
+      const rows = (result.rows || []).slice(0,limit);
       const signature = JSON.stringify(rows);
       if (list.dataset.signature !== signature) {
         list.replaceChildren(...rows.map(row => {
@@ -43,7 +54,20 @@
           const portrait = document.createElement("div");
           portrait.className = "dg-leaderboard-portrait";
           portrait.append(avatar, medal);
-          item.append(portrait, name);
+          const identity = document.createElement("div");
+          identity.className="lb-identity";
+          name.title=row.name;
+          identity.append(name);
+          if(row.level){
+            const badge=document.createElement("span");
+            badge.className="lb-level";
+            badge.dataset.tier=row.levelId;
+            badge.textContent=row.level;
+            badge.setAttribute("aria-label","Hesab səviyyəsi: "+row.level);
+            identity.append(badge);
+          }
+          item.append(portrait, identity);
+          item.style.setProperty("--share",Math.max(1,100*row.totalCents/rows[0].totalCents)+"%");
           if (Number.isSafeInteger(row.totalCents) && row.totalCents > 0) {
             const total = document.createElement("span");
             total.className = "dg-leaderboard-total";
@@ -66,12 +90,14 @@
     const control = e.target.closest("[data-period]");
     if (!control || control.dataset.period === period) return;
     period = control.dataset.period;
-    section.querySelectorAll("[data-period]").forEach(b => b.setAttribute("aria-pressed", String(b === control)));
+    selectPeriod();
     list.replaceChildren(); delete list.dataset.signature;
     status.hidden = false; status.textContent = "Yüklənir…";
     refresh();
   });
   function start() {
+    selectPeriod();
+    if(!full)mobile.addEventListener("change",refresh);
     refresh();
     setInterval(() => { if (!document.hidden) refresh(); }, 45000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
