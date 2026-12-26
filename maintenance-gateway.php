@@ -92,12 +92,17 @@ if ($blocked) {
         $snapshot=__DIR__.'/prerender/'.ltrim($path,'/').'.html';
         if (is_file($snapshot)) $file=$snapshot;
     } else {
+    if (in_array($path, ['/haqqimizda.html', '/melumat/topic=about'], true) ||
+        (in_array($path, ['/melumat', '/melumat.html'], true) && ($_GET['topic'] ?? 'about') === 'about')) {
+        header('Location: /haqqimizda', true, 301); exit;
+    }
     $legalTopics = ['terms'=>'pages/legal-terms.html', 'privacy'=>'pages/legal-privacy.html'];
     $topic = $_GET['topic'] ?? '';
     if (in_array($path, ['/melumat', '/melumat.html'], true) && is_string($topic) && isset($legalTopics[$topic])) {
         header('Location: /melumat/topic='.$topic, true, 301); exit;
     }
     $map = ['/'=>'index.html','/index'=>'index.html','/index.html'=>'index.html','/siralama'=>'pages/siralama.html','/rewards'=>'pages/rewards.html','/rewards/wheel'=>'pages/rewards.html'];
+    $map['/haqqimizda'] = 'pages/haqqimizda.html';
     foreach ($legalTopics as $name=>$template) $map['/melumat/topic='.$name]=$template;
     foreach (['profile','profil','balance','bonuses','checkout','support','cart','favorites','forgot-password','reset-password','login','register'] as $route) $map['/'.$route] = 'pages/customer.html';
     foreach (['endirimler','populyar','kateqoriya','xeberler','melumat'] as $route) { $map['/'.$route]='pages/'.$route.'.html'; $map['/'.$route.'.html']='pages/'.$route.'.html'; }
@@ -110,7 +115,7 @@ if ($blocked) {
     if (!$relative) { http_response_code(404); header('Content-Type: text/html; charset=utf-8'); header('X-Robots-Tag: noindex, nofollow'); $nf=__DIR__.'/404.html'; if (is_file($nf)) readfile($nf); exit; }
     $file=__DIR__.'/'.$relative;
     $snapshot=$path==='/'?'index':ltrim(preg_replace('~\.html$~','',$path),'/');
-    if (preg_match('~^(?:index|product/[a-zA-Z0-9-]+|category/[a-zA-Z0-9-]+|endirimler|populyar|kateqoriya|xeberler|melumat|legal)$~D',$snapshot) && is_file(__DIR__.'/prerender/'.$snapshot.'.html')) $file=__DIR__.'/prerender/'.$snapshot.'.html';
+    if (preg_match('~^(?:index|product/[a-zA-Z0-9-]+|category/[a-zA-Z0-9-]+|endirimler|populyar|kateqoriya|xeberler|legal)$~D',$snapshot) && is_file(__DIR__.'/prerender/'.$snapshot.'.html')) $file=__DIR__.'/prerender/'.$snapshot.'.html';
     }
 }
 if (!is_file($file)) { http_response_code(503); exit; }

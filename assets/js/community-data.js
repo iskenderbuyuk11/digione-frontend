@@ -50,7 +50,7 @@ window.DigioneCommunityData = {
       { id: "quick", title: "Sürətli keçidlər", links: [
         { label: "Ana səhifə", href: "./" }, { label: "Endirimlər", href: "endirimler.html" },
         { label: "Populyar məhsullar", href: "populyar.html" }, { label: "Xəbərlər", href: "xeberler.html" },
-        { label: "Haqqımızda", href: "melumat.html?topic=about" }, { label: "Əlaqə", href: "melumat.html?topic=contact" }
+        { label: "Haqqımızda", href: "/haqqimizda" }, { label: "Əlaqə", href: "melumat.html?topic=contact" }
       ] },
       { id: "services", title: "Müştəri xidmətləri", links: [
         { label: "Sifarişlərim", href: "melumat.html?topic=orders" }, { label: "Bonuslarım", href: "melumat.html?topic=bonus" },
@@ -64,7 +64,7 @@ window.DigioneCommunityData = {
     payments: []
   },
   pages: {
-    about: { icon: "layers-2", title: "Haqqımızda", subtitle: "Rəqəmsal dünyan, bir ünvanda.", paragraphs: ["Digione.az oyun valyutalarını, hədiyyə kartlarını və rəqəmsal alətləri bir araya gətirən platforma konsepsiyasıdır.", "Hazırda gördüyün sayt işlək interfeys prototipidir. Kataloq, qiymətlər, satış sayları, xəbərlər və rəylər nümunə məlumatlarıdır. Səbət və bəyənilənlər bu brauzerdə saxlanılır.", "Real satış, ödəniş, qeydiyyat və çatdırılma xidmətləri hələ işə salınmayıb."] },
+    about: { icon: "layers-2", title: "Haqqımızda", subtitle: "Rəqəmsal dünyan, bir ünvanda.", paragraphs: ["Isgender Pashayev 30 dekabr 2026-cı ildə Digione-un əsasını qoyub.", "Digione.az oyun valyutalarını, hədiyyə kartlarını və rəqəmsal abunəlikləri bir araya gətirən onlayn mağazadır."] },
     contact: { icon: "headset", title: "Bizimlə əlaqə", subtitle: "Əlaqə kanalları hazırlanır.", paragraphs: ["Rəsmi əlaqə məlumatları hələ əlavə edilməyib. Aşağıdakı dəyərlər yalnız dizayn nümunəsidir və işlək əlaqə kanalları deyil.", "E-poçt: info@digione.example · Telefon: +994 XX XXX XX XX", "Nümunə iş saatları: B.e. – Şənbə, 09:00–18:00. Canlı dəstək xidməti hələ aktiv deyil."] },
     orders: { icon: "shopping-bag", title: "Sifarişlərim", subtitle: "Sifariş tarixçəsi üçün şəxsi hesab tələb olunur.", paragraphs: ["Qeydiyyat və sifariş xidməti hələ aktiv deyil. Bu səbəbdən hazırda real sifariş tarixçəsi göstərilmir.", "Ana səhifədəki lokal səbətdən istifadə edə bilərsən. Səbətə əlavə etmək real sifariş yaratmır və ödəniş aparmır."] },
     bonus: { icon: "gift", title: "Bonuslarım", subtitle: "Hər seçimə əlavə dəyər.", paragraphs: ["Bonus sistemi hazırda dizayn nümunəsidir. Göstərilən xallar real bonus balansı deyil və istifadə edilə bilməz.", "Şəxsi hesab, xal toplama və istifadə qaydaları xidmət aktivləşəndə əlavə ediləcək."] },

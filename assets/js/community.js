@@ -325,7 +325,8 @@
       )
         return;
       const topic = new URLSearchParams(link.search).get("topic");
-      if (topic === "terms" || topic === "privacy")
+      if (!topic || topic === "about") link.href = "/haqqimizda" + link.hash;
+      else if (topic === "terms" || topic === "privacy")
         link.href = "/melumat/topic=" + topic;
     });
     if (contact.isSample) {
@@ -377,11 +378,15 @@
       editorial.innerHTML = `<a class="dc-breadcrumb" href="./">${icon("arrow-left")}Ana səhifə</a><div class="dc-editorial-heading"><span class="dc-eyebrow">DİGİONE JURNAL</span><h1>${id ? "Xəbər tapılmadı" : "Xəbərlər"}</h1><p>${id ? "Bu xəbər hazırda mövcud deyil. Digər məqalələrə baxa bilərsən." : "Rəqəmsal dünyadan ən son yeniliklər"}</p><p class="dc-note">Yalnız dərc edilmiş məqalələr göstərilir.</p></div><div class="dc-news-grid">${news.length ? news.map(newsCard).join("") : '<p class="dc-note">Hazırda dərc edilmiş xəbər yoxdur.</p>'}</div>`;
     }
   }
+  const aboutPage = document.querySelector("[data-about-page]");
+  if (aboutPage && window.DigioneAbout)
+    window.DigioneAbout(aboutPage, { icon, escape, safeLink, socialIcon, footer: data.footer });
+
   const infoPage = document.querySelector("[data-info-page]");
   if (infoPage) {
     const topic = new URLSearchParams(location.search).get("topic") || "about";
-    if (topic === "about" && window.DigioneAbout) {
-      window.DigioneAbout(infoPage, { icon, escape, safeLink, socialIcon, footer: data.footer });
+    if (topic === "about") {
+      location.replace("/haqqimizda" + location.hash);
     } else {
       const page = Object.hasOwn(data.pages, topic)
         ? data.pages[topic]
