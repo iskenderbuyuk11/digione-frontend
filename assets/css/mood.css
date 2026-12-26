@@ -50,11 +50,42 @@
 .dg-mood small:empty { display: none; }
 @keyframes dg-player-open { from { opacity: 0; transform: translateY(-6px); } }
 @media (max-width: 768px) {
-  .dg-mobile-drawer .dg-mood {margin:12px 0}
-  .dg-mobile-drawer .dg-mood .dg-mood__trigger {width:100%;display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:0 14px;font-size:14px;font-weight:700}
-  .dg-mobile-drawer .dg-mood__trigger::after {content:"Musiqi"}
-  .dg-mobile-drawer .dg-mood section:not([hidden]) {position:relative;top:auto;width:100%;margin-top:8px}
-  .dg-mobile-drawer .dg-mood section[hidden] {display:none}
+  #dg-mobile-drawer:has(> .dg-mood) .dg-mobile-drawer__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-bottom: 16px;
+  }
+  #dg-mobile-drawer > .dg-mood {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--dg-line);
+    background: var(--dg-surface);
+  }
+  #dg-mobile-drawer .dg-mood :is(.dg-mood__trigger, [data-mood-close]) {
+    display: none;
+  }
+  #dg-mobile-drawer .dg-mood section:not([hidden]) {
+    position: static;
+    width: 100%;
+    padding: 12px;
+    gap: 8px 10px;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    box-shadow: none;
+    animation: none;
+  }
+  #dg-mobile-drawer .dg-mood strong {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding: 0 4px;
+    color: #fff;
+  }
+  #dg-mobile-drawer [data-mood-mute] { color: #fff; background: #ffffff12; }
+  #dg-mobile-drawer [data-mood-toggle] { color: #141414; background: #ffda12; }
+  #dg-mobile-drawer .dg-mood input { touch-action: pan-y; }
+}
+@media (max-width: 768px) and (max-height: 440px) {
+  #dg-mobile-drawer > .dg-mood { padding-block: 6px max(6px, env(safe-area-inset-bottom, 0px)); }
+  #dg-mobile-drawer .dg-mood section:not([hidden]) { padding-block: 5px; }
+  #dg-mobile-drawer .dg-mood strong { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dg-mood__trigger i, .dg-mood section:not([hidden]) { animation: none; }

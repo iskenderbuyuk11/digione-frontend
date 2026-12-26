@@ -42,22 +42,23 @@
   const slider = find("input"), status = find("small");
   find("strong").textContent = config[field + "Title"] || "DIGIONE Musiqi";
   function expand(open) {
+    if (host.parentElement?.id === "dg-mobile-drawer") open = true;
     panel.hidden = !open;
     trigger.setAttribute("aria-expanded", String(open));
   }
   const mobile = matchMedia("(max-width: 768px)");
   function mount() {
-    expand(false);
-    const theme=mobile.matches && document.querySelector("#dg-mobile-drawer [data-mobile-theme]");
-    if(theme){
-      theme.before(host);
-      trigger.title="Musiqi pleyeri";
+    const drawer = mobile.matches && document.getElementById("dg-mobile-drawer");
+    if (drawer) {
+      drawer.append(host);
+      expand(true);
       return;
     }
     const target = document.querySelector(".dg-actions");
     const profile = target?.querySelector(":scope > .dg-auth-entry, :scope > .dg-register");
     if (profile) profile.before(host);
     else (target || document.querySelector(".dg-header__inner") || document.body).prepend(host);
+    expand(false);
     trigger.title = "Musiqi pleyeri";
   }
   mount();
@@ -157,7 +158,7 @@
     if (event.isTrusted && armed && !panel.contains(event.target)) play();
   }, true);
   host.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !panel.hidden) {
+    if (event.key === "Escape" && !panel.hidden && !mobile.matches) {
       expand(false);
       trigger.focus();
     }

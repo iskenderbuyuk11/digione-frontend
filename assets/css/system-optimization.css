@@ -139,7 +139,7 @@
   body[data-keyboard-open="true"] textarea {
     scroll-margin: 70px 0 40px;
   }
-  body:has(dialog[open]) .dg-mood,
+  body:has(dialog[open]) .dg-mood:not(#dg-mobile-drawer > .dg-mood),
   body:has(dialog[open]) .lc-launcher {
     visibility: hidden;
   }
