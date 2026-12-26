@@ -291,8 +291,7 @@
           : `<button type="button" aria-label="${escape(social.name)} — keçid hazırlanır" title="${escape(social.name)}" data-social-name="${escape(social.name)}">${socialIcon(social)}</button>`;
       })
       .join("");
-    footer.innerHTML = `<section class="dc-newsletter" aria-labelledby="dc-newsletter-title"><div><span class="dc-newsletter__eyebrow">${icon("sparkles")}BİR ADDIM ÖNDƏ OL</span><h2 id="dc-newsletter-title">Fürsətləri qaçırma!</h2><p>Yeni məhsullar və xüsusi kampaniyalardan ilk sən xəbərdar ol.</p></div><form class="dc-subscribe" data-subscribe novalidate><label class="dg-visually-hidden" for="dc-subscribe-email">E-poçt ünvanın</label><div class="dc-subscribe__field">${icon("mail")}<input type="email" id="dc-subscribe-email" name="email" placeholder="E-poçt ünvanın" autocomplete="email" maxlength="254" required aria-describedby="dc-subscribe-status"><button class="dc-button dc-button--solid" type="submit">Abunə ol${icon("arrow-right")}</button></div><p class="dc-subscribe__status" id="dc-subscribe-status" role="status" aria-live="polite">E-poçt ünvanını yaz və abunəliyi təsdiqlə.</p></form></section>
-      <div class="dc-footer-grid"><section class="dc-footer-column dc-footer-column--brand" data-footer-column data-expanded="true"><div class="dc-footer-column__heading">${brand ? brand.outerHTML : '<a class="dc-footer-brand" href="./">Digione.az</a>'}<button class="dc-footer-brand-toggle" type="button" aria-label="Digione haqqında bölməsini aç və ya bağla" aria-controls="dc-footer-brand" aria-expanded="true" data-footer-toggle>${icon("chevron-down")}</button></div><div class="dc-footer-column__content" id="dc-footer-brand"><div><p class="dc-footer-about">${escape(data.footer.about)}</p><div class="dc-socials" aria-label="Sosial şəbəkələr">${socials}</div></div></div></section>${data.footer.columns.map((column) => footerColumn(column.id, column.title, `<ul class="dc-footer-links">${column.links.map((link) => `<li>${link.action ? `<button type="button" data-community-action="${escape(link.action)}">${escape(link.label)}</button>` : `<a href="${escape(link.href)}">${escape(link.label)}</a>`}</li>`).join("")}</ul>`)).join("")}
+    footer.innerHTML = `<div class="dc-footer-grid"><section class="dc-footer-column dc-footer-column--brand" data-footer-column data-expanded="true"><div class="dc-footer-column__heading">${brand ? brand.outerHTML : '<a class="dc-footer-brand" href="./">Digione.az</a>'}<button class="dc-footer-brand-toggle" type="button" aria-label="Digione haqqında bölməsini aç və ya bağla" aria-controls="dc-footer-brand" aria-expanded="true" data-footer-toggle>${icon("chevron-down")}</button></div><div class="dc-footer-column__content" id="dc-footer-brand"><div><p class="dc-footer-about">${escape(data.footer.about)}</p><div class="dc-socials" aria-label="Sosial şəbəkələr">${socials}</div></div></div></section>${data.footer.columns.map((column) => footerColumn(column.id, column.title, `<ul class="dc-footer-links">${column.links.map((link) => `<li>${link.action ? `<button type="button" data-community-action="${escape(link.action)}">${escape(link.label)}</button>` : `<a href="${escape(link.href)}">${escape(link.label)}</a>`}</li>`).join("")}</ul>`)).join("")}
       ${footerColumn("contact", "Əlaqə", `${contact.isSample ? '<span class="dc-footer-sample">Nümunə əlaqə məlumatları</span>' : ""}<div class="dc-footer-contact"><p>${icon("mail")}<span>${escape(contact.email)}</span></p><p>${icon("phone")}<span>${escape(contact.phone)}</span></p><p>${icon("clock")}<span>${escape(contact.hours)}</span></p></div><button class="dc-support-button" type="button" data-community-action="support">${icon("headset")}Canlı dəstək</button>`)}
       </div><div class="dc-footer-bottom"><p>© 2026 Digione.az. Bütün hüquqlar qorunur.</p><div class="dc-footer-bottom__actions">${
         data.footer.payments.filter(
@@ -359,57 +358,6 @@
     );
     mobileFooter.addEventListener("change", updateFooter);
     updateFooter();
-    footer
-      .querySelector("[data-subscribe]")
-      .addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        if (form.getAttribute("aria-busy") === "true") return;
-        const input = form.elements.email;
-        const status = form.querySelector("[role=status]");
-        const setStatus = (message, error = false) => {
-          status.textContent = message;
-          status.dataset.error = String(error);
-          input.setAttribute("aria-invalid", String(error));
-        };
-        const email = input.value.trim();
-        if (
-          !email ||
-          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-          !input.validity.valid
-        ) {
-          setStatus("Düzgün e-poçt ünvanı daxil et.", true);
-          input.focus();
-          return;
-        }
-        const service = window.DigioneCommunityService;
-        if (typeof service?.subscribe !== "function") {
-          setStatus(
-            "Abunəlik xidməti hələ aktiv deyil. E-poçt ünvanın qeydə alınmadı.",
-          );
-          return;
-        }
-        const button = form.querySelector("button");
-        form.setAttribute("aria-busy", "true");
-        button.disabled = true;
-        setStatus("Sorğu göndərilir…");
-        try {
-          const result = await service.subscribe({ email });
-          if (result?.accepted !== true) throw new Error("Not accepted");
-          setStatus(
-            "Abunəlik sorğun qəbul edildi. Təsdiq məktubu üçün e-poçtunu yoxla.",
-          );
-          form.reset();
-        } catch (error) {
-          setStatus(
-            [422, 503].includes(error.status) ? error.message : "Sorğu qəbul edilmədi. Bir az sonra yenidən cəhd et.",
-            true,
-          );
-        } finally {
-          form.removeAttribute("aria-busy");
-          button.disabled = false;
-        }
-      });
   }
 
   const editorial = document.querySelector("[data-news-page]");

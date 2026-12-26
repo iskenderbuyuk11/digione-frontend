@@ -452,7 +452,7 @@
 :root :is(.dg-price-error, .dc-form-status[data-error="true"]) {
   color: var(--dg-accent);
 }
-/* A permanent black footer, including the newsletter, in both display modes. */
+/* Keep the footer black in both display modes. */
 :root .dg-site-footer {
   --dc-accent: var(--dg-yellow);
   --dc-soft: #292512;
@@ -465,45 +465,6 @@
     color-mix(in srgb, var(--dg-yellow) 5%, transparent),
     transparent 70%
   );
-}
-:root .dc-newsletter {
-  color: var(--dg-yellow);
-  background:
-    radial-gradient(
-      ellipse at 100% 0%,
-      color-mix(in srgb, var(--dg-yellow) 9%, transparent),
-      transparent 60%
-    ),
-    #181818;
-  border-color: #3d3823;
-}
-:root .dc-newsletter p {
-  color: #bcbcbc;
-}
-:root .dc-subscribe__status[data-error="true"] {
-  color: var(--dg-yellow-hover);
-}
-:root .dc-newsletter__eyebrow {
-  color: var(--dg-yellow);
-}
-:root .dc-newsletter::before,
-:root .dc-newsletter::after {
-  border-color: color-mix(in srgb, var(--dg-yellow) 10%, transparent);
-}
-:root .dc-subscribe__field {
-  background: #0e0e0e;
-  border-color: #3b3b3b;
-}
-:root .dc-subscribe__field:focus-within {
-  border-color: var(--dg-yellow);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--dg-yellow) 9%, transparent);
-}
-:root .dc-subscribe input {
-  color: #f5f5f5;
-}
-:root .dc-subscribe input::placeholder,
-:root .dc-subscribe__field > .dg-icon {
-  color: #a0a0a0;
 }
 :root .dc-footer-brand .dg-brand__domain {
   color: var(--dg-yellow);

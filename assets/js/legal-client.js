@@ -184,9 +184,12 @@
     container.classList.add("lg-consents");
     container.dataset.legalContext = context;
     container.innerHTML = '<div class="lg-skeleton"></div>';
-    const r = await request("requirements?context=" + context);
+    const [r, docs] = await Promise.all([
+      request("requirements?context=" + context),
+      context === "registration" ? request("documents").catch(() => null) : null,
+    ]);
     container._legal = r;
-    if (!r.enabled) {
+    if (!r.enabled && context !== "registration") {
       container.innerHTML = "";
       container.hidden = true;
       return r;
@@ -226,17 +229,23 @@
         "beforeend",
         '<label class="lg-check"><input type="checkbox" data-lg-id required><span>Daxil etdiyim oyunçu ID-sinin və digər hesab məlumatlarının düzgün olduğunu təsdiqləyirəm.</span></label>',
       );
-    // Optional marketing is shown only with a published information notice.
     if (context === "registration") {
-      const docs = (await request("documents")).items;
-      const m = docs.find((i) => i.slug === "email-notification-policy");
-      if (m) {
-        container._marketing = m;
-        container.insertAdjacentHTML(
-          "beforeend",
-          '<label class="lg-check lg-optional"><input type="checkbox" data-lg-marketing><span>Digione kampaniyaları, endirimləri və yenilikləri haqqında məlumat almaq istəyirəm. <button type="button" data-legal-read="email-notification-policy">Bildiriş siyasəti</button></span></label>',
-        );
-      }
+      const notice = docs?.items?.find((item) => item.slug === "email-notification-policy");
+      container._marketing = notice;
+      const byEmail = !notice && window.DigioneSite?.integrations?.emailAvailable === true;
+      const hint = notice ? "İstəyə bağlıdır"
+        : byEmail ? "İstəyə bağlıdır. Abunəliyi e-poçtuna gələn keçidlə təsdiqlə."
+        : "İstəyə bağlıdır. Seçimin saxlanacaq. Məktublar yalnız e-poçt təsdiqindən sonra göndəriləcək.";
+      container.insertAdjacentHTML(
+        "afterbegin",
+        `<div class="lg-consent-row">
+          <label class="lg-check">
+            <input type="checkbox" data-lg-marketing autocomplete="off">
+            <span>E-poçt vasitəsilə kampaniyalardan və təkliflərdən xəbərdar olmaq istəyirəm.<small>${hint}</small></span>
+          </label>
+          ${notice ? '<div class="lg-document-links"><button type="button" data-legal-read="email-notification-policy">Bildiriş siyasəti</button></div>' : ""}
+        </div>`,
+      );
     }
     return r;
   }
@@ -244,7 +253,8 @@
     if (container && !container._legal)
       throw new Error("Sənədlər yüklənir. Bir az gözləyin.");
     const r = container?._legal;
-    if (!r?.enabled) return { items: [], page: location.pathname };
+    const optIn = container?.querySelector("[data-lg-marketing]:checked:enabled");
+    if (!r?.enabled && !optIn) return { items: [], page: location.pathname };
     for (const n of container.querySelectorAll("input[required]"))
       if (!n.checked) {
         n.reportValidity();
@@ -263,9 +273,9 @@
       earlyPerformance: !!container.querySelector("[data-lg-early]")?.checked,
       earlyPerformanceHash: r.earlyPerformance?.hash,
       idConfirmed: !!container.querySelector("[data-lg-id]")?.checked,
-      marketing:
-        container.querySelector("[data-lg-marketing]")?.checked === true,
-      marketingNotice: container._marketing
+      marketing: !!(optIn && container._marketing),
+      ...(optIn && !container._marketing ? { newsletterConfirmation: true } : {}),
+      marketingNotice: optIn && container._marketing
         ? {
             versionId: container._marketing.version_id,
             hash: container._marketing.content_hash,
@@ -737,7 +747,7 @@
         ?.closest(".dg-auth-consent, .check-label");
       if (!old) continue;
       const c = document.createElement("div");
-      old.after(c);
+      old.before(c);
       const buttons = [
         ...form.querySelectorAll('button[type="submit"],button:not([type])'),
       ].map((b) => ({ b, disabled: b.disabled }));
@@ -751,7 +761,7 @@
       )
         .then((r) => {
           if (r.enabled) old.remove();
-          else c.remove();
+          else if (c.dataset.legalContext !== "registration") c.remove();
         })
         .catch((e) => {
           c.innerHTML = `<p class="lg-error">${esc(e.message)}. Səhifəni yeniləyin.</p>`;

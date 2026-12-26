@@ -158,12 +158,6 @@
   if (footer) {
     const copy = document.querySelector(".dc-footer-bottom > p");
     if (copy && footer.copyright) copy.textContent = footer.copyright;
-    const title = document.querySelector("#dc-newsletter-title");
-    if (title && footer.newsletterTitle)
-      title.textContent = footer.newsletterTitle;
-    const desc = document.querySelector(".dc-newsletter > div > p");
-    if (desc && footer.newsletterDescription)
-      desc.textContent = footer.newsletterDescription;
   }
 
   /* Apply Header & Footer Visual Builder design & visibility rules */
@@ -303,8 +297,6 @@
         rules.push(`.dc-footer{padding-block:${fPad}px!important;}`);
       if (fGap && fGap !== 32)
         rules.push(`.dc-footer-grid{gap:${fGap}px!important;}`);
-      if (footer.showNewsletter === false)
-        rules.push(".dc-footer .dc-newsletter{display:none!important;}");
       if (footer.showBrandColumn === false)
         rules.push(".dc-footer .dc-footer-column--brand{display:none!important;}");
       if (footer.showSocials === false)
@@ -344,17 +336,6 @@
     )
       a.href = "/bonuses";
   });
-  const subscriptionStatus = document.querySelector("#dc-subscribe-status");
-  if (subscriptionStatus) {
-    const unavailable = site.integrations?.emailAvailable === false;
-    subscriptionStatus.textContent = unavailable
-      ? "E-poçt abunəliyi hazırda aktiv deyil."
-      : "Təsdiq məktubu ilə abunəliyini aktivləşdir.";
-    if (unavailable) {
-      subscriptionStatus.closest("form")?.querySelectorAll("button, input")
-        .forEach(control => { control.disabled = true; });
-    }
-  }
   const hasHomeBlock = id => !Array.isArray(site.home) ||
     site.home.some(block => block.id === id && block.kind === id && block.active !== false);
   const ribbon = document.querySelector(".dg-marquee");

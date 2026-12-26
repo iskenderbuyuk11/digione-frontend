@@ -566,8 +566,8 @@
 .lg-document-links small {
   font-size: 10px;
 }
-.lg-optional {
-  margin: 18px 0;
+.lg-consent-row:has([data-lg-marketing]) {
+  padding-top: 0;
 }
 .lg-error {
   color: #c84c3d;

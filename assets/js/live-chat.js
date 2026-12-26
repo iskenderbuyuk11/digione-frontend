@@ -32,15 +32,20 @@
         <span class="lc-emblem">${icon("headset")}</span>
         <div><h2>Digione Dəstək</h2><p data-lc-status>Qoşulur…</p></div>
         <button type="button" data-lc-sound aria-label="Bildiriş səsləri" aria-pressed="${ui.sound.enabled}">${icon(ui.sound.enabled ? "volume-2" : "volume-x")}</button>
+        <span class="lc-more">
+          <button type="button" data-lc-more aria-label="Söhbət seçimləri" aria-expanded="false" aria-controls="lc-options">
+            <svg class="sc-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.35"/><circle cx="12" cy="12" r="1.35"/><circle cx="12" cy="19" r="1.35"/></svg>
+          </button>
+          <span id="lc-options" class="lc-options" role="group" aria-label="Söhbət seçimləri" hidden>
+            <button type="button" data-lc-history aria-controls="lc-history" aria-expanded="false">${icon("history")} Söhbətlərim</button>
+            <button type="button" data-lc-new>${icon("plus")} Yeni söhbət</button>
+          </span>
+        </span>
         <button type="button" data-lc-min aria-label="Çatı kiçilt">${icon("minus")}</button>
         <button type="button" data-lc-close aria-label="Çatı bağla">${icon("x")}</button>
       </header>
       <div class="lc-connection" data-lc-connection hidden>Bağlantı kəsilib. Yenidən qoşulur…</div>
-      <div class="lc-toolbar">
-        <button type="button" data-lc-history>${icon("history")} Söhbətlərim</button>
-        <button type="button" data-lc-new>${icon("plus")} Yeni söhbət</button>
-      </div>
-      <div class="lc-threads" data-lc-threads hidden></div>
+      <div id="lc-history" class="lc-threads" data-lc-threads aria-label="Söhbətlərim" role="region" hidden></div>
       <div class="lc-messages sc-messages" role="log" aria-label="Söhbət mesajları" data-lc-messages>
         <div class="sc-skeleton"></div><div class="sc-skeleton"></div>
       </div>
@@ -66,6 +71,37 @@
     panel = $(".lc-panel"),
     log = $("[data-lc-messages]"),
     input = $("textarea");
+  const more = $(".lc-more"),
+    menuButton = $("[data-lc-more]"),
+    options = $(".lc-options"),
+    historyButton = $("[data-lc-history]"),
+    threads = $("[data-lc-threads]");
+  function setMenu(show, focus = false) {
+    options.hidden = !show;
+    menuButton.setAttribute("aria-expanded", String(show));
+    if (focus) (show ? historyButton : menuButton).focus({ preventScroll: true });
+  }
+  function showHistory(show) {
+    threads.hidden = !show;
+    historyButton.setAttribute("aria-expanded", String(show));
+    if (!show) followLatest();
+  }
+  menuButton.onclick = () => setMenu(options.hidden, true);
+  function dismissMenu(event) {
+    if (!options.hidden && !more.contains(event.target)) setMenu(false);
+  }
+  document.addEventListener("pointerdown", dismissMenu, true);
+  document.addEventListener("focusin", dismissMenu, true);
+  more.addEventListener("keydown", (event) => {
+    if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    const last = $("[data-lc-new]");
+    const target = options.hidden
+      ? event.key === "ArrowUp" ? last : historyButton
+      : event.target === historyButton ? last : historyButton;
+    setMenu(true);
+    target.focus();
+  });
   const mobile = matchMedia("(max-width: 768px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px)");
   const screen = document.createElement("dialog");
   screen.className = "lc-screen";
@@ -91,7 +127,7 @@
     if (agent?.name) $("[data-lc-status]").textContent = "Canlı dəstək";
   }
   function followLatest() {
-    if (screen.open && pinned && !panel.classList.contains("lc-initial") && $("[data-lc-threads]").hidden)
+    if (screen.open && pinned && !panel.classList.contains("lc-initial") && threads.hidden)
       log.scrollTop = log.scrollHeight;
   }
   function sizeScreen() {
@@ -145,15 +181,25 @@
     updateAgent();
     if (data) status();
   }
+  function back() {
+    if (!options.hidden) return setMenu(false, true);
+    if (!threads.hidden) {
+      showHistory(false);
+      menuButton.focus({ preventScroll: true });
+      void markRead();
+      return;
+    }
+    close();
+  }
   screen.addEventListener("cancel", event => {
     event.preventDefault();
-    close();
+    back();
   });
   mobile.addEventListener("change", () => {
     if (opened && mobile.matches) enterScreen();
     else if (screen.open) exitScreen();
   });
-  $("[data-lc-back]").onclick = close;
+  $("[data-lc-back]").onclick = back;
   $("[data-lc-sound]").onclick = () => {
     const enabled = ui.sound.toggle();
     $("[data-lc-sound]").innerHTML = icon(enabled ? "volume-2" : "volume-x");
@@ -242,7 +288,7 @@
   async function markRead() {
     if (!thread || data?.conversation.id !== thread.id) return;
     const last = loaded.findLast((m) => m.sender !== "customer");
-    await ui.acknowledge(data.conversation, last?.seq, log, false, opened && $("[data-lc-threads]").hidden);
+    await ui.acknowledge(data.conversation, last?.seq, log, false, opened && threads.hidden);
   }
   ui.onReceiptView(log, markRead);
   async function badge() {
@@ -393,6 +439,8 @@
   function close() {
     if (!opened) return;
     opened = false;
+    setMenu(false);
+    showHistory(false);
     launcher.setAttribute("aria-expanded", "false");
     function finish() {
       panel.hidden = true;
@@ -510,6 +558,8 @@
     }
   };
   $("[data-lc-new]").onclick = async () => {
+    setMenu(false, true);
+    showHistory(false);
     if (data && data.conversation.status !== "closed") {
       notice(
         "Hazırkı söhbətdən davam edə bilərsən. Yeni söhbət bu müraciət tamamlandıqdan sonra açılacaq.",
@@ -528,31 +578,33 @@
       notice(error.message, true);
     }
   };
-  $("[data-lc-history]").onclick = async () => {
-    const box = $("[data-lc-threads]");
-    if (!box.hidden) {
-      box.hidden = true;
-      followLatest();
+  historyButton.onclick = async () => {
+    setMenu(false, true);
+    if (!threads.hidden) {
+      showHistory(false);
       await markRead();
       return;
     }
+    threads.innerHTML = "<p>Söhbətlər yüklənir…</p>";
+    showHistory(true);
+    const activeIdentity = identity;
     const rows = await badge();
-    box.innerHTML = rows?.length
+    if (threads.hidden || identity !== activeIdentity) return;
+    threads.innerHTML = rows?.length
       ? rows
           .map(
             (c) =>
               `<button type="button" data-lc-thread="${c.id}"><span>${labels[c.status]}</span><small>${ui.date(c.created_at)} · ${ui.time(c.created_at)}</small></button>`,
           )
           .join("")
-      : "<p>Əvvəlki söhbət yoxdur.</p>";
-    box.hidden = false;
+      : rows ? "<p>Əvvəlki söhbət yoxdur.</p>" : "<p>Söhbətləri yükləmək mümkün olmadı.</p>";
   };
-  $("[data-lc-threads]").onclick = async (event) => {
+  threads.onclick = async (event) => {
     const b = event.target.closest("[data-lc-thread]");
     if (b) {
       files = [];
       nonce = null;
-      $("[data-lc-threads]").hidden = true;
+      showHistory(false);
       pinned = true;
       await select(b.dataset.lcThread);
     }
@@ -581,7 +633,9 @@
     data = null;
     loaded = [];
     log.innerHTML = '<div class="sc-skeleton"></div>';
-    $("[data-lc-threads]").innerHTML = "";
+    setMenu(false);
+    showHistory(false);
+    threads.innerHTML = "";
     $("[data-lc-quick]").innerHTML = "";
     input.value = "";
     files = [];
@@ -614,7 +668,7 @@
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      close();
+      back();
     }
   });
   // Durable refetch fills reconnect gaps; polling also covers a reverse-proxy outage.
