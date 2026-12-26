@@ -29,6 +29,45 @@
   intro.textContent =
     category.description ||
     `${base.length} məhsulu müqayisə et və seçiminə uyğun olanı tap.`;
+  if (category.description?.trim()) {
+    const about = document.createElement("section");
+    about.className = "dg-category-about";
+    about.setAttribute("aria-labelledby", "dg-about-title");
+    about.innerHTML = `<h2 id="dg-about-title"><svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg#info"></use></svg>Kateqoriya haqqında</h2>
+      <button type="button" aria-expanded="false" aria-controls="dg-about-text" hidden>
+        <span>Daha çox göstər</span><svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg#chevron-down"></use></svg>
+      </button>`;
+    const toggle = about.querySelector("button");
+    const original = intro.parentElement;
+    const mobile = matchMedia("(max-width: 768px)");
+    const measure = () => {
+      if (mobile.matches && !about.classList.contains("is-expanded"))
+        toggle.hidden = intro.scrollHeight <= intro.clientHeight + 1;
+    };
+    function placeDescription() {
+      if (mobile.matches) {
+        intro.id = "dg-about-text";
+        toggle.before(intro);
+        section.append(about);
+        measure();
+      } else {
+        intro.removeAttribute("id");
+        original.append(intro);
+        about.remove();
+      }
+    }
+    toggle.onclick = () => {
+      const expanded = about.classList.toggle("is-expanded");
+      toggle.setAttribute("aria-expanded", String(expanded));
+      toggle.querySelector("span").textContent = expanded ? "Daha az göstər" : "Daha çox göstər";
+      if (!expanded && about.getBoundingClientRect().top < 0)
+        about.scrollIntoView({ block: "center" });
+    };
+    mobile.addEventListener("change", placeDescription);
+    placeDescription();
+    new ResizeObserver(measure).observe(intro);
+    document.fonts.ready.then(measure);
+  }
   const params = new URLSearchParams(location.search);
   const children = categories.filter(c => c.parentId === id).map(c => ({ ...c, parentId: "" }));
   const defaults = { min:"", max:"", category:"", region:"", stock:"all", type:"all", sort:"featured", discount:false, query:"" };

@@ -163,3 +163,39 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+@media (max-width: 768px) {
+  .dg-category-page .dg-deals__heading { display: block; }
+  .dg-category-page .dg-deals__more,
+  .dg-category-page .dg-deals__title-icon { display: none; }
+  .dg-category-page .dg-deals__title-row { display: block; }
+  .dg-category-page #dg-deals-title {
+    width: 100%; margin: 0; line-height: 1.22; white-space: normal; overflow-wrap: anywhere;
+  }
+  .dg-category-page .dg-category-about {
+    margin-top: 24px; padding: 16px; border-radius: 18px;
+    border: 1px solid var(--dg-line);
+    background: linear-gradient(135deg, #f6cf3210, transparent 70%), var(--dg-surface);
+    color: var(--dg-text);
+  }
+  .dg-category-page .dg-category-about h2, .dg-category-about button {
+    display: flex; align-items: center; gap: 8px; letter-spacing: -.02em;
+  }
+  .dg-category-page .dg-category-about h2 { margin: 0; font-size: 16px; }
+  .dg-category-about .dg-icon { width: 18px; height: 18px; flex: none; }
+  .dg-category-about p {
+    white-space: pre-line; overflow-wrap: anywhere; margin: 10px 0 0;
+    font-size: 14px; line-height: 1.65; color: var(--dg-text-muted);
+  }
+  .dg-category-about:not(.is-expanded) p {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
+  }
+  .dg-category-about button {
+    margin: 6px 0 -6px; min-height: 40px; padding: 0 6px; border: 0; background: transparent;
+    color: inherit; font: inherit; font-size: 13px; font-weight: 800; border-radius: 10px;
+  }
+  .dg-category-about button[hidden] { display: none; }
+  .dg-category-about button:hover { background: #f6cf3225; }
+  .dg-category-about button:active { transform: scale(.96); }
+  .dg-category-about.is-expanded button svg { transform: rotate(180deg); }
+}

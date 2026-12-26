@@ -162,7 +162,7 @@
         ? `<div class="ct-page-heading ct-modal-heading"><div><span class="ct-eyebrow">SEÇİMLƏRİN BİR YERDƏ</span><h2 id="dg-local-cart-title" tabindex="-1">Səbətin<span>.</span></h2><p>${info.items.length} məhsul · ${info.count} ədəd</p></div><div class="ct-modal-actions"><a href="/cart" class="ct-text-link">Tam səhifədə aç${icon("arrow-right")}</a><button class="ct-icon-button" type="button" data-shop-action="close-cart" aria-label="Səbəti bağla">${icon("x")}</button></div></div>`
         : checkout
           ? ""
-          : `<div class="ct-page-heading"><div><span class="ct-eyebrow">BİR AZDAN SƏNİN OLACAQ</span><h1>Səbətin<span>.</span></h1><p>Seçimlərini nəzərdən keçir, rəqəmsal dünyanı tamamla.</p></div><a class="ct-text-link" href="/#all-products">${icon("arrow-left")}Alış-verişə davam et</a></div>`;
+          : `<div class="ct-page-heading"><div><h1>Səbətin<span>.</span></h1></div><a class="ct-text-link" href="/#all-products">${icon("arrow-left")}Alış-verişə davam et</a></div>`;
     function render(focus, offerData) {
       if (busy || signal.aborted) return;
       destroyGameLookups();
@@ -175,7 +175,8 @@
           : `
         <div class="ct-steps" aria-label="Sifariş mərhələləri"><span class="${checkout ? "is-done" : "is-current"}"><b>${checkout ? icon("circle-check") : "01"}</b>Səbət</span><i></i><span class="${checkout ? "is-current" : ""}"><b>02</b>Sifariş</span><i></i><span><b>03</b>Təsdiq</span></div>
         <div class="ct-layout"><div class="ct-main"><section class="ct-items" aria-label="Səbətdəki məhsullar"><div class="ct-items-heading"><div><h2>Seçdiyin məhsullar</h2><span>${t.items.length} məhsul · ${t.count} ədəd</span></div><button class="ct-clear" type="button" data-cart-clear>${icon("trash-2")}Təmizlə</button></div><ul class="ct-list">${t.items.map((item) => `<li class="ct-row" data-cart-row="${esc(item.id)}"><div class="ct-product"><img src="${esc(image(item.product))}" width="112" height="88" alt="${esc(item.product.name)}" loading="lazy" decoding="async"><div><span class="ct-product-category">${esc(categories.get(item.product.categoryId) || "Rəqəmsal məhsul")}</span><h3>${esc(item.product.name)}</h3><div class="ct-unit-price"><strong>${money(item.product.cents)}</strong>${item.product.savedCents > 0 ? `<s>${money(item.product.oldCents)}</s>` : ""}<small>/ ədəd</small></div></div></div><div class="ct-quantity" role="group" aria-label="${esc(item.product.name)} sayı"><button type="button" data-cart-quantity="${esc(item.id)}" data-cart-step="-1" ${item.quantity <= 1 ? "disabled" : ""} aria-label="${esc(item.product.name)} sayını azalt">${icon("minus")}</button><span aria-label="${item.quantity} ədəd">${item.quantity}</span><button type="button" data-cart-quantity="${esc(item.id)}" data-cart-step="1" ${item.quantity >= 99 ? "disabled" : ""} aria-label="${esc(item.product.name)} sayını artır">${icon("plus")}</button></div><div class="ct-line-total"><strong>${money(item.product.cents * item.quantity)}</strong>${item.product.savedCents > 0 ? `<small>${money(item.product.savedCents * item.quantity)} qənaət</small>` : ""}</div><button class="ct-remove" type="button" data-cart-remove="${esc(item.id)}" aria-label="${esc(item.product.name)} məhsulunu səbətdən sil">${icon("trash-2")}</button></li>`).join("")}</ul></section>
-        <div class="ct-benefit-strip"><span>${icon("gift")}</span><div><h3>Hər seçimə əlavə bir dəyər.</h3><p>Bonus qaydalarını öyrən, növbəti alışına dəyər qat.</p></div><a href="/bonuses" aria-label="Bonus sistemi haqqında">${icon("arrow-right")}</a></div><div class="ct-trust"><span>${icon("shield-check")}Sifarişdə qiymət yoxlaması</span><span>${icon("package-check")}Rəqəmsal məhsullar</span><a href="/support">${icon("headset")}Dəstək yanındadır</a></div></div>
+        <div class="ct-benefit-strip"><span>${icon("gift")}</span><div><h3>Hər seçimə əlavə bir dəyər.</h3><p>Bonus qaydalarını öyrən, növbəti alışına dəyər qat.</p></div><a href="/bonuses" aria-label="Bonus sistemi haqqında">${icon("arrow-right")}</a></div>
+        ${mode === "page" ? "" : `<div class="ct-trust"><span>${icon("shield-check")}Sifarişdə qiymət yoxlaması</span><span>${icon("package-check")}Rəqəmsal məhsullar</span><a href="/support">${icon("headset")}Dəstək yanındadır</a></div>`}</div>
         <aside class="ct-summary"><div class="ct-summary-heading"><span class="ct-eyebrow">SON BİR BAXIŞ</span><h2>Sifariş xülasəsi</h2><span class="ct-summary-mark">${icon("shopping-bag")}</span></div>${checkout ? `<form data-checkout-form novalidate><div class="ct-promo"><label for="ct-coupon">Promokodun var?</label><input id="ct-coupon" name="coupon" value="${esc(coupon)}" maxlength="100" placeholder="Promokodu daxil et" autocomplete="off"><small>Promokod yazıldıqda endirim avtomatik hesablanır.</small></div><div class="ct-bonus"><div><label for="ct-bonus">Bonusla ödə</label><a href="/bonuses">${t.available} xal${icon("chevron-right")}</a></div><div class="ct-bonus-input"><input id="ct-bonus" name="bonus" type="number" min="0" max="${t.maxBonus}" step="1" value="${esc(bonus)}" ${t.maxBonus ? "" : "disabled"} aria-describedby="ct-bonus-hint ct-bonus-error"><button type="button" data-cart-bonus-max ${t.maxBonus ? "" : "disabled"}>Maksimum</button></div><small id="ct-bonus-hint">${t.maxBonus ? `Bu səbətdə ${t.minimum > 0 ? `${t.minimum}–${t.maxBonus}` : t.maxBonus + "-dək"} xal istifadə edə bilərsən.` : "Bu səbət üçün istifadə edilə bilən bonus yoxdur."}</small><small id="ct-bonus-error" class="ct-error" hidden></small></div>${summaryMarkup(t)}<p class="ct-error" data-checkout-error role="alert" hidden></p><button type="submit" class="ct-button ct-button--gold ct-submit">Sifariş yarat${icon("arrow-right")}</button><p class="ct-payment-note">Bu addımda kartından pul çəkilmir. Ödəniş məlumatları sifariş yaradıldıqdan sonra göstərilir.</p></form>` : `${summaryMarkup(t)}<a class="ct-button ct-button--gold ct-submit" href="/checkout" data-checkout-link>Sifarişə keç${icon("arrow-right")}</a><p class="ct-payment-note">Promokod və bonuslarını növbəti addımda istifadə edə bilərsən.</p>`}<div class="ct-summary-footer">${icon("shield-check")}Yekun qiymət və ehtiyat sifarişdə təsdiqlənir.</div></aside></div>`);
       if (
         checkout &&
@@ -207,13 +208,12 @@
       if (t.items.length) {
         const bar = document.createElement("div");
         bar.className = "ct-mobile-checkout";
-        bar.innerHTML =
-          "<strong data-cart-mobile-total>" +
-          money(t.current - t.spent) +
-          "</strong>" +
-          (checkout
-          ? '<button class="dg-primary" type="button" data-cart-mobile-submit>Yekuna keç →</button>'
-            : '<a class="dg-primary" href="/checkout">Sifarişə keç →</a>');
+        bar.innerHTML = mode === "page"
+          ? `<div aria-live="polite" aria-atomic="true"><small>Cəmi</small><strong data-cart-mobile-total>${money(t.current - t.spent)}</strong></div>
+             <a class="ct-button ct-button--gold" href="/checkout">Sifarişə keç ${icon("arrow-right")}</a>`
+          : `<strong data-cart-mobile-total>${money(t.current - t.spent)}</strong>${checkout
+            ? '<button class="dg-primary" type="button" data-cart-mobile-submit>Yekuna keç →</button>'
+            : '<a class="dg-primary" href="/checkout">Sifarişə keç →</a>'}`;
         host.append(bar);
         host.querySelectorAll("[data-cart-row]").forEach((row) => {
           const id = row.dataset.cartRow,
@@ -221,8 +221,16 @@
           move.type = "button";
           move.className = "ct-clear";
           move.dataset.cartMove = id;
-          move.textContent = "♡ Seçilmişlərə köçür";
-          row.querySelector(".ct-product>div")?.append(move);
+          if (mode === "page") {
+            move.className = "ct-move";
+            move.innerHTML = icon("heart");
+            move.title = "Seçilmişlərə köçür";
+            move.setAttribute("aria-label", move.title);
+            row.append(move);
+          } else {
+            move.innerHTML = icon("heart") + " Seçilmişlərə köçür";
+            row.querySelector(".ct-product>div")?.append(move);
+          }
           const item = t.items.find((i) => i.id === id),
             title = row.querySelector("h3");
           if (title && item) {
@@ -718,7 +726,7 @@
   if (location.pathname === "/cart") {
     const root = document.querySelector("[data-account]");
     if (root) {
-      root.classList.add("ct-host");
+      root.classList.add("ct-host", "ct-cart-page");
       document.title = "Səbət — Digione.az";
       mount(root);
     }

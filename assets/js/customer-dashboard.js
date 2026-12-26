@@ -19,7 +19,7 @@
         })[c],
     );
   const icon = (n) =>
-    `<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg?v=leaderboard#${n}"></use></svg>`;
+    `<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg?v=history-1#${n}"></use></svg>`;
   const money = (v) =>
     (Number(v || 0) / 100).toFixed(2).replace(".", ",") + " ₼";
   const date = (v) =>
@@ -105,8 +105,6 @@
   });
   const button = (text, attrs = "", kind = "") =>
     `<button type="button" class="cd-button ${kind}" ${attrs}>${text}</button>`;
-  const badge = (s) =>
-    `<span class="cd-badge" data-state="${esc(s)}">${esc(labels[s] || s)}</span>`;
   const empty = (title, text, glyph = "layers-2") =>
     `<div class="cd-empty"><span>${icon(glyph)}</span><h3>${title}</h3><p>${text}</p></div>`;
   const field = (name, label, value = "", type = "text", extra = "") =>
@@ -262,7 +260,17 @@
     document.title = "Balans — Digione.az";
     const simulated = state.walletMode === "demo",
       amount = simulated ? demo.balance : summary.walletBalanceCents;
-    root.innerHTML = `<div class="cd-page-heading"><div><span class="cd-eyebrow">PULQABI</span><h1>Balansınızı idarə edin</h1><p>Vəsaitiniz, bonuslarınız və əməliyyatlarınız bir yerdə.</p></div><a class="cd-button cd-button--soft" href="/profile">${icon("user-round-plus")}Şəxsi kabinet</a></div><div class="cd-wallet-layout"><section class="cd-wallet-card ${simulated ? "is-demo" : ""}"><div class="cd-wallet-top"><span>${icon("wallet-cards")}${simulated ? "Demo pulqabı" : "Hesab balansı"}</span><div class="cd-wallet-switch">${button("Real", 'data-wallet-mode="real" aria-pressed="' + !simulated + '"')}${button("Demo", 'data-wallet-mode="demo" aria-pressed="' + simulated + '"')}</div></div><span class="cd-wallet-label">${simulated ? "Test vəsaiti · real pul deyil" : "İstifadə edilə bilən balans"}</span><strong class="cd-wallet-amount" data-wallet-amount>${money(amount)}</strong><div class="cd-wallet-bottom"><div><small>HESAB SAHİBİ</small><b>${esc(summary.customer.name)}</b></div><a class="cd-wallet-bonus" id="bonus" href="/bonuses">${icon("gift")}<b>${summary.balance}</b> bonus xalı</a></div><div class="cd-wallet-orbit" aria-hidden="true"></div></section><section class="cd-card cd-topup"><div class="cd-card-heading"><h2>Balansı artır</h2><span class="cd-demo-tag">DEMO REJİMİ</span></div><p class="cd-demo-note">Bu, sınaq əməliyyatıdır. Pul çəkilmir və real hesab balansı dəyişmir.</p><form data-demo-form novalidate><label class="cd-label" for="cd-topup">Məbləği seçin</label><div class="cd-amounts">${[5, 10, 20, 50, 100].map((n) => button(n + " ₼", `data-amount="${n}" aria-pressed="${state.amount === String(n)}"`, "cd-button--soft")).join("")}</div><label class="cd-field">Digər məbləğ (₼)<input id="cd-topup" name="amount" inputmode="decimal" value="${esc(state.amount)}" maxlength="9" placeholder="Məbləği daxil edin"></label><span class="cd-label">Test ödəniş üsulu</span><div class="cd-methods">${[
+    const demoAllowed = window.DigioneSite?.integrations?.demoCheckoutAvailable === true;
+    root.innerHTML = `<div class="cd-balance-heading"><h1>Balansım</h1>
+      ${demoAllowed ? `<div class="cd-segment">${["real","demo"].map(mode =>
+        button(mode === "real" ? "Real" : "Demo", `data-wallet-mode="${mode}" aria-pressed="${mode === state.walletMode}"`)).join("")}</div>` : ""}
+      </div>
+      <section class="cd-wallet-card">
+        <div><span>${simulated ? "Demo balansı · test vəsaiti" : "Hesab balansı"}</span>
+          <strong data-wallet-amount>${money(amount)}</strong></div>
+        ${iconButton("history", "Balans yükləmə tarixçəsi", 'data-wallet-history aria-haspopup="dialog"')}
+      </section>
+      <div class="cd-wallet-layout"><section class="cd-card cd-topup"><div class="cd-card-heading"><h2>Balansı artır</h2><span class="cd-demo-tag">DEMO REJİMİ</span></div><p class="cd-demo-note">Bu, sınaq əməliyyatıdır. Pul çəkilmir və real hesab balansı dəyişmir.</p><form data-demo-form novalidate><label class="cd-label" for="cd-topup">Məbləği seçin</label><div class="cd-amounts">${[5, 10, 20, 50, 100].map((n) => button(n + " ₼", `data-amount="${n}" aria-pressed="${state.amount === String(n)}"`, "cd-button--soft")).join("")}</div><label class="cd-field">Digər məbləğ (₼)<input id="cd-topup" name="amount" inputmode="decimal" value="${esc(state.amount)}" maxlength="9" placeholder="Məbləği daxil edin"></label><span class="cd-label">Test ödəniş üsulu</span><div class="cd-methods">${[
       ["card", "Bank kartı", "wallet-cards"],
       ["wallet", "Elektron pulqabı", "layers-2"],
     ]
@@ -272,13 +280,14 @@
       )
       .join(
         "",
-      )}</div><p class="cd-form-status" data-form-status hidden role="alert"></p><button class="cd-button cd-button--primary cd-full" type="submit">${icon("plus")}Balansı artır <span class="cd-button-demo">DEMO</span></button><small class="cd-help">1–10 000 ₼ · Kart məlumatları tələb olunmur.</small></form></section></div><section class="cd-card cd-wallet-history"><div class="cd-card-heading"><div><span class="cd-eyebrow">ƏMƏLİYYATLAR</span><h2>Son balans əməliyyatları</h2></div><div class="cd-segment">${button("Real tarixçə", `data-history-mode="real" aria-pressed="${state.historyMode === "real"}"`)}${button("Demo tarixçə", `data-history-mode="demo" aria-pressed="${state.historyMode === "demo"}"`)}</div></div>${walletHistory()}</section>`;
-    const demoAllowed =
-      window.DigioneSite?.integrations?.demoCheckoutAvailable === true;
-    if (!demoAllowed) {
-      root.querySelector(".cd-wallet-switch").hidden = true;
-      root.querySelector('[data-history-mode="demo"]').hidden = true;
-    }
+      )}</div><p class="cd-form-status" data-form-status hidden role="alert"></p><button class="cd-button cd-button--primary cd-full" type="submit">${icon("plus")}Balansı artır <span class="cd-button-demo">DEMO</span></button><small class="cd-help">1–10 000 ₼ · Kart məlumatları tələb olunmur.</small></form></section>
+      <section class="cd-card cd-wallet-history">
+        <div class="cd-card-heading"><h2>Son balans əməliyyatları</h2>
+          ${demoAllowed ? `<div class="cd-segment">${["real","demo"].map(mode =>
+            button(mode === "real" ? "Real tarixçə" : "Demo tarixçə", `data-history-mode="${mode}" aria-pressed="${mode === state.historyMode}"`)).join("")}</div>` : ""}
+        </div>
+        <div data-wallet-rows>${walletHistory()}</div>
+      </section></div>`;
     if (!demoAllowed || !simulated) {
       mountFunding(root.querySelector(".cd-topup"));
       return;
@@ -339,20 +348,118 @@
       );
     };
   }
+  const ledgerRows = () => state.historyMode === "demo" ? demo.entries : summary.walletLedger;
+  function walletEntry(row, simulation) {
+    const type = row.operation_type;
+    const provider = type === "epoint_topup" ? "epoint" :
+      type === "order_payment" ? "wallet" : type === "order_refund" ? "wallet_refund" : "";
+    const method = simulation ? {card:"Bank kartı",wallet:"Elektron pulqabı"}[row.method] : methods[provider];
+    // A ledger entry represents a posted balance change. Unsettled top-ups have their own state.
+    const status = simulation ? "demo" : row.status || (type === "order_refund" ? "refunded" : "completed");
+    const [glyph,tone] = statusIcons[status] || ["info","progress"];
+    const cents = Number(simulation ? row.amount : row.amount_cents);
+    const positive = cents > 0 && !["pending","failed"].includes(status);
+    return {
+      name: simulation ? "Demo balans artırma" : row.reason || (type === "epoint_topup" ? "Epoint ilə balans artırılması" : "Balans əməliyyatı"),
+      time: simulation ? row.date : row.created_at,
+      amount: (positive ? "+" : "") + money(cents), cents, provider, method, glyph, tone,
+      label: simulation ? "Demo" : labels[status] || status,
+    };
+  }
+  function walletRows(rows, simulation) {
+    return `<div class="cd-ledger">${rows.map((row,index) => {
+      const entry = walletEntry(row,simulation);
+      return `<article>
+        <div><strong>${esc(entry.name)}</strong><small>${date(entry.time)}${row.order_number ? " · DGN-" + esc(row.order_number) : ""}</small></div>
+        <div><strong>${entry.amount}</strong><small data-tone="${entry.tone}">${esc(entry.label)}</small></div>
+        ${iconButton("eye", "Ətraflı bax", `data-wallet-entry="${index}" aria-haspopup="dialog"`)}
+      </article>`;
+    }).join("")}</div>`;
+  }
   function walletHistory() {
-    const simulation = state.historyMode === "demo",
-      rows = simulation ? demo.entries : summary.walletLedger;
-    if (!rows.length)
-      return empty(
-        simulation
-          ? "Demo tarixçəniz hələ boşdur"
-          : "Hələ balans əməliyyatı yoxdur",
-        simulation
-          ? "Yuxarıdan sınaq məbləği əlavə edib sistemi yoxlayın."
-          : "Real əməliyyatlarınız bu bölmədə görünəcək.",
-        "wallet-cards",
-      );
-    return `<div class="cd-table-wrap"><table><thead><tr><th>Əməliyyat / tarix</th><th>Məbləğ</th>${simulation?"":"<th>Əvvəlki balans</th><th>Yeni balans</th>"}<th>Status</th></tr></thead><tbody>${rows.slice(0,simulation?10:100).map(r=>`<tr><td><strong>${simulation?"Demo balans artırma":esc(r.reason)}</strong><small>${date(r.date||r.created_at)}${!simulation&&r.order_number?` · DGN-${esc(r.order_number)}`:""}</small>${!simulation?`<small>ID: ${esc(r.id)}</small>`:""}</td><td class="${Number(r.amount||r.amount_cents)>0?"cd-positive":""}">${Number(r.amount||r.amount_cents)>0?"+":""}${money(r.amount||r.amount_cents)}</td>${simulation?"":`<td>${money(r.balance_before_cents)}</td><td>${money(r.balance_after_cents)}</td>`}<td>${simulation?'<span class="cd-demo-tag">DEMO</span>':badge("completed")}</td></tr>`).join("")}</tbody></table></div>`;
+    const simulation = state.historyMode === "demo";
+    const rows = ledgerRows();
+    if (!rows.length) return empty(
+      simulation ? "Demo tarixçəniz hələ boşdur" : "Hələ balans əməliyyatı yoxdur",
+      simulation ? "Sınaq əməliyyatları burada görünəcək." : "Real əməliyyatlarınız bu bölmədə görünəcək.",
+      "wallet-cards",
+    );
+    return walletRows(rows, simulation);
+  }
+  let topups = [], topupPage = 1, topupMore = false;
+  function walletDialog(title, body, back = false) {
+    dialog.className = "cd-dialog cd-wallet-dialog";
+    dialog.setAttribute("aria-label", title);
+    dialog.innerHTML = `<header>${back ? iconButton("arrow-left","Tarixçəyə qayıt","data-topup-back") : ""}
+      <h2>${title}</h2>${iconButton("x","Bağla","data-cd-close")}</header>${body}`;
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+    dialog.querySelector("[data-cd-close]").focus({preventScroll:true});
+  }
+  const topupTitle = "Balans yükləmə tarixçəsi";
+  function showTopups() {
+    const simulation = state.walletMode === "demo";
+    const paging = topupPage > 1 || topupMore ? `<div class="cd-topup-pages">
+      ${iconButton("chevron-left","Əvvəlki səhifə",`data-topup-page="${topupPage-1}" ${topupPage === 1 ? "disabled" : ""}`)}
+      ${topupPage}
+      ${iconButton("chevron-right","Növbəti səhifə",`data-topup-page="${topupPage+1}" ${topupMore ? "" : "disabled"}`)}
+      </div>` : "";
+    walletDialog(simulation ? "Demo yükləmələri" : topupTitle,
+      (topups.length ? walletRows(topups, simulation) : empty("Yükləmə yoxdur","Balans yükləmələri burada görünəcək.","history")) + paging);
+  }
+  async function openTopups(page = 1) {
+    const version = ++detailToken;
+    if (state.walletMode === "demo") {
+      topups = demo.entries;
+      topupMore = false;
+      topupPage = 1;
+      showTopups();
+      return;
+    }
+    walletDialog(topupTitle,'<div class="cd-skeleton"></div>');
+    try {
+      const result = await api.request("customer/wallet/topup?page=" + page);
+      if (version !== detailToken || !dialog.open) return;
+      topups = result.items.map(row => ({...row,operation_type:"epoint_topup"}));
+      topupPage = page;
+      topupMore = result.hasMore;
+      showTopups();
+    } catch (e) {
+      if (version === detailToken && dialog.open)
+        walletDialog(topupTitle, empty("Tarixçə yüklənmədi",esc(e.message)) + button("Yenidən yoxla",`data-topup-page="${page}"`));
+    }
+  }
+  function walletReceipt(row, simulation, back = false) {
+    if (!row) return;
+    const entry = walletEntry(row,simulation);
+    const when = new Date(entry.time);
+    const zone = {timeZone:"Asia/Baku"};
+    const line = (name, value) => `<div><dt>${name}</dt><dd>${value}</dd></div>`;
+    const transactionId = row.topup_id ?? row.id;
+    const fee = row.fee_cents;
+    const total = fee != null ? money(entry.cents + Number(fee)) : entry.amount;
+    walletDialog("Əməliyyat qəbzi", `<div class="cd-receipt">
+      <div class="cd-receipt-sum"><span data-tone="${entry.tone}">${icon(entry.glyph)}</span>
+        <strong>${entry.amount}</strong></div>
+      <div class="cd-receipt-id"><small>Əməliyyat ID-si</small>
+        <div><code>${esc(transactionId)}</code>${copyValue(transactionId,"Əməliyyat ID-sini")}</div>
+        <small role="status" data-copy-status></small>
+      </div>
+      <dl>
+        ${entry.method ? line("Ödəniş üsulu", methodLogo(entry.provider) + esc(entry.method)) : ""}
+        ${line("Əməliyyat növü",esc(entry.name))}
+        ${row.topup_id ? line("Balans qeydi",esc(row.id)) : ""}
+        ${row.order_number ? line("Sifariş","DGN-" + esc(row.order_number)) : ""}
+        ${line("Məbləğ",entry.amount)}
+        ${fee != null ? line("Komissiya",money(fee)) : ""}
+        ${row.operation_type === "epoint_topup" && fee == null ? "" : line("Yekun məbləğ",total)}
+        ${row.balance_before_cents != null ? line("Əvvəlki balans",money(row.balance_before_cents)) : ""}
+        ${row.balance_after_cents != null ? line("Yeni balans",money(row.balance_after_cents)) : ""}
+        ${line("Tarix",when.toLocaleDateString("az-AZ",zone))}
+        ${line("Saat",when.toLocaleTimeString("az-AZ",zone))}
+        ${line("Status",`<span data-tone="${entry.tone}">${esc(entry.label)}</span>`)}
+      </dl>
+    </div>`,back);
   }
   function shell() {
     document.title = "Şəxsi kabinet — Digione.az";
@@ -833,51 +940,73 @@
       }
     };
   }
-  function listing(content, type) {
-    const f = state.filters[type] || {};
-    const statuses =
-      type === "orders"
-        ? [
-            "pending",
-            "payment_confirmed",
-            "preparing",
-            "delivering",
-            "failed",
-            "refund_pending",
-            "completed",
-            "cancelled",
-            "refunded",
-          ]
-        : type === "payments"
-          ? ["paid", "refunded"]
-          : ["unread", "read"];
-    const notifications = type === "notifications";
-    content.innerHTML = `${notifications ? `<div class="cd-bar"><h2>${icon("mail")}Oxunmamış <span data-inbox-count>${state.unread ?? 0}</span></h2>
-      ${button(icon("badge-check") + "Hamısını oxunmuş et", "data-read-all", "cd-button--soft")}</div>` : ""}
-      ${type === "payments" ? "<div data-payment-stats></div>" : ""}
-      <form class="cd-filters" data-list-filters><div>
-        ${type === "orders" ? `<label class="cd-filter-search">Sifariş axtarışı<input type="search" name="q" value="${esc(f.q || "")}" placeholder="Sifariş nömrəsi və ya məhsul"></label>` : ""}
-        <label>Status<select name="status"><option value="">Hamısı</option>
-          ${statuses.map(s => `<option value="${s}" ${f.status === s ? "selected" : ""}>${esc(labels[s] || { unread: "Oxunmamış", read: "Oxunmuş" }[s])}</option>`).join("")}
+  const iconButton = (glyph, label, attrs = "") =>
+    button(icon(glyph), `aria-label="${esc(label)}" title="${esc(label)}" ${attrs}`, "cd-button--soft cd-icon-action");
+
+  function inboxBar() {
+    return `<div class="cd-bar cd-inbox-bar">
+      <h2>${icon("mail")}Oxunmamış <span data-inbox-count>${state.unread ?? 0}</span></h2>
+      <div class="cd-inbox-tools">
+        ${iconButton("sliders-horizontal", "Bildiriş filtrləri", 'data-inbox-filter aria-haspopup="dialog" aria-controls="cd-inbox-filter" aria-expanded="false"')}
+        ${iconButton("check-check", "Hamısını oxundu et", `data-read-all ${state.unread ? "" : "disabled"}`)}
+      </div>
+    </div>
+    <dialog class="cd-inbox-filter" id="cd-inbox-filter" aria-labelledby="cd-filter-title">
+      <form>
+        <header><h2 id="cd-filter-title">Bildiriş filtrləri</h2>${iconButton("x","Bağla","data-filter-close")}</header>
+        <label>Status<select name="status">
+          <option value="">Hamısı</option><option value="unread">Oxunmamış</option><option value="read">Oxunmuş</option>
         </select></label>
-        ${notifications ? `<label>Bildiriş növü<select name="type"><option value="">Bütün növlər</option>
-          ${Object.entries(types).map(([id,[label]]) => `<option value="${id}" ${f.type === id ? "selected" : ""}>${label}</option>`).join("")}
-        </select></label>` : `<label>Başlanğıc<input type="date" name="from" value="${esc(f.from || "")}"></label>
-          <label>Son tarix<input type="date" name="to" value="${esc(f.to || "")}"></label>`}
-        <button class="cd-button cd-button--primary" type="submit">${icon("sliders-horizontal")}Tətbiq et</button>
-        ${button("Sıfırla", "data-reset-filters", "cd-button--soft")}
-      </div></form><div data-list-results aria-live="polite"><div class="cd-skeleton"></div></div>`;
-    content.querySelector("[data-reset-filters]")?.addEventListener("click", () => {
-      state.filters[type] = {};
-      state.pages[type] = 1;
-      listing(content, type);
-    });
-    content.querySelector("[data-list-filters]").onsubmit = (e) => {
-      e.preventDefault();
-      state.filters[type] = Object.fromEntries(new FormData(e.currentTarget));
-      state.pages[type] = 1;
-      fetchList(type);
+        <label>Bildiriş növü<select name="type"><option value="">Bütün növlər</option>
+          ${Object.entries(types).map(([id,[label]]) => `<option value="${id}">${label}</option>`).join("")}
+        </select></label>
+        <footer>${button("Sıfırla","data-reset-filters","cd-button--soft")}
+          <button class="cd-button cd-button--primary" type="submit">Tətbiq et</button>
+        </footer>
+      </form>
+    </dialog>`;
+  }
+  function bindInboxFilter(content) {
+    const trigger = content.querySelector("[data-inbox-filter]");
+    const panel = content.querySelector(".cd-inbox-filter");
+    const form = panel.querySelector("form");
+    function indicator() {
+      const active = Object.values(state.filters.notifications || {}).some(Boolean);
+      trigger.classList.toggle("is-filtered", active);
+      trigger.setAttribute("aria-label", active ? "Bildiriş filtrləri aktivdir" : "Bildiriş filtrləri");
+    }
+    indicator();
+    trigger.onclick = () => {
+      const filters = state.filters.notifications || {};
+      form.elements.status.value = filters.status || "";
+      form.elements.type.value = filters.type || "";
+      const bounds = trigger.getBoundingClientRect();
+      panel.style.setProperty("--filter-right", Math.max(12, innerWidth - bounds.right) + "px");
+      panel.style.setProperty("--filter-top", bounds.bottom + 8 + "px");
+      panel.showModal();
+      trigger.setAttribute("aria-expanded", "true");
     };
+    panel.onclose = () => trigger.setAttribute("aria-expanded", "false");
+    panel.onclick = e => { if (e.target === panel) panel.close(); };
+    form.querySelector("[data-filter-close]").onclick = () => panel.close();
+    function apply(filters) {
+      state.filters.notifications = filters;
+      state.pages.notifications = 1;
+      indicator();
+      panel.close();
+      fetchList("notifications");
+    }
+    form.querySelector("[data-reset-filters]").onclick = () => apply({});
+    form.onsubmit = e => {
+      e.preventDefault();
+      apply(Object.fromEntries(new FormData(form)));
+    };
+  }
+  function listing(content, type) {
+    content.innerHTML = `${type === "notifications" ? inboxBar() : ""}
+      ${type === "payments" ? "<div data-payment-stats></div>" : ""}
+      <div data-list-results aria-live="polite"><div class="cd-skeleton"></div></div>`;
+    if (type === "notifications") bindInboxFilter(content);
     content
       .querySelector("[data-read-all]")
       ?.addEventListener("click", async (e) => {
@@ -893,7 +1022,7 @@
         } catch (e) {
           error(content.querySelector("[data-list-results]"), e);
         } finally {
-          b.disabled = false;
+          b.disabled = !state.unread;
         }
       });
     fetchList(type);
@@ -943,11 +1072,12 @@
           `<div class="cd-pagination"><span>${data.total} nəticə</span><div>${button(icon("chevron-left"), `data-cd-page="${state.pages[type] - 1}" aria-label="Əvvəlki səhifə" ${state.pages[type] <= 1 ? "disabled" : ""}`, "cd-button--soft")}<span>${state.pages[type]}</span>${button(icon("chevron-right"), `data-cd-page="${state.pages[type] + 1}" aria-label="Növbəti səhifə" ${state.pages[type] * data.limit >= data.total ? "disabled" : ""}`, "cd-button--soft")}</div></div>`
         : empty(
             type === "orders"
-              ? (Object.values(state.filters.orders || {}).some(Boolean) ? "Uyğun sifariş tapılmadı" : "Hələ sifarişiniz yoxdur")
+              ? "Hələ sifarişiniz yoxdur"
               : type === "payments"
                 ? "Ödəniş əməliyyatı tapılmadı"
                 : "Bütün yeniliklər buraya gələcək",
-            "Filtrləri dəyişdirə və ya daha sonra yenidən yoxlaya bilərsiniz.",
+            type === "notifications" ? "Filtrləri dəyişdirə və ya daha sonra yenidən yoxlaya bilərsiniz."
+              : type === "orders" ? "Sifarişləriniz burada görünəcək." : "Ödənişləriniz burada görünəcək.",
             type === "orders"
               ? "package-check"
               : type === "payments"
@@ -976,8 +1106,26 @@
     return `<span class="cd-tag" data-state="${esc(status)}">${icon(glyph)}${esc(label || status)}</span>`;
   }
   let paymentPage = [];
-  function detailButton(id, index) {
-    return button("Ətraflı bax " + icon("chevron-right"), `data-cd-order="${esc(id)}" ${index == null ? "" : 'data-payment-index="' + index + '"'}`, "cd-button--soft");
+  const statusIcons = {
+    completed: ["circle-check", "success"], paid: ["circle-check", "success"],
+    pending: ["clock", "waiting"], unpaid: ["clock", "waiting"], refund_pending: ["clock", "waiting"],
+    payment_confirmed: ["loader", "progress"], preparing: ["loader", "progress"], delivering: ["loader", "progress"],
+    failed: ["circle-x", "error"], cancelled: ["ban", "cancelled"], refunded: ["undo", "refund"],
+  };
+  const methodLogo = provider => {
+    const file = provider === "epoint" ? "epoint.svg" :
+      ["wallet","wallet_refund"].includes(provider) ? "digione-mark-dark.png" : "";
+    return file ? `<img class="cd-method-logo" src="/assets/brands/${file}" alt="">` : "";
+  };
+  function recordActions(status, cents, id, index) {
+    const [glyph, tone] = statusIcons[status] || ["info", "cancelled"];
+    const label = labels[status] || status;
+    return `${statusTag(status)}
+      <strong>${money(cents)}</strong>
+      ${iconButton(glyph, label, `data-record-status data-tone="${tone}" aria-expanded="false"`)}
+      ${button(`<span>Ətraflı bax ${icon("chevron-right")}</span>${icon("eye")}`,
+        `aria-label="Ətraflı bax" data-cd-order="${esc(id)}" ${index == null ? "" : 'data-payment-index="' + index + '"'}`,
+        "cd-button--soft cd-detail-action")}`;
   }
   function orderRows(rows) {
     return `<div class="cd-records">${rows.map(o => `<article class="cd-surface cd-purchase">
@@ -987,22 +1135,18 @@
           <small>${esc(methods[o.payment_method] || "Ödəniş provayderi")} · ${o.items.reduce((sum, item) => sum + Number(item.quantity), 0)} ədəd</small>
         </div>
       </div>
-      ${statusTag(o.status)}
-      <strong>${money(o.total_cents)}</strong>
-      ${detailButton(o.id)}
+      ${recordActions(o.status, o.total_cents, o.id)}
     </article>`).join("")}</div>`;
   }
   function paymentRows(rows) {
     paymentPage = rows;
     return `<div class="cd-records">${rows.map((p,index) => `<article class="cd-surface cd-payment">
-      <div class="cd-record-head"><span class="cd-tile">${icon(p.status === "refunded" ? "arrow-down" : "arrow-up-right")}</span>
+      <div class="cd-record-head"><span class="cd-tile">${methodLogo(p.provider)}${icon(p.status === "refunded" ? "arrow-down" : "arrow-up-right")}</span>
         <div><small>DGN-${esc(p.number)} · ${date(p.verified_at)}</small>
           <h3>${esc(methods[p.provider] || p.provider)}</h3><small>${esc(p.reference)}</small>
         </div>
       </div>
-      ${statusTag(p.status)}
-      <strong>${money(p.amount_cents)}</strong>
-      ${detailButton(p.order_id,index)}
+      ${recordActions(p.status, p.amount_cents, p.order_id, index)}
     </article>`).join("")}</div>`;
   }
   function notificationRows(rows) {
@@ -1085,6 +1229,11 @@
   }
   dialog.addEventListener("click", async (e) => {
     if (e.target.closest("[data-cd-close]")) dialog.close();
+    const action = e.target.closest("button");
+    if (action?.hasAttribute("data-topup-back")) return showTopups();
+    if (action?.dataset.topupPage) return openTopups(Number(action.dataset.topupPage));
+    if (action?.dataset.walletEntry != null)
+      return walletReceipt(topups[action.dataset.walletEntry], state.walletMode === "demo", true);
     const copy = e.target.closest("[data-copy-value]");
     if (!copy) return;
     const status = dialog.querySelector("[data-copy-status]");
@@ -1130,14 +1279,18 @@
       }
       return;
     }
+    if (b.hasAttribute("data-wallet-history")) return openTopups();
+    if (b.dataset.walletEntry != null)
+      return walletReceipt(ledgerRows()[b.dataset.walletEntry],state.historyMode === "demo");
     if (b.dataset.walletMode) {
-      state.walletMode = b.dataset.walletMode;
+      state.walletMode = state.historyMode = b.dataset.walletMode;
       wallet();
       return;
     }
     if (b.dataset.historyMode) {
       state.historyMode = b.dataset.historyMode;
-      wallet();
+      root.querySelectorAll("[data-history-mode]").forEach(el => el.setAttribute("aria-pressed",String(el === b)));
+      root.querySelector("[data-wallet-rows]").innerHTML = walletHistory();
       return;
     }
     if (b.dataset.amount) {
@@ -1147,6 +1300,12 @@
       root
         .querySelectorAll("[data-amount]")
         .forEach((n) => n.setAttribute("aria-pressed", String(n === b)));
+      return;
+    }
+    if (b.hasAttribute("data-record-status")) {
+      const expanded = b.getAttribute("aria-expanded") === "true";
+      root.querySelectorAll('[data-record-status][aria-expanded="true"]').forEach(el => el.setAttribute("aria-expanded", "false"));
+      b.setAttribute("aria-expanded", String(!expanded));
       return;
     }
     if (b.dataset.cdOrder) {
