@@ -38,10 +38,10 @@
     if (order.payment_status === "failed" || order.status === "failed") return "failed";
     return "pending";
   }
-  function hero(state, celebrate = false) {
+  function hero(state, celebrate = false, explanation = "") {
     const [glyph, heading, description] = stateInfo[state];
     const confetti = celebrate && state === "paid" ? `<canvas class="ct-result-confetti" aria-hidden="true"></canvas>` : "";
-    return `${confetti}<header class="ct-result-hero${celebrate && state === "paid" ? " ct-result-celebrate" : ""}"><div class="ct-result-orbit" aria-hidden="true"><i></i><i></i><span class="ct-result-symbol">${state === "paid" ? '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M15 33l11 11 24-24" pathLength="1" stroke-linecap="round" stroke-linejoin="round"/></svg>' : icon(glyph)}</span></div><h1 tabindex="-1" data-result-heading>${heading}</h1><p>${description}</p>${state === "test" ? '<span class="ct-result-test-label">TEST · REAL ÖDƏNİŞ DEYİL</span>' : ""}</header>`;
+    return `${confetti}<header class="ct-result-hero${celebrate && state === "paid" ? " ct-result-celebrate" : ""}"><div class="ct-result-orbit" aria-hidden="true"><i></i><i></i><span class="ct-result-symbol">${state === "paid" ? '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M15 33l11 11 24-24" pathLength="1" stroke-linecap="round" stroke-linejoin="round"/></svg>' : icon(glyph)}</span></div><h1 tabindex="-1" data-result-heading>${heading}</h1><p>${esc(explanation || description)}</p>${state === "test" ? '<span class="ct-result-test-label">TEST · REAL ÖDƏNİŞ DEYİL</span>' : ""}</header>`;
   }
   function thumb(item) {
     const value=String(item.image||item.catalog_image||"");
@@ -91,7 +91,7 @@
     return `<section class="ct-result-receipt"><header><span class="ct-result-section-icon">${icon(stageIcons[status] || "file-check")}</span><div class="ct-ticket-id"><h2>Sifariş nömrəsi</h2>
           <div><strong>${esc(number)}</strong><button type="button" data-ticket-copy aria-label="Sifariş nömrəsini kopyala" title="Kopyala">${icon("copy")}${icon("circle-check")}</button></div>
         </div><span class="ct-result-status-pill" data-status="${esc(status)}">${icon(stageIcons[status] || "info")} ${esc(labels[status] || status)}</span></header>
-        <dl class="ct-result-meta">${detail("Sifariş tarixi",date(order.created_at))}${order.payment_method?`<div><dt>${icon("wallet-cards")}Ödəniş üsulu</dt><dd>${logo?`<img class="ct-receipt-logo" src="/assets/brands/${logo}" alt="">`:""}${esc(methods[order.payment_method] || "Ödəniş provayderi")}</dd></div>`:""}${detail("Ödəniş statusu", labels[order.payment_status] || order.payment_status,"shield-check")}${detail("Sifariş statusu",labels[order.status] || order.status,"package-check")}</dl>
+        <dl class="ct-result-meta">${detail("Sifariş tarixi",date(order.created_at))}${order.payment_method?`<div><dt>${icon("wallet-cards")}Ödəniş üsulu</dt><dd>${logo?`<img class="ct-receipt-logo" src="/assets/brands/${logo}" alt="">`:""}${esc(order.epointWidget ? "Epoint · Apple Pay / Google Pay" : methods[order.payment_method] || "Ödəniş provayderi")}</dd></div>`:""}${detail("Ödəniş statusu", labels[order.payment_status] || order.payment_status,"shield-check")}${detail("Sifariş statusu",labels[order.status] || order.status,"package-check")}</dl>
         <h3>Alınan məhsullar</h3><ul class="ct-result-items">${rows(order.items || [])}</ul>
         <div class="ct-result-deductions">
           ${order.subtotal_cents!=null?`<div><span>Məhsulların qiyməti</span><b>${money(order.subtotal_cents)}</b></div>`:""}
@@ -104,13 +104,45 @@
         ${order.gift ? '<a class="ct-result-gift" href="/profile?tab=gifts">Hədiyyəni idarə et '+icon("arrow-right")+'</a>' : ""}
       </section>`;
   }
+  function declined(reason) {
+    return (reason || "İmtinanın konkret səbəbi məlum deyil.") +
+      " Kartınızdan pul çıxılıbsa, təkrar ödəniş etmədən dəstəyə müraciət edin.";
+  }
+  function topupMarkup(result, waiting = false) {
+    const { status, amountCents, feeCents, createdAt, failureReason } = result;
+    const paid = status === "paid";
+    const heading = paid ? "paid" : status === "failed" ? "epointFailed" :
+      status === "pending" ? "epointPending" : status;
+    const explanation = paid ? `Epoint ödənişi təsdiqlədi. Balansınıza ${money(amountCents)} əlavə olundu.` :
+      status === "failed" ? declined(failureReason) :
+      status === "checking" ? "Balans artırma əməliyyatının nəticəsini yoxlayırıq." :
+      status === "pending" && !waiting ? "Epoint-dən hələ cavab gəlməyib. Təkrar ödəniş etmədən statusu bir az sonra yoxlayın." : "";
+    return `<div class="ct-result-page ct-result-transient" data-result-state="${status}">
+      ${hero(heading, false, explanation)}
+      ${waiting ? '<span class="ct-pay-spinner" aria-hidden="true"></span>' : ""}
+      <section class="ct-result-receipt">
+        <header><span class="ct-result-section-icon">${icon("wallet-cards")}</span><h2>Balans artırma</h2></header>
+        ${amountCents != null ? `<dl class="ct-result-meta">
+          ${detail("Tarix",date(createdAt))}${detail("Ödəniş üsulu","Epoint","credit-card")}
+          ${detail("Məbləğ",money(amountCents),"wallet-cards")}${feeCents != null ? detail("Komissiya",money(feeCents),"percent") : ""}
+        </dl>${feeCents != null ? `<div class="ct-result-amount"><span>${paid ? "Ödənilmiş məbləğ" : "Yekun məbləğ"}</span><strong>${money(amountCents + feeCents)}</strong></div>` : ""}` : ""}
+        <nav class="ct-result-actions">
+          <a class="ct-result-btn ct-result-primary" href="/balance">${icon("wallet-cards")} Balansıma qayıt</a>
+          ${!waiting && ["pending","error"].includes(status) ? '<button class="ct-result-btn" data-topup-refresh type="button">Yenidən yoxla</button>' :
+            paid ? '<a class="ct-result-btn" href="/#all-products">Alış-verişə davam et</a>' : '<a class="ct-result-btn" href="/support">Dəstəyə müraciət et</a>'}
+        </nav>
+      </section></div>`;
+  }
   function orderMarkup(order, { instructions = "", celebrate = false } = {}) {
     const state = stateFor(order), number = "DGN-" + order.number;
     const tracking = trackingMarkup(order, number);
     const heading = order.payment_method === "wallet" && state === "paid" && !celebrate ? "receipt"
       : order.payment_method === "epoint" && state === "failed" ? "epointFailed"
       : order.payment_method === "epoint" && state === "pending" ? "epointPending" : state;
-    return `<div class="ct-result-page" data-order-result="${esc(order.payment_status)}" data-result-state="${state}">${hero(heading, celebrate)}
+    const explanation = heading === "epointFailed" ? declined(order.failure_reason) :
+      order.payment_method === "epoint" && state === "paid" ?
+        `Epoint ${money(order.total_cents)} məbləğində ödənişi təsdiqlədi. ${number} nömrəli sifarişiniz qəbul edildi.` : "";
+    return `<div class="ct-result-page" data-order-result="${esc(order.payment_status)}" data-result-state="${state}">${hero(heading, celebrate, explanation)}
       ${receiptMarkup(order,{instructions})}${tracking}</div>`;
   }
   function sandboxMarkup(payment) {
@@ -214,5 +246,5 @@
     }
     requestAnimationFrame(frame);
   }
-  window.DigioneCheckoutResult = Object.freeze({receiptMarkup,trackingMarkup,bindReceipt, stateFor, orderMarkup, sandboxMarkup, statusMarkup});
+  window.DigioneCheckoutResult = Object.freeze({receiptMarkup,trackingMarkup,bindReceipt, stateFor, orderMarkup, topupMarkup, sandboxMarkup, statusMarkup});
 })();

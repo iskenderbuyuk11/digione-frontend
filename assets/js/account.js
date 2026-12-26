@@ -108,7 +108,10 @@
         if (!order && ["success", "error"].includes(params.get("epoint"))) {
           try {
             const saved = JSON.parse(sessionStorage.getItem("digione-epoint"));
-            if (saved?.customer === customer.id && saved.expires > Date.now()) order = saved.id;
+            if (saved?.customer === customer.id && saved.expires > Date.now()) {
+              if (saved.topup) return location.replace("/balance?topup=" + encodeURIComponent(saved.id));
+              order = saved.id;
+            }
           } catch {}
           if (!order) {
             resultContent().innerHTML = window.DigioneCheckoutResult.statusMarkup("unknown");
@@ -377,6 +380,11 @@
       openOrder(id,{background:true});
     },delay);
   }
+  window.addEventListener("message", event => {
+    const frame = root.querySelector("[data-epoint-widget]");
+    if (frame && event.origin === "https://epoint.az" && event.source === frame.contentWindow && event.data?.status)
+      openOrder(frame.dataset.epointWidget, {background:true});
+  });
   async function openOrder(id, { background = false, fromTracking = false } = {}) {
     clearTimeout(resultTimer);
     const version = ++resultVersion, content=resultContent(), ui=window.DigioneCheckoutResult;
@@ -416,6 +424,16 @@
           if (version !== resultVersion) return;
         }
         content.innerHTML=ui.orderMarkup(o,{instructions:summary.paymentInstructions,celebrate});
+        if (state === "pending" && o.widgetUrl) {
+          const frame = document.createElement("iframe");
+          frame.title = "Apple Pay / Google Pay";
+          frame.allow = "payment";
+          frame.width = "100%";
+          frame.height = "400";
+          frame.dataset.epointWidget = o.id;
+          frame.src = o.widgetUrl;
+          content.prepend(frame);
+        }
         document.title=content.querySelector("[data-result-heading]").textContent+" — Digione.az";
         bindResult(content,()=>openOrder(id),!background);
         ui.bindReceipt(content);

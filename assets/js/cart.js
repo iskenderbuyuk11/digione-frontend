@@ -29,6 +29,7 @@
   function paymentCards(methods, pending = [], selected = "", name = "paymentMethod", formId = "") {
     const details = {
       wallet: ["wallet-cards", "Hesabındakı vəsaitlə dərhal ödə"],
+      epoint_widget: ["wallet-cards", "Cihazındakı rəqəmsal cüzdanla ödə"],
       epoint: ["wallet-cards", "Bank kartı ilə ödəniş"],
       fizza: ["wallet-cards", "Fizza Pay vasitəsilə ödəniş"],
       manual: ["building-2", "Köçürmə məlumatları sifarişdən sonra göstəriləcək"],
@@ -676,7 +677,7 @@
           await options.onSubmit({
             ...body,
             paymentMethod: selected.id,
-            ...(["wallet","epoint"].includes(selected.id) ? {expectedTotalCents:approvedTotalCents} : {}),
+            ...(["wallet","epoint","epoint_widget"].includes(selected.id) ? {expectedTotalCents:approvedTotalCents} : {}),
             ...(Object.keys(gameAccounts).length
               ? {
                   gameAccounts,

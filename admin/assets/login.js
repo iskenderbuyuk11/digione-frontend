@@ -44,11 +44,13 @@ form.addEventListener("submit", async (event) => {
   button.disabled = true;
   try {
     const values = Object.fromEntries(new FormData(form));
+    if(challenge && form.elements.devicePassword && !values.devicePassword)
+      throw new Error("Yeni cihazı təsdiqləmək üçün şifrənizi yenidən yazın.");
     const result = await api(
       "auth/admin/" + (challenge ? "mfa-login" : setup ? "setup" : "login"),
       {
         method: "POST",
-        body: challenge ? { challenge, code: values.code } : values,
+        body: challenge ? { challenge, code: values.code, devicePassword:values.devicePassword, trustDevice:values.trustDevice==="on" } : values,
       },
     );
     if (result.mfaRequired) {
@@ -59,7 +61,12 @@ form.addEventListener("submit", async (event) => {
       document.querySelector("[data-login-title]").textContent =
         "İki mərhələli təsdiq";
       buttonLabel.textContent = "Təsdiqlə";
-      form.elements.code.focus();
+      if(result.newDevice) {
+        document.querySelector("[data-login-description]").textContent="Yeni cihazdır. Şifrənizi yenidən yazın və təsdiq kodunu daxil edin.";
+        document.querySelector("[data-mfa-fields]").insertAdjacentHTML("afterbegin",`<label>Şifrəni təsdiqlə<input type="password" name="devicePassword" autocomplete="current-password" required maxlength="128"></label>
+          <label><input name="trustDevice" type="checkbox"> Bu şəxsi cihazı 30 gün yadda saxla</label>`);
+        form.elements.devicePassword.focus();
+      } else form.elements.code.focus();
     } else
       location.assign(
         result.mfaEnrollmentRequired ? adminPath("mfa-enroll") : adminPath(),

@@ -76,7 +76,7 @@ Header always set Cache-Control "no-cache, max-age=0, must-revalidate"
 </FilesMatch>
 Header always set X-Content-Type-Options "nosniff"
 Header always set Referrer-Policy "strict-origin-when-cross-origin"
-Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://api.digione.az; connect-src 'self' https://api.digione.az wss://api.digione.az; img-src 'self' data: https:; media-src 'self' https:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://api.digione.az; connect-src 'self' https://api.digione.az wss://api.digione.az; img-src 'self' data: https:; media-src 'self' https:; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-src 'self' https://epoint.az; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
 </IfModule>
 
 <IfModule mod_deflate.c>

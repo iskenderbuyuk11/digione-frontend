@@ -1,3 +1,4 @@
+import {protectPanel,myDevices,securityPage} from "./panel-security.js?v=1";
 import { exportButton } from "./admin-exports.js?v=1";
 import { inventoryDialog } from "./inventory-dialog.js?v=1";
 import {
@@ -288,9 +289,7 @@ async function render() {
         () => version === loadVersion,
       );
     } else if (module.id === "security-history") {
-      const { securityHistoryPage } =
-        await import("./security-history.js?v=4d48ea9494b6");
-      await securityHistoryPage(
+      await securityPage(
         main,
         (extra = "", subtitle = "") =>
           heading(
@@ -609,7 +608,8 @@ function rowActions(module, row) {
       ico("eye", "detail", "Müştəriyə bax") +
       (canEditWallet()
         ? ico("wallet-cards", "wallet-edit", "Balansı redaktə et")
-        : "")
+        : "") +
+      (allowed("customers","delete") ? ico("trash-2","customer-delete","Hesabı sil") : "")
     );
   return (
     ico("eye", "edit", "Bax və ya redaktə et") +
@@ -1356,6 +1356,9 @@ async function command(name, node) {
         localStorage.setItem("digione-admin-theme", theme);
       break;
     }
+    case "my-devices":
+      myDevices();
+      break;
     case "logout":
       if (!(await canLeave())) return;
       await api("auth/admin/logout", { method: "POST" });
@@ -1512,6 +1515,19 @@ async function rowAction(action, id) {
           [{ label: "Bağla" }],
         );
       break;
+    case "customer-delete":
+      return modal("Müştəri hesabını sil",
+        `<p><strong>${esc(row.name)}</strong> · ${esc(row.email)}</p>
+        <p>Hesabın giriş məlumatları silinəcək və bütün sessiyalar bağlanacaq. Əməliyyat tarixçəsi anonim hesabla saxlanacaq. Bu əməliyyatı geri qaytarmaq olmur.</p>
+        <label>Təsdiq üçün <strong>${esc(row.public_id)}</strong> hesab ID-sini yazın
+          <input data-confirm-customer inputmode="numeric" autocomplete="off"></label>`,
+        [{label:"Ləğv et"}, {label:"Hesabı sil",style:"a-button--danger",run:async dialog => {
+          const confirmId = dialog.querySelector("[data-confirm-customer]").value.trim();
+          if (confirmId !== String(row.public_id)) throw new Error("Hesab ID-si uyğun gəlmir.");
+          await api("admin/customers/"+encodeURIComponent(id), {method:"DELETE",body:{confirmId}});
+          toast("Müştəri hesabı silindi.");
+          render();
+        }}]);
     case "wallet-edit":
       await walletDialog(id);
       break;
@@ -1740,6 +1756,7 @@ try {
   if (!session.admin) {
     location.replace(adminPath("login"));
   } else {
+    protectPanel(session);
     state.user = session.admin;
     restoreFilters(
       location.pathname.slice(adminBase.length).split("/").filter(Boolean)[0],

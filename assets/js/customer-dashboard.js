@@ -148,8 +148,9 @@
   }
   function getDemo() {
     try {
+      sessionStorage.removeItem("digione-wallet-demo:" + summary.customer.id);
       const d = JSON.parse(
-        sessionStorage.getItem("digione-wallet-demo:" + summary.customer.id) ||
+        sessionStorage.getItem("digione-wallet-demo:v2:" + summary.customer.id) ||
           "null",
       );
       if (
@@ -164,7 +165,7 @@
   function saveDemo() {
     try {
       sessionStorage.setItem(
-        "digione-wallet-demo:" + summary.customer.id,
+        "digione-wallet-demo:v2:" + summary.customer.id,
         JSON.stringify(demo),
       );
     } catch {}
@@ -224,38 +225,63 @@
         key ||= sessionStorage.getItem(storageKey(cents)) || crypto.randomUUID();
         sessionStorage.setItem(storageKey(cents),key);
         const data=await api.request(path,{method:"POST",body:{requestKey:key,paymentMethod:choice,amountCents:cents,expectedTotalCents:selected().totalCents}});
+        try {
+          sessionStorage.setItem("digione-epoint",JSON.stringify({
+            topup:true,id:data.id,customer:summary.customer.id,expires:Date.now()+30*60000,
+          }));
+        } catch {}
         location.assign(data.redirectUrl || "/balance?topup="+encodeURIComponent(data.id));
       }catch(err){notice.textContent=err.message;busy=false;sync();}
     };
-    const url=new URL(location.href),id=url.searchParams.get("topup");
-    if(!id) {refresh();return;}
-    busy=true;sync();
-    notice.textContent="Epoint təsdiqi gözlənilir…";
-    async function poll(attempt=0) {
-      if(!panel.isConnected)return;
-      try {
-        const result=await api.request(path+"/"+encodeURIComponent(id));
-        if(!panel.isConnected)return;
-        if(result.status==="pending"){
-          if(attempt<10) {setTimeout(()=>poll(attempt+1),2500);return;}
-          notice.textContent="Təsdiq hələ gəlməyib. Balansı yoxlamaq üçün səhifəni yeniləyin.";
-        } else {
-          sessionStorage.removeItem(storageKey(result.amountCents));
-          url.searchParams.delete("topup");
-          history.replaceState(history.state,"",url);
-          if(result.status==="paid"){
-            summary=await api.request("customer/summary");
-            document.dispatchEvent(new Event("digione:wallet-change"));
-            wallet();
-            root.querySelector("[data-bank-status]").textContent=money(result.amountCents)+" balansınıza əlavə edildi.";
-            return;
-          }
-          notice.textContent="Ödəniş təsdiqlənmədi.";
+    refresh();
+  }
+  function topupReturnId() {
+    const url = new URL(location.href);
+    let id = url.searchParams.get("topup");
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("digione-epoint"));
+      if (saved?.topup && saved.customer === summary.customer.id && (!id || saved.id === id)) {
+        sessionStorage.removeItem("digione-epoint");
+        if (!id && saved.expires > Date.now()) {
+          id = saved.id;
+          url.searchParams.set("topup", id);
+          history.replaceState(history.state, "", url);
         }
-      }catch(err){notice.textContent=err.message;}
-      busy=false;refresh();
+      }
+    } catch {}
+    return id;
+  }
+  async function showTopup(id) {
+    root.classList.add("ct-checkout-host");
+    const render = (result, waiting = false) => {
+      root.innerHTML = window.DigioneCheckoutResult.topupMarkup(result, waiting);
+      const title = root.querySelector("[data-result-heading]");
+      document.title = title.textContent + " — Digione.az";
+      title.focus({preventScroll:true});
+      root.querySelector("[data-topup-refresh]")?.addEventListener("click", () => showTopup(id));
+    };
+    render({status:"checking"}, true);
+    window.scrollTo({top:0,behavior:"instant"});
+    for (let attempt = 0; attempt <= 20; attempt++) {
+      let result;
+      try {
+        result = await api.request("customer/wallet/topup/" + encodeURIComponent(id));
+      } catch (err) {
+        if (err.status === 401) return secureRedirect();
+        return render({status:"error"});
+      }
+      if (result.status === "pending") {
+        if (attempt === 20) return render(result);
+        if (!attempt) render(result, true);
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        continue;
+      }
+      if (!["paid","failed"].includes(result.status)) return render({status:"error"});
+      try { sessionStorage.removeItem("dg-funding:" + summary.customer.id + ":" + result.amountCents); } catch {}
+      render(result);
+      if (result.status === "paid") document.dispatchEvent(new Event("digione:wallet-change"));
+      return;
     }
-    poll();
   }
   function wallet() {
     document.title = "Balans — Digione.az";
@@ -458,6 +484,7 @@
         ${row.balance_after_cents != null ? line("Yeni balans",money(row.balance_after_cents)) : ""}
         ${line("Tarix",when.toLocaleDateString("az-AZ",zone))}
         ${line("Saat",when.toLocaleTimeString("az-AZ",zone))}
+        ${row.status === "failed" && row.failure_reason ? line("İmtina səbəbi",esc(row.failure_reason)) : ""}
         ${line("Status",`<span data-tone="${entry.tone}">${esc(entry.label)}</span>`)}
       </dl>
     </div>`,back);
@@ -1386,7 +1413,11 @@
       }
       await reloadSummary();
       getDemo();
-      if (pagePath === "/balance") wallet();
+      if (pagePath === "/balance") {
+        const id = topupReturnId();
+        if (id) return await showTopup(id);
+        wallet();
+      }
       else shell();
     } catch (e) {
       if (e.status === 401) {
