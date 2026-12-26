@@ -70,7 +70,7 @@
     const logo = /^\/(assets|uploads)\/[a-zA-Z0-9_./-]+$/.test(settings.logo || "") &&
       !/\/digione-mark-(light|dark)\.png$/.test(settings.logo)
       ? settings.logo
-      : "/assets/brands/digione-mark-dark.png?v=violet-1";
+      : "/assets/brands/digione-mark-dark.png?v=gold-1";
     return `<svg viewBox="0 0 500 500" class="rw-wheel-svg" role="img" aria-label="Şans çarxının mükafat sektorları"><circle cx="250" cy="256" r="235" fill="#080808"/><circle cx="250" cy="250" r="233" fill="#181818" stroke="#ffd600" stroke-width="6"/><g class="rw-wheel-disc">${paths}</g><circle cx="250" cy="250" r="213" fill="none" stroke="#ffd60070" stroke-width="2"/><circle cx="250" cy="250" r="53" fill="#111" stroke="#ffd600" stroke-width="4"/><image href="${esc(window.DigioneRuntime?.asset(logo) || logo)}" x="219" y="219" width="62" height="62"/>${Array.from({ length: 32 }, (_, i) => `<circle cx="${250 + 224 * Math.cos((i * Math.PI) / 16)}" cy="${250 + 224 * Math.sin((i * Math.PI) / 16)}" r="2" fill="#ffe675"/>`).join("")}</svg>`;
   }
   function cards(systems, compact = false) {

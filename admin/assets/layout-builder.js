@@ -888,7 +888,7 @@ export async function layoutBuilderPage(main, headingHtml, module, ctx) {
     const fg = state.textColor || (isDark ? "#f5f6f8" : "#16171c");
     const accent = state.accentColor || "#ffcf27";
     const logoSrc = (!isMob && ((isDark ? state.logoDark : state.logoLight) || state.logo))
-      || `/assets/brands/digione-${isMob ? "mark" : "wordmark"}-${isDark ? "dark" : "light"}.png?v=violet-1`;
+      || `/assets/brands/digione-${isMob ? "mark" : "wordmark"}-${isDark ? "dark" : "light"}.png?v=gold-1`;
     const logoH = isMob ? state.mobileLogoHeight : state.logoHeight;
     const activeLinks = state.links.filter((l) => l.active && l.label.trim());
     const cats = (ctx.meta?.categories || []).filter((c) =>

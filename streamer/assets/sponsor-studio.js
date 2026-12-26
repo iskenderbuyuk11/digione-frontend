@@ -5,7 +5,7 @@ import {
   copy,
   widgetLink,
   url,
-} from "./shared.js?v=8a316ff8cdb4";
+} from "./shared.js?v=e642e90e3096";
 import {
   sponsorDefaults,
   sponsorConfig,

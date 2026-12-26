@@ -8,8 +8,8 @@ import {
   modal,
 } from "./ui.js?v=bfeb11417de5";
 import { registerPageGuard } from "./workspace.js?v=a1fc5a866921";
-import { mountWidget } from "/streamer-assets/widget-renderer.js?v=1477fca8d43c";
-import { defaults } from "/streamer-assets/shared.js?v=8a316ff8cdb4";
+import { mountWidget } from "/streamer-assets/widget-renderer.js?v=7898fb433893";
+import { defaults } from "/streamer-assets/shared.js?v=e642e90e3096";
 
 const formats = {
   sponsor: [
@@ -139,7 +139,7 @@ export async function widgetManagement(
   const styles = [
     "/streamer-assets/widget.css?v=aa1f06fb33a6",
     "/streamer-assets/sponsor-widget.css?v=sponsor-1",
-    "/assets/css/brand-logos.css?v=283d3d502e1b",
+    "/assets/css/brand-logos.css?v=d61012171b64",
   ];
   const stylesReady = Promise.all(
     styles.map(
@@ -170,7 +170,7 @@ export async function widgetManagement(
         kind +
         "-" +
         theme +
-        ".png?v=violet-1";
+        ".png?v=gold-1";
       if (img.getAttribute("src") !== src) img.setAttribute("src", src);
     });
   };

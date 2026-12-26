@@ -14,10 +14,10 @@ import {
   copy,
   confirmAction,
   widgetLink,
-} from "./shared.js?v=8a316ff8cdb4";
-import { mountWidget } from "./widget-renderer.js?v=1477fca8d43c";
+} from "./shared.js?v=e642e90e3096";
+import { mountWidget } from "./widget-renderer.js?v=7898fb433893";
 import { sponsorDefaults } from "./sponsor-config.js?v=part2-20261209-r1";
-import { sponsorStudio } from "./sponsor-studio.js?v=1257c29043dd";
+import { sponsorStudio } from "./sponsor-studio.js?v=3178a13491d0";
 const root = document.querySelector("#app");
 const fragment = new URLSearchParams(location.hash.slice(1)),
   handoff = fragment.get("handoff") || "",

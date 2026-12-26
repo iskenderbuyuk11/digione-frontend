@@ -1,9 +1,9 @@
-import { esc, money, defaults, apiUrl } from "./shared.js?v=8a316ff8cdb4";
+import { esc, money, defaults, apiUrl } from "./shared.js?v=e642e90e3096";
 import { mountSponsor } from "./sponsor-widget.js?v=part2-20261209-r1";
 const mark = () =>
-  '<img class="dg-logo " data-digione-logo="wordmark" src="/assets/brands/digione-wordmark-dark.png?v=violet-1" width="820" height="218" alt="Digione">';
+  '<img class="dg-logo " data-digione-logo="wordmark" src="/assets/brands/digione-wordmark-dark.png?v=gold-1" width="820" height="218" alt="Digione">';
 const emblem = () =>
-  '<img class="dg-logo " data-digione-logo="mark" src="/assets/brands/digione-mark-dark.png?v=violet-1" width="440" height="440" alt="Digione">';
+  '<img class="dg-logo " data-digione-logo="mark" src="/assets/brands/digione-mark-dark.png?v=gold-1" width="440" height="440" alt="Digione">';
 export function mountWidget(host, data, { preview = false } = {}) {
   if (data.type === "sponsor") return mountSponsor(host, data.config);
   const c = { ...defaults, ...data.config },

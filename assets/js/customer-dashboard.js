@@ -1097,7 +1097,7 @@
     }
   }
   function thumbnail(path) {
-    const src = window.DigioneRuntime?.asset(path) || path || "/assets/brands/digione-mark-light.png?v=violet-1";
+    const src = window.DigioneRuntime?.asset(path) || path || "/assets/brands/digione-mark-light.png?v=gold-1";
     return `<img loading="lazy" width="58" height="58" alt="" src="${esc(src)}">`;
   }
   function statusTag(status, label = labels[status]) {
@@ -1115,7 +1115,7 @@
   };
   const methodLogo = provider => {
     const file = provider === "epoint" ? "epoint.svg" :
-      ["wallet","wallet_refund"].includes(provider) ? "digione-mark-dark.png?v=violet-1" : "";
+      ["wallet","wallet_refund"].includes(provider) ? "digione-mark-dark.png?v=gold-1" : "";
     return file ? `<img class="cd-method-logo" src="/assets/brands/${file}" alt="">` : "";
   };
   function recordActions(status, cents, id, index) {
@@ -1351,7 +1351,7 @@
         !e.target.dataset.fallback
       ) {
         e.target.dataset.fallback = "true";
-        e.target.src = "/assets/brands/digione-mark-light.png?v=violet-1";
+        e.target.src = "/assets/brands/digione-mark-light.png?v=gold-1";
       }
     },
     true,

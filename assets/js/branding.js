@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const root = document.documentElement;
-  const version = "violet-1";
+  const version = "gold-1";
   // Ignore only superseded uploads until the site settings have migrated.
   const previousArtwork = new Set([
     "3ed27906-9be6-4d59-866f-a5c47997e98d.webp",

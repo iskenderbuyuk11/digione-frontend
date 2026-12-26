@@ -1,15 +1,15 @@
 /* Shared artwork for the storefront, admin, support and streamer surfaces. */
 :root,
 [data-logo-theme="light"] {
-  --dg-wordmark: url("../brands/digione-wordmark-light.png?v=violet-1");
-  --dg-emblem: url("../brands/digione-mark-light.png?v=violet-1");
+  --dg-wordmark: url("../brands/digione-wordmark-light.png?v=gold-1");
+  --dg-emblem: url("../brands/digione-mark-light.png?v=gold-1");
 }
 :root[data-theme="dark"],
 :root[data-admin-theme="dark"],
 body[data-theme="dark"],
 [data-logo-theme="dark"] {
-  --dg-wordmark: url("../brands/digione-wordmark-dark.png?v=violet-1");
-  --dg-emblem: url("../brands/digione-mark-dark.png?v=violet-1");
+  --dg-wordmark: url("../brands/digione-wordmark-dark.png?v=gold-1");
+  --dg-emblem: url("../brands/digione-mark-dark.png?v=gold-1");
 }
 img[data-digione-logo="wordmark"] {
   content: var(--dg-wordmark);
