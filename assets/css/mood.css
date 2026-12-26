@@ -50,12 +50,11 @@
 .dg-mood small:empty { display: none; }
 @keyframes dg-player-open { from { opacity: 0; transform: translateY(-6px); } }
 @media (max-width: 768px) {
-  .dg-mobile-tools:has(.dg-mood) { position: relative; }
-  .dg-mobile-tools .dg-mood { position: static; }
-  .dg-mood section:not([hidden]) { left: auto; right: 0; }
-  :root .dg-header[data-digione-header]:has(.dg-mood) .dg-brand .dg-brand__logo {
-    max-width: calc(100vw - 192px - env(safe-area-inset-left) - env(safe-area-inset-right));
-  }
+  .dg-mobile-drawer .dg-mood {margin:12px 0}
+  .dg-mobile-drawer .dg-mood .dg-mood__trigger {width:100%;display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:0 14px;font-size:14px;font-weight:700}
+  .dg-mobile-drawer .dg-mood__trigger::after {content:"Musiqi"}
+  .dg-mobile-drawer .dg-mood section:not([hidden]) {position:relative;top:auto;width:100%;margin-top:8px}
+  .dg-mobile-drawer .dg-mood section[hidden] {display:none}
 }
 @media (prefers-reduced-motion: reduce) {
   .dg-mood__trigger i, .dg-mood section:not([hidden]) { animation: none; }

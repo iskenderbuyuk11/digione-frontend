@@ -25,7 +25,7 @@
     ["/cart", "Səbət", "shopping-cart"],
     ["/balance", "Balans artır", "plus"],
     ["/profile", "Profilim", "user-round"],
-    ["/bonuses", "Bonus", "coins"],
+    ["/support", "Canlı dəstək", "headset"],
   ];
   let bottom, drawer, menuButton, searchButton, closeTimer;
   let user = null,
@@ -191,7 +191,7 @@
   function buildDrawer() {
     const tools = document.createElement("div");
     tools.className = "dg-mobile-tools";
-    tools.innerHTML = `<button class="dg-mobile-icon" type="button" data-mobile-search aria-label="Məhsul axtar" aria-expanded="false" aria-controls="dg-search-dialog">${icon("search")}</button><button class="dg-mobile-icon" type="button" data-mobile-menu aria-label="Menyunu aç" aria-haspopup="dialog" aria-expanded="false" aria-controls="dg-mobile-drawer">${icon("menu")}</button>`;
+    tools.innerHTML = `<button class="dg-mobile-icon" type="button" data-mobile-search aria-label="Məhsul axtar" aria-expanded="false" aria-controls="dg-search-dialog">${icon("search")}</button><a class="dg-mobile-icon" data-mobile-notifications href="/profile?tab=notifications" data-mobile-private="/profile?tab=notifications" aria-label="Bildirişlər"><svg class="dg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 5-2 6-3 8a1 1 0 0 0 1 1.5h16a1 1 0 0 0 1-1.5c-1-2-3-3-3-8M10 21a3 3 0 0 0 4 0"/></svg></a><button class="dg-mobile-icon" type="button" data-mobile-menu aria-label="Menyunu aç" aria-haspopup="dialog" aria-expanded="false" aria-controls="dg-mobile-drawer">${icon("menu")}</button>`;
     header.querySelector(".dg-header__inner").append(tools);
     menuButton = tools.querySelector("[data-mobile-menu]");
     searchButton = tools.querySelector("[data-mobile-search]");
@@ -210,7 +210,7 @@
       ["/siralama", "Sıralama", icon("trophy"), false],
       ["/rewards", "Mükafatlarım", icon("gift"), false],
       ["/profile?tab=orders", "Sifarişlərim", icon("package-check"), true],
-      ["/profile?tab=notifications", "Bildirişlər", icon("mail"), true],
+      ["/bonuses", "Bonuslarım", icon("coins"), true],
       [streamerHref, "Yayımçı paneli", streamerIcon, false],
       ["/favorites", "Favorilərim", icon("heart"), false],
       ["/endirimler", "Endirimlər", icon("badge-percent"), false],
@@ -321,7 +321,13 @@
     bottom = document.createElement("nav");
     bottom.className = "dg-mobile-bottom";
     bottom.setAttribute("aria-label", "Əsas mobil naviqasiya");
-    bottom.innerHTML = `<span class="dg-mobile-active-marker" aria-hidden="true"></span>${links.map(([href, label, glyph], i) => `<a class="dg-mobile-tab${i === 2 ? " dg-mobile-tab--balance" : ""}" href="${href}" ${i ? `data-mobile-private="${href}"` : ""}><span class="dg-mobile-tab__icon">${icon(glyph)}${i === 1 ? '<span class="dg-mobile-cart-count" data-mobile-cart-count hidden></span>' : ""}${href === "/profile" ? window.DigioneRewardBadge?.markup() || `<span class="dg-reward-ready" data-reward-indicator hidden aria-label="Götürülməyə hazır mükafat">${icon("gift")}</span>` : ""}</span><span class="dg-mobile-tab__label">${label}</span></a>`).join("")}`;
+    bottom.innerHTML = `<span class="dg-mobile-active-marker" aria-hidden="true"></span>${links.map(([href, label, glyph], i) => `<a class="dg-mobile-tab${i === 2 ? " dg-mobile-tab--balance" : ""}" href="${href}" ${href === "/support" ? 'data-mobile-chat aria-label="Canlı dəstək"' : i ? `data-mobile-private="${href}"` : ""}><span class="dg-mobile-tab__icon">${icon(glyph)}${i === 1 ? '<span class="dg-mobile-cart-count" data-mobile-cart-count hidden></span>' : ""}${href === "/profile" ? window.DigioneRewardBadge?.markup() || `<span class="dg-reward-ready" data-reward-indicator hidden aria-label="Götürülməyə hazır mükafat">${icon("gift")}</span>` : ""}</span><span class="dg-mobile-tab__label">${label}</span></a>`).join("")}`;
+    const chat=bottom.querySelector("[data-mobile-chat]");
+    chat.addEventListener("click",event=>{
+      if(!window.DigioneLiveChat || document.querySelector(".lc-root")?.hidden)return;
+      event.preventDefault();
+      window.DigioneLiveChat.open();
+    });
     document.body.append(bottom);
     if (header) buildDrawer();
     document.addEventListener("click", async (event) => {

@@ -48,7 +48,13 @@
   const mobile = matchMedia("(max-width: 768px)");
   function mount() {
     expand(false);
-    const target = document.querySelector(mobile.matches ? ".dg-mobile-tools" : ".dg-actions");
+    const theme=mobile.matches && document.querySelector("#dg-mobile-drawer [data-mobile-theme]");
+    if(theme){
+      theme.before(host);
+      trigger.title="Musiqi pleyeri";
+      return;
+    }
+    const target = document.querySelector(".dg-actions");
     const profile = target?.querySelector(":scope > .dg-auth-entry, :scope > .dg-register");
     if (profile) profile.before(host);
     else (target || document.querySelector(".dg-header__inner") || document.body).prepend(host);

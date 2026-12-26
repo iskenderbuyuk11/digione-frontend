@@ -161,6 +161,11 @@
       const unread = rows.reduce((n, c) => n + c.unread, 0);
       const b = $(".lc-unread");
       b.hidden = !unread;
+      const tab=document.querySelector("[data-mobile-chat]");
+      if(tab){
+        tab.classList.toggle("has-unread",unread>0);
+        tab.setAttribute("aria-label",unread ? "Canlı dəstək, "+unread+" oxunmamış mesaj" : "Canlı dəstək");
+      }
       b.textContent = unread > 99 ? "99+" : unread;
       launcher.setAttribute(
         "aria-label",
@@ -292,7 +297,8 @@
     opened = false;
     panel.hidden = true;
     launcher.setAttribute("aria-expanded", "false");
-    launcher.focus();
+    const tab=document.querySelector("[data-mobile-chat]");
+    (tab?.getClientRects().length ? tab : launcher).focus({preventScroll:true});
   }
   async function send(text = input.value) {
     if (busy || !thread || (!text.trim() && !files.length)) return;
