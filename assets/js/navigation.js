@@ -35,16 +35,15 @@
 
   function positionMenu() {
     const rect = toggle.getBoundingClientRect();
-    const width = Math.min(560, innerWidth - rect.right - 28);
-    menu.style.width = Math.max(280, width) + "px";
-    menu.style.left =
-      Math.min(rect.right + 12, innerWidth - Math.max(280, width) - 16) + "px";
+    const width = Math.min(980,document.documentElement.clientWidth-32);
+    menu.style.width = width+"px";
+    menu.style.left = Math.max(16,Math.min(rect.left,document.documentElement.clientWidth-width-16))+"px";
     const navTop =
       header.getBoundingClientRect().top +
       header.offsetHeight -
       nav.offsetHeight;
     const top = Math.min(
-      Math.max(12, navTop + (nav.offsetHeight - toggle.offsetHeight) / 2),
+      Math.max(12, navTop + nav.offsetHeight + 6),
       Math.max(12, innerHeight - 176),
     );
     menu.style.top = top + "px";
@@ -69,7 +68,7 @@
       if (focusFirst) {
         menuFrame = requestAnimationFrame(() => {
           if (toggle.getAttribute("aria-expanded") === "true")
-            menu.querySelector("a").focus();
+            menu.querySelector(".dg-mega-roots button, a")?.focus();
         });
       }
     });

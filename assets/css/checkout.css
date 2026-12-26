@@ -1,5 +1,5 @@
 /* Checkout only — cart, account pages and admin retain their existing styles. */
-.ct-checkout-host.dg-account {
+.ct-checkout-host {
   --cp-gold: #f6cf32;
   --cp-text: var(--dg-text, #191919);
   --cp-muted: var(--dg-text-muted, #666);
@@ -7,6 +7,8 @@
   --cp-soft: var(--dg-surface-soft, #eeeeee);
   --cp-line: var(--dg-line, #dedede);
   --cp-accent: var(--dg-accent, #765b00);
+}
+.ct-checkout-host.dg-account {
   max-width: 1380px;
   padding: clamp(22px, 3.5vw, 48px) clamp(16px, 3vw, 44px) 76px;
 }
@@ -423,3 +425,39 @@
   .ct-result-tracking [data-operation="pdf"]:hover > svg,.ct-result-tracking [data-operation="document"]:hover > svg { transform:translateY(3px); }
 }
 @keyframes ct-check-turn { to { transform:rotate(-360deg); } }
+
+.ct-pay-icon img { width:88%; height:80%; object-fit:contain; min-width:0; }
+.ct-pay-card--epoint .ct-pay-icon { background:white; }
+.ct-rate { display:inline-block; font-weight:600;line-height:1.4; font-size:10px; font-style:normal; border-radius:20px; padding:3px 8px; color:var(--cp-accent); background:color-mix(in srgb,var(--cp-gold) 16%,var(--cp-surface)); white-space:nowrap; vertical-align:middle; }
+.ct-pay-copy strong { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+.ct-add-money { justify-self:end; color:var(--cp-accent); font-weight:700; font-size:13px; }
+.ct-gift-entry { display:none; }
+.ct-pay-card--giftcard:has(:checked) + .ct-gift-entry {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:9px; padding:12px;
+  border:1px dashed var(--cp-line); border-radius:14px; background:var(--cp-soft);
+}
+.ct-gift-entry input,.ct-gift-entry button { font:inherit; font-size:13px; border-radius:10px; padding:10px; min-width:0; border:1px solid var(--cp-line); background:var(--cp-surface); color:var(--cp-text); }
+.ct-gift-entry button { cursor:pointer; background:var(--cp-gold); color:#181818; font-weight:700; }
+.ct-gift-entry small { grid-column:1/-1; color:var(--cp-muted); }
+.ct-funding form,.ct-bill { display:grid; gap:14px; min-width:0; }
+.ct-funding .ct-pay-methods { border:0; margin:0; min-width:0; padding:0; }
+.ct-funding .ct-pay-grid { grid-template-columns:minmax(0,1fr); }
+.ct-funding [data-bank-status]:empty,.ct-bill:empty { display:none; }
+.ct-funding [data-bank-status],.ct-bill { color:var(--cp-muted); background:var(--cp-soft); padding:15px; border-radius:14px; font-size:13px; }
+.ct-bill>div { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.ct-bill b { white-space:nowrap; color:var(--cp-text); }
+.ct-bill>div:last-child { border-top:1px dashed var(--cp-line); padding-top:12px; color:var(--cp-text); font-size:15px; font-weight:700; }
+.ct-result-item-icon img { width:100%; height:100%; object-fit:cover; border-radius:inherit; }
+.ct-receipt-logo { width:46px; height:24px; object-fit:contain; vertical-align:middle; background:white; padding:3px; border-radius:6px; margin-right:7px; }
+.ct-code { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.ct-code button { flex-shrink:0; }
+.ct-result-page .ct-result-status-pill:is([data-status="failed"],[data-status="cancelled"]) { background:#ffebe6; color:#93281a; border-color:#ffcbbe; }
+.ct-result-page .ct-result-status-pill:is([data-status="refunded"],[data-status="refund_pending"]) { background:#ebeaff; color:#493494; border-color:#d7cdff; }
+.ct-result-page .ct-result-status-pill[data-status] svg { color:inherit; }
+.dx .dx-main.ct-result-page { margin:0; width:100%; min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:16px; padding:clamp(10px,3vw,22px); }
+.dx .ct-result-page :is(.ct-result-receipt,.ct-result-tracking) { margin:0; padding:clamp(14px,3vw,22px); box-shadow:0 6px 24px #00000009; }
+@media (prefers-reduced-motion:no-preference) {
+  dialog.dx { opacity:0; translate:0 10px; transition:opacity .2s,translate .2s,display .2s allow-discrete,overlay .2s allow-discrete; }
+  dialog.dx[open] { opacity:1; translate:0; }
+  @starting-style { dialog.dx[open] { opacity:0; translate:0 10px; } }
+}

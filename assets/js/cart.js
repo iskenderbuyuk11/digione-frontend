@@ -29,19 +29,34 @@
   function paymentCards(methods, pending = [], selected = "", name = "paymentMethod", formId = "") {
     const details = {
       wallet: ["wallet-cards", "Hesabındakı vəsaitlə dərhal ödə"],
-      epoint: ["wallet-cards", "Kart məlumatlarını bankın ödəniş səhifəsində daxil et"],
+      epoint: ["wallet-cards", "Bank kartı ilə ödəniş"],
+      fizza: ["wallet-cards", "Fizza Pay vasitəsilə ödəniş"],
       manual: ["building-2", "Köçürmə məlumatları sifarişdən sonra göstəriləcək"],
       sandbox: ["code-xml", "Yalnız sınaq · real vəsait tutulmur"],
-      giftcard: ["gift", ""],
+      giftcard: ["gift", "Hədiyyə kartı ilə ödəniş"],
     };
-    const mark = (id) => `<span class="ct-pay-icon" aria-hidden="true">${icon(details[id]?.[0] || "wallet-cards")}</span>`;
+    const logos={epoint:"epoint.svg",wallet:"digione-mark-dark.png"};
+    const mark = (id) => `<span class="ct-pay-icon" aria-hidden="true">${logos[id]?`<img alt="" src="/assets/brands/${logos[id]}">`:icon(details[id]?.[0] || "wallet-cards")}</span>`;
     const cards = methods.map(m => {
-      const unavailable = m.available === false;
-      return `<label class="ct-pay-card ct-pay-card--${esc(m.id)}${unavailable ? " is-unavailable" : ""}"><input type="radio" name="${esc(name)}" value="${esc(m.id)}" ${formId ? `form="${esc(formId)}"` : ""} ${m.id === selected && !unavailable ? "checked" : ""} ${unavailable ? "disabled" : ""}>${mark(m.id)}<span class="ct-pay-copy"><strong>${esc(m.name)}</strong><small>${esc(details[m.id]?.[1] || "Ödəniş provayderi")}</small>${m.id === "wallet" ? `<span class="ct-pay-balance"><small>Mövcud balans</small><b>${money(m.balanceCents)}</b></span>${unavailable ? `<span class="ct-pay-warning">${icon("info")} ${m.shortfallCents > 0 ? `Çatışmayan məbləğ: ${money(m.shortfallCents)}` : "Balans kifayət etmir"}</span>` : ""}` : unavailable ? '<span class="ct-pay-warning">Hazırda əlçatan deyil</span>' : ""}</span><span class="ct-pay-radio" aria-hidden="true">${icon("circle-check")}</span></label>`;
+      const unavailable = m.available === false && m.id !== "giftcard";
+      return `<label class="ct-pay-card ct-pay-card--${esc(m.id)}${unavailable ? " is-unavailable" : ""}"><input type="radio" name="${esc(name)}" value="${esc(m.id)}" ${formId ? `form="${esc(formId)}"` : ""} ${m.id === selected && !unavailable ? "checked" : ""} ${unavailable ? "disabled" : ""}>${mark(m.id)}<span class="ct-pay-copy"><strong>${esc(m.name)}${Number.isInteger(m.feeBps)?` <em class="ct-rate">${m.feeBps/100}% komissiya</em>`:""}</strong><small>${esc(details[m.id]?.[1] || "Ödəniş provayderi")}</small>${m.id === "wallet" ? `<span class="ct-pay-balance"><small>Mövcud balans</small><b>${money(m.balanceCents)}</b></span>${unavailable ? `<span class="ct-pay-warning">${icon("info")} ${m.shortfallCents > 0 ? `Çatışmayan məbləğ: ${money(m.shortfallCents)}` : "Balans kifayət etmir"}</span>` : ""}` : unavailable ? '<span class="ct-pay-warning">Hazırda əlçatan deyil</span>' : ""}</span><span class="ct-pay-radio" aria-hidden="true">${icon("circle-check")}</span></label>${m.id==="wallet" && unavailable?'<a class="ct-add-money" href="/balance">Balansı artır →</a>':""}${m.id==="giftcard"?`<div class="ct-gift-entry"><input aria-label="Hədiyyə kartının kodu" placeholder="Kart kodu" autocomplete="off" maxlength="128"><button type="button" data-gift-apply>Tətbiq et</button><small role="status">Giftcard xidməti hələ aktiv deyil.</small></div>`:""}`;
     }).join("");
     const inactive = pending.map(m => `<div class="ct-pay-card ct-pay-card--pending" aria-disabled="true">${mark(m.id)}<span class="ct-pay-copy"><strong>${esc(m.name)}</strong><small>${esc(m.message || "Bu ödəniş üsulu hazırda aktiv deyil.")}</small><span class="ct-pay-pending-label">${icon("lock-keyhole")} Hazırlanır</span></span><span class="ct-pay-radio" aria-hidden="true">${icon("lock-keyhole")}</span></div>`).join("");
     return `<legend class="ct-pay-legend">Ödəniş üsulunu seç</legend><div class="ct-pay-grid">${cards}${inactive}</div>${!methods.some(m => m.available !== false) ? `<p class="ct-pay-empty">${icon("info")} Hazırda istifadə edə biləcəyin ödəniş üsulu yoxdur.</p>` : ""}${methods.some(m => m.id === "sandbox") ? '<p class="ct-sandbox-note"><strong>TEST REJİMİ</strong> · Pul tutulmur və real məhsul çatdırılmır.</p>' : ""}`;
   }
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Enter" && event.target.matches(".ct-gift-entry input")){
+      event.preventDefault();
+      event.target.nextElementSibling.click();
+    }
+  });
+  document.addEventListener("click",event=>{
+    const apply=event.target.closest("[data-gift-apply]");
+    if(!apply)return;
+    const field=apply.previousElementSibling;
+    apply.nextElementSibling.textContent=field.value.trim()?"Xidmət aktiv deyil. Kod göndərilmədi.":"Kart kodunu daxil edin.";
+    field.value="";
+  });
   function image(product) {
     const value = String(product.image || "");
     return /^[a-z0-9-]+$/.test(value)
@@ -301,14 +316,25 @@
     function syncPaymentState(){
       const selected = quote?.paymentMethods.find(m=>m.id===paymentChoice);
       const form = host.querySelector("[data-checkout-form]");
+      const gross=selected?.totalCents ?? quote?.totalCents;
+      const fee=host.querySelector("[data-cart-fee]");
+      if(fee){
+        fee.hidden=!selected?.feeBps;
+        if(!fee.hidden) fee.innerHTML=`<span>Komissiya (${selected.feeBps/100}%)</span><strong>${money(selected.feeCents)}</strong>`;
+      }
+      if(gross!=null){
+        host.querySelectorAll("[data-cart-total],[data-cart-mobile-total]").forEach(el=>el.textContent=money(gross));
+        const status=host.querySelector("[data-quote-status]");
+        if(status)status.textContent="Yekun ödəniş "+money(gross);
+      }
       const ready = !busy && !!selected && selected.available !== false;
       if(form) form.dataset.checkoutReady = String(ready);
       const note = host.querySelector(".ct-payment-note");
-      if(note)note.textContent = !selected ? "Davam etmək üçün əlçatan ödəniş üsulunu seç." : selected.id==="wallet" ? selected.available===false ? `Balans kifayət etmir: ${money(selected.shortfallCents)}.` : "Təsdiqlədikdən sonra məbləğ real DIGIONE balansından tutulacaq." : selected.id==="sandbox" ? "Bu sınaqdır: real ödəniş aparılmır." : "Bu addımda kartından pul çəkilmir. Ödəniş məlumatları sifariş yaradıldıqdan sonra göstərilir.";
+      if(note)note.textContent = !selected ? "Davam etmək üçün əlçatan ödəniş üsulunu seç." : selected.id==="giftcard" ? "Giftcard hələ aktiv deyil. Başqa üsul seçin." : selected.id==="wallet" ? selected.available===false ? `Balans kifayət etmir: ${money(selected.shortfallCents)}.` : "Təsdiqlədikdən sonra məbləğ real DIGIONE balansından tutulacaq." : selected.id==="sandbox" ? "Bu sınaqdır: real ödəniş aparılmır." : "Bu addımda kartından pul çəkilmir. Ödəniş məlumatları sifariş yaradıldıqdan sonra göstərilir.";
       const submit = host.querySelector("button.ct-submit");
       if(submit) {
         submit.disabled = !ready || form?.dataset.checkoutLegalLoading === "true";
-        if(!busy) submit.innerHTML = selected?.id==="wallet" ? `${icon("lock-keyhole")} ${money(quote.totalCents)} ödə ${icon("arrow-right")}` : selected?.id==="sandbox" ? `Test ödənişini tamamla ${icon("arrow-right")}` : `Təsdiqlə və davam et ${icon("arrow-right")}`;
+        if(!busy) submit.innerHTML = selected?.totalCents!=null ? `${icon("lock-keyhole")} ${money(gross)} ödə ${icon("arrow-right")}` : selected?.id==="sandbox" ? `Test ödənişini tamamla ${icon("arrow-right")}` : `Təsdiqlə və davam et ${icon("arrow-right")}`;
       }
     }
     function validQuote(result) {
@@ -316,6 +342,8 @@
     }
     function scheduleQuote() {
       quote = null;
+      const oldFee=host.querySelector("[data-cart-fee]");
+      if(oldFee)oldFee.hidden=true;
       quotedBody = "";
       const generation = ++quoteGeneration;
       clearTimeout(quoteTimer);
@@ -399,7 +427,7 @@
           if (mobileTotal) mobileTotal.textContent = money(result.totalCents);
           host.querySelector("[data-quote-status]").textContent =
             "Endirim və bonus daxil olmaqla yekun: " + money(result.totalCents);
-          const selected = result.paymentMethods.find(m=>m.id===paymentChoice && m.available!==false) || result.paymentMethods.find(m=>m.available!==false);
+          const selected = result.paymentMethods.find(m=>m.id===paymentChoice && (m.available!==false || m.id==="giftcard")) || result.paymentMethods.find(m=>m.available!==false);
           paymentChoice = selected?.id || "";
           host.querySelector("[data-quote-methods]").innerHTML =
             paymentCards(result.paymentMethods, result.pendingPaymentMethods || [], paymentChoice, "paymentMethod", "ct-checkout-form");
@@ -414,7 +442,7 @@
       }, 300);
     }
     function summaryMarkup(t) {
-      return `<div class="ct-summary-lines"><div><span>Məhsullar (${t.count} ədəd)</span><strong data-cart-subtotal>${money(t.original)}</strong></div><div class="ct-discount" data-product-discount ${t.savings > 0 ? "" : "hidden"}><span>Məhsul endirimləri</span><strong>−${money(t.savings)}</strong></div><div data-cart-bonus-line ${t.spent ? "" : "hidden"}><span>Bonusla ödəniş</span><strong>−${money(t.spent)}</strong></div><div><span>Çatdırılma növü</span><span>Rəqəmsal</span></div></div><div class="ct-total"><span>İlkin yekun</span><strong data-cart-total>${money(t.current - t.spent)}</strong><small data-cart-coupon-note ${coupon.trim() ? "" : "hidden"}>Promokod endirimi sifariş zamanı hesablanacaq.</small></div><div class="ct-savings" data-cart-savings ${t.savings > 0 ? "" : "hidden"}>${icon("sparkles")}Bu səbətdə <b>${money(t.savings)}</b> qənaət edirsən.</div>`;
+      return `<div class="ct-summary-lines"><div><span>Məhsullar (${t.count} ədəd)</span><strong data-cart-subtotal>${money(t.original)}</strong></div><div class="ct-discount" data-product-discount ${t.savings > 0 ? "" : "hidden"}><span>Məhsul endirimləri</span><strong>−${money(t.savings)}</strong></div><div data-cart-bonus-line ${t.spent ? "" : "hidden"}><span>Bonusla ödəniş</span><strong>−${money(t.spent)}</strong></div><div><span>Çatdırılma növü</span><span>Rəqəmsal</span></div><div data-cart-fee hidden></div></div><div class="ct-total"><span>İlkin yekun</span><strong data-cart-total>${money(t.current - t.spent)}</strong><small data-cart-coupon-note ${coupon.trim() ? "" : "hidden"}>Promokod endirimi sifariş zamanı hesablanacaq.</small></div><div class="ct-savings" data-cart-savings ${t.savings > 0 ? "" : "hidden"}>${icon("sparkles")}Bu səbətdə <b>${money(t.savings)}</b> qənaət edirsən.</div>`;
     }
     function updateBonus(showError = false) {
       const t = totals(),
@@ -555,6 +583,7 @@
       "input",
       (event) => {
         const name=event.target.name;
+        if(event.target.closest(".ct-gift-entry"))return;
         if(name==="paymentMethod"){paymentChoice=event.target.value;syncPaymentState();return;}
         if(name==="familyBonus")familyBonus=event.target.value;
         if(name==="giftEnabled"){giftEnabled=event.target.checked;host.querySelector("[data-gift-fields]").hidden=!giftEnabled;renderUpsell();}
@@ -598,7 +627,7 @@
         const body = quoteBody();
         if (JSON.stringify(body) !== quotedBody) { scheduleQuote(); return; }
         // Capture exactly the server amount the customer saw and approved.
-        const approvedTotalCents = quote.totalCents;
+        const approvedTotalCents = selected.totalCents ?? quote.totalCents;
         const t = totals(),
           error = host.querySelector("[data-checkout-error]");
         error.hidden = true;
@@ -620,7 +649,7 @@
               { method:"POST", body },
             );
             if (!validQuote(latestQuote)) throw new Error("Yekun qiymət alınmadı. Səhifəni yeniləyib yenidən cəhd edin.");
-            if (latestQuote.totalCents !== approvedTotalCents) {
+            if ((latestQuote.paymentMethods.find(m=>m.id==="wallet")?.totalCents ?? latestQuote.totalCents) !== approvedTotalCents) {
               throw new Error("Yekun qiymət dəyişib. Məbləği yenidən yoxlayın.");
             }
             const latestWallet = latestQuote.paymentMethods.find(m => m.id === "wallet");

@@ -37,7 +37,7 @@
   dialog.id = "dg-search-dialog";
   dialog.className = "sr-dialog";
   dialog.setAttribute("aria-labelledby", "sr-title");
-  dialog.innerHTML = `<div class="sr-heading"><div><span class="sr-eyebrow">DİGİONE KATALOQU</span><h2 id="sr-title">Nə axtarırsan?</h2></div><button type="button" class="sr-close" data-search-close aria-label="Axtarış pəncərəsini bağla">${icon("x")}</button></div><form class="sr-form" role="search" novalidate>${icon("search")}<label class="dg-visually-hidden" for="sr-query">Məhsul və ya kateqoriya axtar</label><input id="sr-query" type="search" name="q" placeholder="Məhsul və ya kateqoriya axtar…" autocomplete="off" maxlength="160" aria-describedby="sr-help"><button type="button" class="sr-clear" data-search-clear aria-label="Sorğunu təmizlə" hidden>${icon("x")}</button><button type="submit" class="sr-submit" aria-label="Bütün nəticələrə bax">${icon("search")}</button></form><p class="sr-help" id="sr-help">Məhsulun adını və ya kateqoriyanı yaz. Seçimlər arasında ox düymələri ilə keçə bilərsən.</p><p class="dg-visually-hidden" data-search-status role="status" aria-live="polite" aria-atomic="true"></p><div class="sr-results" data-search-results></div><button type="button" class="sr-all" data-search-all hidden></button>`;
+  dialog.innerHTML = `<div class="sr-heading"><div><span class="sr-eyebrow">DİGİONE KATALOQU</span><h2 id="sr-title">Oyun və məhsul axtar</h2></div><button type="button" class="sr-close" data-search-close aria-label="Axtarış pəncərəsini bağla">${icon("x")}</button></div><form class="sr-form" role="search" novalidate>${icon("search")}<label class="dg-visually-hidden" for="sr-query">Məhsul və ya kateqoriya axtar</label><input id="sr-query" type="search" name="q" placeholder="Oyun, paket və ya kateqoriya…" autocomplete="off" maxlength="160" aria-describedby="sr-help"><button type="button" class="sr-clear" data-search-clear aria-label="Sorğunu təmizlə" hidden>${icon("x")}</button><button type="submit" class="sr-submit" aria-label="Bütün nəticələrə bax">${icon("search")}</button></form><p class="sr-help" id="sr-help">↑ ↓ Seçim · Enter Aç · Esc Bağla</p><p class="dg-visually-hidden" data-search-status role="status" aria-live="polite" aria-atomic="true"></p><div class="sr-results" data-search-results></div><button type="button" class="sr-all" data-search-all hidden></button>`;
   document.body.append(dialog);
   const query = dialog.querySelector("input"),
     results = dialog.querySelector("[data-search-results]"),
@@ -79,11 +79,20 @@
     window.visualViewport?.[method]("scroll", fitSearch);
     if (active) fitSearch();
   }
+  trigger.placeholder="Məhsul və ya oyun axtar";
   trigger.readOnly = true;
+  function highlight(value) {
+    const terms = query.value.trim().split(/\s+/).filter(Boolean).map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,ch=>"\\"+ch));
+    if(!terms.length)return esc(value);
+    const re=new RegExp("("+terms.join("|")+")","giu");
+    return String(value || "").split(re).map((v,i)=>i%2?"<mark>"+esc(v)+"</mark>":esc(v)).join("");
+  }
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-controls", dialog.id);
   trigger.setAttribute("aria-expanded", "false");
   function render() {
+    clearTimeout(debounce);
+    results.removeAttribute("aria-busy");
     results.scrollTop = 0;
     const data = index.search(query.value),
       categories = data.categories.slice(0, 6),
@@ -97,7 +106,7 @@
     results.innerHTML =
       !categories.length && !products.length
         ? `<div class="sr-empty">${icon("search")}<h3>Uyğun nəticə tapılmadı</h3><p>“${esc(data.query)}” üçün başqa söz və ya daha qısa ad yoxla.</p></div>`
-        : `<section class="sr-categories" aria-labelledby="sr-categories-title"><h3 id="sr-categories-title">${data.query ? "Kateqoriyalar" : "Kateqoriyaları kəşf et"}<span>${data.categories.length}</span></h3>${categories.length ? categories.map((category) => `<a class="sr-category" data-search-result href="${esc(category.url)}">${window.DigioneCategoryUI.imageMarkup(category)}<span><strong>${esc(category.name)}</strong><small>${esc(category.parentId ? category.label : `${category.productCount} məhsul`)}</small></span></a>`).join("") : '<p class="sr-none">Uyğun kateqoriya yoxdur.</p>'}</section><section class="sr-products" aria-labelledby="sr-products-title"><h3 id="sr-products-title">${data.query ? "Məhsullar" : "Populyar seçimlər"}<span>${data.products.length}</span></h3>${products.length ? products.map((product) => `<button type="button" class="sr-product" data-stock="${product.inStock!==false}" data-search-result data-search-product="${esc(product.id)}"><img src="${esc(artwork(product.image))}" alt="" width="56" height="48" loading="lazy"><span class="sr-product-text"><strong>${esc(product.name)}</strong><small>${product.inStock===false?"STOKDA YOXDUR · ":""}${esc(product.categoryLabel)}</small></span><span class="sr-price">${esc(shop.formatPrice(product.cents))}</span></button>`).join("") : '<p class="sr-none">Uyğun məhsul yoxdur.</p>'}</section>`;
+        : `<section class="sr-categories" aria-labelledby="sr-categories-title"><h3 id="sr-categories-title">${data.query ? "Kateqoriyalar" : "Kateqoriyaları kəşf et"}<span>${data.categories.length}</span></h3>${categories.length ? categories.map((category) => `<a class="sr-category" data-search-result href="${esc(category.url)}">${window.DigioneCategoryUI.imageMarkup(category)}<span><strong>${highlight(category.name)}</strong><small>${esc(category.parentId ? category.label : `${category.productCount} məhsul`)}</small></span></a>`).join("") : '<p class="sr-none">Uyğun kateqoriya yoxdur.</p>'}</section><section class="sr-products" aria-labelledby="sr-products-title"><h3 id="sr-products-title">${data.query ? "Məhsullar" : "Populyar seçimlər"}<span>${data.products.length}</span></h3>${products.length ? products.map((product) => `<button type="button" class="sr-product" data-stock="${product.inStock!==false}" data-search-result data-search-product="${esc(product.id)}"><img src="${esc(artwork(product.image))}" alt="" width="56" height="48" loading="lazy"><span class="sr-product-text"><strong>${highlight(product.name)}</strong><small>${highlight(product.categoryLabel)} · <em>${product.inStock===false?"Stokda yoxdur":"Stokda var"}</em></small></span><span class="sr-price">${esc(shop.formatPrice(product.cents))}${product.oldCents>product.cents?`<s>${esc(shop.formatPrice(product.oldCents))}</s>`:""}</span>${icon("chevron-right")}</button>`).join("") : '<p class="sr-none">Uyğun məhsul yoxdur.</p>'}</section>`;
     if (!data.query && popularTerms.length) {
       const terms = document.createElement("div");
       terms.className = "sr-recent";
@@ -118,24 +127,15 @@
     if (!data.query && recent.length) {
       const recentHost = document.createElement("div");
       recentHost.className = "sr-recent";
-      recentHost.innerHTML =
-        "<span>Son axtarışlar</span>" +
-        recent
-          .map(
-            (v) =>
-              '<button type="button" data-search-recent="' +
-              esc(v) +
-              '">' +
-              esc(v) +
-              "</button>",
-          )
-          .join("");
+      recentHost.innerHTML = '<div><strong>Son axtarışlar</strong><button type="button" data-forget-all>Hamısını sil</button></div>' +
+        recent.map((v,i)=>`<span><button type="button" data-search-recent="${esc(v)}">${icon("history")}${esc(v)}</button><button type="button" data-forget="${i}" aria-label="${esc(v)} axtarışını sil">${icon("x")}</button></span>`).join("");
       results.prepend(recentHost);
     }
     all.hidden = !data.query || !data.products.length;
     all.textContent = `Bütün nəticələrə bax · ${data.products.length} məhsul`;
   }
   function close(restoreFocus = true) {
+    clearTimeout(debounce);
     if (!dialog.open) return;
     suppressTrigger = true;
     trackViewport(false);
@@ -205,7 +205,12 @@
   });
   query.addEventListener("input", () => {
     clearTimeout(debounce);
-    debounce = setTimeout(render, 180);
+    if (!query.value.trim()) return render();
+    clear.hidden=false;
+    all.hidden=true;
+    results.setAttribute("aria-busy","true");
+    results.innerHTML='<div class="sr-wait" aria-label="Axtarılır">'+'<i></i>'.repeat(5)+'</div>';
+    debounce = setTimeout(render, 300);
   });
   clear.onclick = () => {
     query.value = "";
@@ -233,6 +238,13 @@
       )
         close();
     }
+    const forget=event.target.closest("[data-forget],[data-forget-all]");
+    if(forget){
+      if(forget.hasAttribute("data-forget-all"))recent=[];
+      else recent.splice(Number(forget.dataset.forget),1);
+      try{localStorage.setItem("digione-recent-searches",JSON.stringify(recent))}catch{}
+      render();query.focus();return;
+    }
     const recentButton = event.target.closest("[data-search-recent]");
     if (recentButton) {
       query.value = recentButton.dataset.searchRecent;
@@ -250,7 +262,7 @@
         body: { productId: product.dataset.searchProduct },
       }).catch(() => {});
       shop.openProduct(product.dataset.searchProduct);
-    } else if (event.target.closest("a[data-search-result]")) close(false);
+    } else if (event.target.closest("a[data-search-result]")) {remember(query.value);close(false);}
   });
   dialog.addEventListener("keydown", (event) => {
     if (mobile.matches && event.key === "Escape") {
@@ -292,7 +304,7 @@
   window.DigioneApi?.request("search/popular")
     .then((d) => {
       popularTerms = d.items || [];
-      if (dialog.open) render();
+      if (dialog.open && !query.value.trim()) render();
     })
     .catch(() => {});
   window.DigioneSearch = Object.freeze({ open, close });

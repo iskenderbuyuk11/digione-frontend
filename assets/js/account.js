@@ -314,17 +314,24 @@
     back.href = "/profile?tab=subscriptions";
     back.textContent = "Abunəliklərimə qayıt";
     const units = { day: "gün", week: "həftə", month: "ay", year: "il" };
-    const methods = [{id:"wallet",name:"DIGIONE balansı ilə ödə",balanceCents:summary.walletBalanceCents,available:summary.walletBalanceCents>=s.renewal_cents,shortfallCents:Math.max(0,s.renewal_cents-summary.walletBalanceCents)}, ...(summary.manualPayments ? [{id:"manual",name:"Bank köçürməsi"}] : [])];
+    const methods = s.paymentMethods || [];
     const selected = methods.find(m=>m.available!==false)?.id || "";
-    content.innerHTML = `<section class="ct-renew-panel"><h2>${esc(s.name)}</h2><p>Yenilənmə müddəti: ${s.duration} ${units[s.duration_unit]}</p><p>Cari bitmə tarixi: ${date(s.expires_at)}</p><div class="ct-total"><span>Yenilənmə məbləği</span><strong>${money(s.renewal_cents)}</strong></div><div class="ct-pay-panel"><header class="ct-pay-heading"><span class="ct-pay-heading-icon">${icon("wallet-cards")}</span><div><h2>Ödəniş üsulu</h2><p>Abunəliyini yeniləmək üçün seç.</p></div></header><fieldset class="ct-pay-methods">${window.DigioneCart.paymentCards(methods,[],selected,"renewPayment")}</fieldset></div><p data-renew-error role="alert" hidden></p><button type="button" class="ct-result-btn ct-result-primary" data-renew-confirm>Təsdiqlə və davam et ${icon("arrow-right")}</button></section>`;
+    content.innerHTML = `<section class="ct-renew-panel"><h2>${esc(s.name)}</h2><p>Yenilənmə müddəti: ${s.duration} ${units[s.duration_unit]}</p><p>Cari bitmə tarixi: ${date(s.expires_at)}</p><div class="ct-bill" aria-live="polite"></div><div class="ct-pay-panel"><header class="ct-pay-heading"><span class="ct-pay-heading-icon">${icon("wallet-cards")}</span><div><h2>Ödəniş üsulu</h2><p>Abunəliyini yeniləmək üçün seç.</p></div></header><fieldset class="ct-pay-methods">${window.DigioneCart.paymentCards(methods,[],selected,"renewPayment")}</fieldset></div><p data-renew-error role="alert" hidden></p><button type="button" class="ct-result-btn ct-result-primary" data-renew-confirm>Təsdiqlə və davam et ${icon("arrow-right")}</button></section>`;
     const b = content.querySelector("[data-renew-confirm]");
     let busy = false;
     const selectedMethod = () => content.querySelector('[name="renewPayment"]:checked')?.value;
-    const update = () => {const method=selectedMethod();b.disabled=busy || !method || (method==="wallet" && summary.walletBalanceCents<s.renewal_cents);if(!busy)b.innerHTML=method==="wallet"?`${icon("lock-keyhole")} ${money(s.renewal_cents)} ödə`: `Təsdiqlə və davam et ${icon("arrow-right")}`;};
+    const current=()=>methods.find(m=>m.id===selectedMethod());
+    const update = () => {
+      const m=current();
+      b.disabled=busy || !m?.available;
+      content.querySelector(".ct-bill").innerHTML=`<div>Yenilənmə məbləği <b>${money(s.renewal_cents)}</b></div>`+
+        (m?`<div>Komissiya (${m.feeBps/100}%) <b>${money(m.feeCents)}</b></div><div>Yekun ödəniş <b>${money(m.totalCents)}</b></div>`:"");
+      if(!busy)b.innerHTML=m?`${icon("lock-keyhole")} ${money(m.totalCents)} ödə`:"Ödə";
+    };
     content.querySelectorAll('[name="renewPayment"]').forEach(el=>el.addEventListener("change",update));update();
     b.onclick = async () => {
       const method=selectedMethod();
-      if(busy || !method || (method==="wallet" && summary.walletBalanceCents<s.renewal_cents))return;
+      if(busy || !current()?.available)return;
       const storageKey = "digione-pending-renewal:" + summary.customer.id + ":" + s.id + ":" + method;
       let key = crypto.randomUUID();
       try { key=sessionStorage.getItem(storageKey)||key;sessionStorage.setItem(storageKey,key); } catch {}
@@ -333,9 +340,9 @@
       b.innerHTML='<span class="ct-pay-spinner" aria-hidden="true"></span> Ödəniş işlənir…';
       const errorNode=content.querySelector("[data-renew-error]");errorNode.hidden=true;
       try {
-        const { order } = await api.request("customer/orders", {
+        const { order,redirectUrl } = await api.request("customer/orders", {
           method: "POST",
-          body: { renewalSubscriptionId: s.id, idempotencyKey: key, paymentMethod:method, ...(method==="wallet"?{expectedTotalCents:Number(s.renewal_cents)}:{}) },
+          body: { renewalSubscriptionId: s.id, idempotencyKey: key, paymentMethod:method, expectedTotalCents:current().totalCents },
         });
         history.replaceState(
           null,
@@ -343,6 +350,7 @@
           "/checkout?order=" + encodeURIComponent(order.id),
         );
         try { sessionStorage.removeItem(storageKey); } catch {}
+        if(method==="epoint" && redirectUrl)return location.assign(redirectUrl);
         await openOrder(order.id);
       } catch (e) {
         errorNode.textContent = e.message;errorNode.hidden=false;

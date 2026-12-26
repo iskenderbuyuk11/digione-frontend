@@ -140,16 +140,7 @@
     }
   }
   const navLinks = document.querySelector(".dg-catalog__groups");
-  if (navLinks) {
-    const list = document.createElement("ul");
-    list.className = "dg-catalog__links";
-    for (const category of categories.filter((c) => !c.parentId)) {
-      const li = document.createElement("li");
-      li.append(categoryLink(category));
-      list.append(li);
-    }
-    navLinks.replaceChildren(list);
-  }
+  if (navLinks) window.DigioneCategoryUI.mountMenu(navLinks,categories);
   const cart = document.querySelector("[data-local-cart]");
   if (cart && !cart.querySelector("[data-checkout-link]")) {
     const a = document.createElement("a");

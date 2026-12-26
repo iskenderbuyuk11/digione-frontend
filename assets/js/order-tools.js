@@ -67,8 +67,9 @@
       tools.append(check);
     }
     if (
-      ["failed", "cancelled"].includes(order.status) &&
-      order.payment_status !== "paid"
+      (["failed", "cancelled"].includes(order.status) && order.payment_status !== "paid") ||
+      (order.status==="completed" && !order.gift && order.items?.length &&
+        order.items.every(i=>i.product_id && i.delivery!=="subscription_renewal"))
     ) {
       const retry = document.createElement("button");
       retry.dataset.operation = "retry";

@@ -106,7 +106,7 @@
           ? `<div class="pd-rating-summary"><strong>${Number(data.rating).toFixed(1)}</strong><div>${stars(Number(data.rating))}<small>${reviews.length} dərc edilmiş rəy</small></div></div>${reviews
               .map(
                 (r) =>
-                  `<article class="pd-review"><div class="pd-review-head"><span class="pd-avatar">${esc(
+                  `<article class="pd-review" data-review-id="${esc(r.id || "")}"><div class="pd-review-head"><span class="pd-avatar">${esc(
                     String(r.name || "?")
                       .trim()
                       .slice(0, 1)
@@ -422,6 +422,7 @@
         required: true,
         game: product.game || "pubg-mobile",
       });
+    document.dispatchEvent(new Event("digione:reviews-ready"));
     recommendations();
     update();
     reveal();

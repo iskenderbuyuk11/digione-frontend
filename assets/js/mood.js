@@ -49,7 +49,10 @@
   function mount() {
     expand(false);
     const target = document.querySelector(mobile.matches ? ".dg-mobile-tools" : ".dg-actions");
-    (target || document.querySelector(".dg-header__inner") || document.body).prepend(host);
+    const profile = target?.querySelector(":scope > .dg-auth-entry, :scope > .dg-register");
+    if (profile) profile.before(host);
+    else (target || document.querySelector(".dg-header__inner") || document.body).prepend(host);
+    trigger.title = "Musiqi pleyeri";
   }
   mount();
   mobile.addEventListener("change", mount);

@@ -185,14 +185,8 @@
     const allCategories = (window.DigioneCategories || []).filter(
       (c) => c.active !== false,
     );
-    const categories = allCategories.filter((c) => !c.parentId);
-    list.innerHTML =
-      categories
-        .map(
-          (c) =>
-            `<a href="${esc(c.url)}">${window.DigioneCategoryUI.imageMarkup(c)}<span>${esc(c.name)}</span>${allCategories.some((child) => child.parentId === c.id) ? icon("chevron-right") : ""}</a>`,
-        )
-        .join("") || '<a href="/#all-products">Bütün məhsullara bax</a>';
+    if (allCategories.length) window.DigioneCategoryUI.mountMenu(list,allCategories,true);
+    else list.innerHTML = '<a href="/#all-products">Bütün məhsullara bax</a>';
   }
   function buildDrawer() {
     const tools = document.createElement("div");

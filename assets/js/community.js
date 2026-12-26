@@ -114,7 +114,7 @@
       ? reviews.reduce((total, review) => total + review.rating, 0) /
         reviews.length
       : 0;
-    community.innerHTML = `<section class="dc-reviews" aria-labelledby="dc-reviews-title"><div class="dc-heading"><div><h2 id="dc-reviews-title">Müştərilərimiz nə deyir?</h2><div class="dc-review-summary"><strong data-review-average>${reviews.length ? average.toFixed(1).replace(".", ",") : "—"} <small>/ 5</small></strong>${stars(average)}<span data-review-count>${reviews.length} rəy</span></div></div><div class="dc-heading__actions"><button class="dc-button dc-button--solid" type="button" data-community-action="review">${icon("message-circle")}Rəy yaz</button><div class="dc-arrows"><button class="dc-arrow" type="button" aria-label="Əvvəlki rəylər" aria-controls="dc-review-viewport" data-review-direction="-1">${icon("chevron-left")}</button><button class="dc-arrow" type="button" aria-label="Növbəti rəylər" aria-controls="dc-review-viewport" data-review-direction="1">${icon("chevron-right")}</button></div></div></div><div class="dc-review-viewport" id="dc-review-viewport" tabindex="0" role="group" aria-label="Müştəri rəyləri; ox düymələri ilə sürüşdür"><ul class="dc-review-track">${reviews.map((review) => `<li class="dc-review"><div class="dc-review__person"><span class="dc-review__avatar" aria-hidden="true">${review.avatar && safeLink(review.avatar) ? `<img src="${escape(safeLink(review.avatar))}" alt="" width="44" height="44" loading="lazy" referrerpolicy="no-referrer">` : escape([...review.name][0])}</span><div><h3>${escape(review.name)}</h3><time datetime="${escape(review.date)}">${date(review.date)}</time></div></div>${stars(review.rating)}${review.productName ? `<span class="dc-review-product">Alınmış məhsul: ${review.productUrl && safeLink(review.productUrl) ? `<a href="${escape(safeLink(review.productUrl))}">${escape(review.productName)}</a>` : escape(review.productName)}</span>` : ""}<p>${escape(review.text)}</p>${review.reply ? `<div class="dc-review__reply"><strong>Digione cavabı</strong><p>${escape(review.reply)}</p></div>` : ""}${review.isSample ? '<span class="dc-review__label">Nümunə rəy</span>' : review.purchaseVerification?.verified === true && review.purchaseVerification?.source === "server" ? `<span class="dc-review__verified">${icon("badge-check")}Təsdiqlənmiş alış</span>` : ""}</li>`).join("")}</ul></div></section>
+    community.innerHTML = `<section class="dc-reviews" aria-labelledby="dc-reviews-title"><div class="dc-heading"><div><h2 id="dc-reviews-title">Müştərilərimiz nə deyir?</h2><div class="dc-review-summary"><strong data-review-average>${reviews.length ? average.toFixed(1).replace(".", ",") : "—"} <small>/ 5</small></strong>${stars(average)}<span data-review-count>${reviews.length} rəy</span></div></div><div class="dc-heading__actions"><button class="dc-button dc-button--solid" type="button" data-community-action="review">${icon("message-circle")}Rəy yaz</button><div class="dc-arrows"><button class="dc-arrow" type="button" aria-label="Əvvəlki rəylər" aria-controls="dc-review-viewport" data-review-direction="-1">${icon("chevron-left")}</button><button class="dc-arrow" type="button" aria-label="Növbəti rəylər" aria-controls="dc-review-viewport" data-review-direction="1">${icon("chevron-right")}</button></div></div></div><div class="dc-review-viewport" id="dc-review-viewport" tabindex="0" role="group" aria-label="Müştəri rəyləri; ox düymələri ilə sürüşdür"><ul class="dc-review-track">${reviews.map((review) => `<li class="dc-review" data-review-id="${escape(review.id || "")}"><div class="dc-review__person"><span class="dc-review__avatar" aria-hidden="true">${review.avatar && safeLink(review.avatar) ? `<img src="${escape(safeLink(review.avatar))}" alt="" width="44" height="44" loading="lazy" referrerpolicy="no-referrer">` : escape([...review.name][0])}</span><div><h3>${escape(review.name)}</h3><time datetime="${escape(review.date)}">${date(review.date)}</time></div></div>${stars(review.rating)}${review.productName ? `<span class="dc-review-product">Alınmış məhsul: ${review.productUrl && safeLink(review.productUrl) ? `<a href="${escape(safeLink(review.productUrl))}">${escape(review.productName)}</a>` : escape(review.productName)}</span>` : ""}<p>${escape(review.text)}</p>${review.reply ? `<div class="dc-review__reply"><strong>Digione cavabı</strong><p>${escape(review.reply)}</p></div>` : ""}${review.isSample ? '<span class="dc-review__label">Nümunə rəy</span>' : review.purchaseVerification?.verified === true && review.purchaseVerification?.source === "server" ? `<span class="dc-review__verified">${icon("badge-check")}Təsdiqlənmiş alış</span>` : ""}</li>`).join("")}</ul></div></section>
       <section class="dc-news" aria-labelledby="dc-news-title"><div class="dc-heading"><div><span class="dc-eyebrow">DİGİONE JURNAL</span><h2 id="dc-news-title">Xəbərlər</h2><p>Rəqəmsal dünyadan ən son yeniliklər</p></div><a class="dc-button" href="xeberler.html">Bütün xəbərlər${icon("arrow-right")}</a></div><div class="dc-news-grid">${news.slice(0, 3).map(newsCard).join("")}</div></section>
       <section class="dc-why" aria-labelledby="dc-why-title"><div class="dc-heading dc-heading--center"><div><span class="dc-eyebrow">DAHA YAXŞI BİR TƏCRÜBƏ ÜÇÜN</span><h2 id="dc-why-title">Niyə Digione.az?</h2><p>Rəqəmsal alış-verişdə fərqi hiss et</p></div></div><div class="dc-benefits">${ordered(
         data.benefits,
@@ -730,4 +730,75 @@
     if (event.target.closest("[data-language-current]"))
       overlays.querySelector("[data-info-dialog]").close();
   });
+})();
+
+(() => {
+  const api=window.DigioneApi;
+  if (!api) return;
+  const states=new Map(), busy=new Set();
+  let generation=0, loading;
+  const cards=()=>document.querySelectorAll("[data-review-id]:not([data-review-id=''])");
+  function paint() {
+    for (const card of cards()) {
+      const id=card.dataset.reviewId, value=states.get(id);
+      if(!value) continue;
+      let button=card.querySelector(".dc-like");
+      if(!button){
+        button=document.createElement("button");
+        button.type="button";
+        button.className="dc-like";
+        button.innerHTML='<svg class="dg-icon" aria-hidden="true"><use href="/assets/icons/lucide.svg#heart"></use></svg><span></span>';
+        button.onclick=()=>react(id,button);
+        card.append(button);
+      }
+      button.setAttribute("aria-pressed",String(value.liked));
+      button.setAttribute("aria-label",(value.liked?"Bəyənməni geri götür":"Rəyi bəyən")+" · "+value.count);
+      button.lastElementChild.textContent=value.count;
+      button.disabled=busy.has(id);
+    }
+  }
+  function login(){
+    if(!window.DigioneAuth) return location.assign("/login");
+    const modal=document.createElement("dialog"), title=document.title;
+    modal.className="dc-login";
+    modal.setAttribute("aria-label","Hesaba giriş");
+    modal.innerHTML='<button type="button" aria-label="Bağla">×</button><div class="dg-account"></div>';
+    document.body.append(modal);
+    modal.querySelector("button").onclick=()=>modal.close();
+    modal.onclose=()=>{document.title=title;modal.remove()};
+    window.DigioneAuth.mount(modal.lastElementChild,{mode:"login",onSuccess:()=>modal.close()});
+    modal.showModal();
+  }
+  async function react(id,button){
+    if(busy.has(id))return;
+    const prev=states.get(id), rev=generation;
+    busy.add(id);
+    try {
+      const user=await api.session();
+      if(rev!==generation)return;
+      if(!user)return login();
+      const liked=!prev.liked;
+      states.set(id,{liked,count:prev.count+(liked?1:-1)});
+      paint();
+      const result=await api.request("customer/reviews/"+encodeURIComponent(id)+"/like",{method:"POST",body:{liked}});
+      if(rev===generation)states.set(id,result);
+    }catch(err){
+      if(rev===generation)states.set(id,prev);
+      if(err.status===401)login();
+      else window.DigioneNotify?.show({tone:"warning",title:"Bəyənmə saxlanılmadı",message:err.message});
+    }finally{busy.delete(id);paint()}
+  }
+  function hydrate(){
+    if(!cards().length)return;
+    if(loading)return paint();
+    const rev=generation;
+    loading=api.request("review-likes").then(({rows})=>{
+      if(rev!==generation)return;
+      for(const row of rows||[])states.set(row.id,row);
+      paint();
+    }).catch(()=>{loading=null});
+  }
+  document.addEventListener("digione:auth-change",()=>{generation++;states.clear();loading=null;document.querySelectorAll(".dc-like").forEach(b=>b.remove());hydrate()});
+  document.addEventListener("digione:reviews-ready",hydrate);
+  hydrate();
 })();

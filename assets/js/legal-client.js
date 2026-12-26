@@ -331,7 +331,7 @@
       context = "registration";
     else if (["customer/orders", "customer/sandbox-payments", "demo/orders"].includes(path))
       context = "checkout";
-    else if (path === "legal/topups") context = "topup";
+    else if (path === "legal/topups" || path === "customer/wallet/topup") context = "topup";
     else if (path === "wheel/spin") context = "wheel";
     else if (path === "streamer/register") context = "streamer-registration";
     else if (path === "streamer/widgets") context = "widget";
@@ -660,18 +660,18 @@
   }
   function enhance() {
     for (const form of document.querySelectorAll(
-      "form[data-checkout-form],form[data-demo-form],form[data-qb-details]",
+      "form[data-checkout-form],form[data-demo-form],form[data-funding],form[data-qb-details]",
     )) {
       if (mounted.has(form)) continue;
       mounted.add(form);
-      const context = form.matches("[data-demo-form]") ? "topup" : "checkout",
+      const context = form.matches("[data-demo-form],[data-funding]") ? "topup" : "checkout",
         old = form.querySelector(".qb-terms");
       const container = document.createElement("div");
       const submit = form.querySelector('[type="submit"]');
       if (!submit) continue;
       submit.before(container);
       const disabled = submit.disabled;
-      const checkoutForm = form.matches("[data-checkout-form]");
+      const checkoutForm = form.matches("[data-checkout-form],[data-funding]");
       if (checkoutForm) form.dataset.checkoutLegalLoading = "true";
       submit.disabled = true;
       mount(container, context, {

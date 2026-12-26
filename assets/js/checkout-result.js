@@ -10,7 +10,7 @@
     return `${parts.day}.${parts.month}.${parts.year} · ${parts.hour}:${parts.minute}`;
   };
   const labels = { pending:"Ödəniş gözlənilir", payment_confirmed:"Ödəniş təsdiqlənib", preparing:"Hazırlanır", delivering:"Çatdırılır", completed:"Tamamlanıb", failed:"Uğursuz oldu", cancelled:"Ləğv edilib", refund_pending:"Geri ödəniş gözlənilir", refunded:"Geri qaytarılıb", unpaid:"Ödənilməyib", paid:"Ödənilib" };
-  const methods = { wallet:"DIGIONE balansı", epoint:"Epoint · Bank kartı", manual:"Bank köçürməsi", giftcard:"Giftcard.az", webhook:"Ödəniş provayderi" };
+  const methods = { wallet:"DIGIONE balansı", epoint:"Epoint · Bank kartı", manual:"Bank köçürməsi", giftcard:"Giftcard", fizza:"Fizza Pay", webhook:"Ödəniş provayderi" };
   const stateInfo = {
     receipt: ["file-check", "Sifariş qəbzi", "Ödəniş məlumatlarını və sifarişin cari vəziyyətini burada izləyə bilərsiniz."],
     paid: ["circle-check", "Ödəniş uğurla tamamlandı!", "Sifarişiniz uğurla qəbul edildi. DIGIONE-u seçdiyiniz üçün təşəkkür edirik!"],
@@ -43,8 +43,14 @@
     const confetti = celebrate && state === "paid" ? `<canvas class="ct-result-confetti" aria-hidden="true"></canvas>` : "";
     return `${confetti}<header class="ct-result-hero${celebrate && state === "paid" ? " ct-result-celebrate" : ""}"><div class="ct-result-orbit" aria-hidden="true"><i></i><i></i><span class="ct-result-symbol">${state === "paid" ? '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M15 33l11 11 24-24" pathLength="1" stroke-linecap="round" stroke-linejoin="round"/></svg>' : icon(glyph)}</span></div><h1 tabindex="-1" data-result-heading>${heading}</h1><p>${description}</p>${state === "test" ? '<span class="ct-result-test-label">TEST · REAL ÖDƏNİŞ DEYİL</span>' : ""}</header>`;
   }
-  const rows = items => items.map(i => `<li class="ct-result-item"><span class="ct-result-item-icon">${icon("shopping-bag")}</span><span><strong>${esc(i.name)}${i.variant_name || i.variantName ? ` · ${esc(i.variant_name || i.variantName)}` : ""}</strong><small>${esc(i.quantity)} ədəd${i.game_account?.playerId ? ` · Oyunçu ID: ${esc(i.game_account.playerId)}${i.game_account.serverId ? ` · Server: ${esc(i.game_account.serverId)}` : ""}` : ""}</small></span><b>${money((i.unit_cents ?? i.unitCents)*i.quantity)}</b></li>`).join("");
-  const detail = (title, value, glyph = "clock") => `<div><dt>${icon(glyph)}${title}</dt><dd>${esc(value)}</dd></div>`;
+  function thumb(item) {
+    const value=String(item.image||item.catalog_image||"");
+    const src=/^[a-z0-9-]+$/.test(value)?"/assets/images/products/"+value+"-400.webp":
+      /^(?:https:\/\/|\/?(?:assets|uploads)\/)/.test(value)?value:"";
+    return src?`<img src="${esc(src)}" alt="" loading="lazy">`:icon("shopping-bag");
+  }
+  const rows = items => items.map(i => `<li class="ct-result-item"><span class="ct-result-item-icon">${thumb(i)}</span><span><strong>${esc(i.name)}${i.variant_name || i.variantName ? ` · ${esc(i.variant_name || i.variantName)}` : ""}</strong><small>${esc(i.quantity)} ədəd${i.game_account?.playerId ? ` · Oyunçu ID: ${esc(i.game_account.playerId)}${i.game_account.serverId ? ` · Server: ${esc(i.game_account.serverId)}` : ""}` : ""}</small>${i.game_account?.nickname || i.game_account?.playerName ? `<small>${esc(i.game_account.nickname || i.game_account.playerName)}</small>`:""}</span><b>${money((i.unit_cents ?? i.unitCents)*i.quantity)}</b></li>`).join("");
+  const detail = (title, value, glyph = "clock") => !value || value==="—" ? "" : `<div><dt>${icon(glyph)}${title}</dt><dd>${esc(value)}</dd></div>`;
   const stageIcons = {
     pending:"clock", payment_confirmed:"wallet-cards", preparing:"layers-2",
     delivering:"send", completed:"package-check", failed:"info", cancelled:"x",
@@ -74,28 +80,38 @@
       <div data-result-tools></div><p class="ct-track-feedback" role="status"></p>
     </section>`;
   }
-  function orderMarkup(order, { instructions = "", celebrate = false } = {}) {
-    const state = stateFor(order), paid = order.payment_status === "paid", number = "DGN-" + order.number;
-    const tracking = trackingMarkup(order, number);
+  function receiptMarkup(order,{instructions="",profile=false}={}) {
+    const state=stateFor(order),paid=order.payment_status==="paid",number="DGN-"+order.number;
+    const logo={epoint:"epoint.svg",wallet:"digione-mark-dark.png"}[order.payment_method];
+    const status=order.status || order.payment_status;
     const deductions = [["Endirim",order.discount_cents],["Bonusla ödəniş",order.bonus_spent]]
       .filter(([,value])=>Number(value)>0).map(([label,value])=>`<div><span>${label}</span><b>−${money(value)}</b></div>`).join("");
     const instructionsMarkup=state === "pending" && order.payment_method === "manual" ? `<aside class="ct-result-instructions"><h3>${icon("building-2")} Ödəniş məlumatları</h3><p>${esc(instructions || "Köçürmə təlimatları üçün dəstəyə müraciət edin.")}</p></aside>` : "";
-    const codesMarkup=paid && order.codes?.length ? `<section class="ct-result-codes"><h3>${icon("package-check")} Məhsul kodların</h3>${order.codes.map(c=>`<div><small>${esc((order.items || []).find(i=>i.product_id===c.productId)?.name || "Məhsul")}</small><code>${esc(c.code)}</code></div>`).join("")}</section>` : "";
+    const codesMarkup=paid && order.codes?.length ? `<section class="ct-result-codes"><h3>${icon("package-check")} Məhsul kodların</h3>${order.codes.map(c=>`<div><small>${esc((order.items || []).find(i=>i.product_id===c.productId)?.name || "Məhsul")}</small><span class="ct-ticket-id ct-code"><code>${esc(c.code)}</code><button type="button" data-ticket-copy aria-label="Kodu kopyala">${icon("copy")}${icon("circle-check")}</button></span></div>`).join("")}</section>` : "";
+    return `<section class="ct-result-receipt"><header><span class="ct-result-section-icon">${icon(stageIcons[status] || "file-check")}</span><div class="ct-ticket-id"><h2>Sifariş nömrəsi</h2>
+          <div><strong>${esc(number)}</strong><button type="button" data-ticket-copy aria-label="Sifariş nömrəsini kopyala" title="Kopyala">${icon("copy")}${icon("circle-check")}</button></div>
+        </div><span class="ct-result-status-pill" data-status="${esc(status)}">${icon(stageIcons[status] || "info")} ${esc(labels[status] || status)}</span></header>
+        <dl class="ct-result-meta">${detail("Sifariş tarixi",date(order.created_at))}${order.payment_method?`<div><dt>${icon("wallet-cards")}Ödəniş üsulu</dt><dd>${logo?`<img class="ct-receipt-logo" src="/assets/brands/${logo}" alt="">`:""}${esc(methods[order.payment_method] || "Ödəniş provayderi")}</dd></div>`:""}${detail("Ödəniş statusu", labels[order.payment_status] || order.payment_status,"shield-check")}${detail("Sifariş statusu",labels[order.status] || order.status,"package-check")}</dl>
+        <h3>Alınan məhsullar</h3><ul class="ct-result-items">${rows(order.items || [])}</ul>
+        <div class="ct-result-deductions">
+          ${order.subtotal_cents!=null?`<div><span>Məhsulların qiyməti</span><b>${money(order.subtotal_cents)}</b></div>`:""}
+          ${deductions}
+          ${order.fee_bps?`<div><span>Komissiya (${order.fee_bps/100}%)</span><b>${money(order.fee_cents)}</b></div>`:""}
+        </div>
+        <div class="ct-result-amount"><span>${paid ? "Ödənilmiş məbləğ" : state === "refunded" ? "Sifariş məbləği" : "Yekun məbləğ"}<small>AZN</small></span><strong>${money(order.total_cents)}</strong></div>${instructionsMarkup}
+        ${codesMarkup}
+        ${profile?"":`<nav class="ct-result-actions" aria-label="Sifariş əməliyyatları">${state === "pending" ? `<button type="button" class="ct-result-btn ct-result-primary" data-result-refresh>${icon("clock")} Statusu yoxla</button>` : `<a class="ct-result-btn ct-result-primary" href="#order-tracking">${icon("package-check")} Sifarişimi izlə ${icon("arrow-right")}</a>`}<a class="ct-result-btn" href="/profile?tab=orders">${icon("shopping-bag")} Sifarişlərim ${icon("arrow-up-right")}</a><a class="ct-result-shop" href="/#all-products">Alış-verişə davam et ${icon("arrow-right")}</a></nav>`}
+        ${order.gift ? '<a class="ct-result-gift" href="/profile?tab=gifts">Hədiyyəni idarə et '+icon("arrow-right")+'</a>' : ""}
+      </section>`;
+  }
+  function orderMarkup(order, { instructions = "", celebrate = false } = {}) {
+    const state = stateFor(order), number = "DGN-" + order.number;
+    const tracking = trackingMarkup(order, number);
     const heading = order.payment_method === "wallet" && state === "paid" && !celebrate ? "receipt"
       : order.payment_method === "epoint" && state === "failed" ? "epointFailed"
       : order.payment_method === "epoint" && state === "pending" ? "epointPending" : state;
     return `<div class="ct-result-page" data-order-result="${esc(order.payment_status)}" data-result-state="${state}">${hero(heading, celebrate)}
-      <section class="ct-result-receipt"><header><span class="ct-result-section-icon">${icon("file-check")}</span><div class="ct-ticket-id"><h2>Sifariş nömrəsi</h2>
-          <div><strong>${esc(number)}</strong><button type="button" data-ticket-copy aria-label="Sifariş nömrəsini kopyala" title="Kopyala">${icon("copy")}${icon("circle-check")}</button></div>
-        </div><span class="ct-result-status-pill">${icon(paid ? "shield-check" : state === "pending" ? "clock" : "info")} ${esc(labels[order.payment_status] || order.payment_status)}</span></header>
-        <dl class="ct-result-meta">${detail("Sifariş tarixi",date(order.created_at))}${detail("Ödəniş üsulu",methods[order.payment_method] || "Ödəniş provayderi","wallet-cards")}${detail("Ödəniş statusu", labels[order.payment_status] || order.payment_status,"shield-check")}${detail("Sifariş statusu",labels[order.status] || order.status,"package-check")}</dl>
-        <h3>Alınan məhsullar</h3><ul class="ct-result-items">${rows(order.items || [])}</ul>
-        ${deductions?`<div class="ct-result-deductions">${deductions}</div>`:""}
-        <div class="ct-result-amount"><span>${paid ? "Ödənilmiş məbləğ" : state === "refunded" ? "Sifariş məbləği" : "Yekun məbləğ"}<small>AZN</small></span><strong>${money(order.total_cents)}</strong></div>${instructionsMarkup}
-        ${codesMarkup}
-        <nav class="ct-result-actions" aria-label="Sifariş əməliyyatları">${state === "pending" ? `<button type="button" class="ct-result-btn ct-result-primary" data-result-refresh>${icon("clock")} Statusu yoxla</button>` : `<a class="ct-result-btn ct-result-primary" href="#order-tracking">${icon("package-check")} Sifarişimi izlə ${icon("arrow-right")}</a>`}<a class="ct-result-btn" href="/profile?tab=orders">${icon("shopping-bag")} Sifarişlərim ${icon("arrow-up-right")}</a><a class="ct-result-shop" href="/#all-products">Alış-verişə davam et ${icon("arrow-right")}</a></nav>
-        ${order.gift ? '<a class="ct-result-gift" href="/profile?tab=gifts">Hədiyyəni idarə et '+icon("arrow-right")+'</a>' : ""}
-      </section>${tracking}</div>`;
+      ${receiptMarkup(order,{instructions})}${tracking}</div>`;
   }
   function sandboxMarkup(payment) {
     if (payment.test !== true || payment.status !== "test_succeeded") return statusMarkup("error");
@@ -106,8 +122,7 @@
     return `<div class="ct-result-page ct-result-transient" data-result-state="${state}">${hero(state)}${state === "error" ? `<p class="ct-result-error" role="alert">${esc(message)}</p><button type="button" class="ct-result-btn ct-result-primary" data-result-refresh>${icon("clock")} Yenidən yoxla</button><a class="ct-result-shop" href="/profile?tab=orders">Sifarişlərim ${icon("arrow-right")}</a>` : '<span class="ct-pay-spinner" aria-hidden="true"></span>'}</div>`;
   }
   function bindReceipt(content) {
-    const copy = content.querySelector("[data-ticket-copy]");
-    copy?.addEventListener("click", async () => {
+    for(const copy of content.querySelectorAll("[data-ticket-copy]")) copy.addEventListener("click", async () => {
       const number = copy.previousElementSibling;
       try {
         await navigator.clipboard.writeText(number.textContent);
@@ -115,7 +130,7 @@
         copy.setAttribute("aria-label","Kopyalandı");
         setTimeout(() => {
           copy.classList.remove("is-copied");
-          copy.setAttribute("aria-label","Sifariş nömrəsini kopyala");
+          copy.setAttribute("aria-label",number.matches("code")?"Kodu kopyala":"Sifariş nömrəsini kopyala");
         },1800);
       } catch {
         window.getSelection()?.selectAllChildren(number);
@@ -199,5 +214,5 @@
     }
     requestAnimationFrame(frame);
   }
-  window.DigioneCheckoutResult = Object.freeze({bindReceipt, stateFor, orderMarkup, sandboxMarkup, statusMarkup});
+  window.DigioneCheckoutResult = Object.freeze({receiptMarkup,trackingMarkup,bindReceipt, stateFor, orderMarkup, sandboxMarkup, statusMarkup});
 })();

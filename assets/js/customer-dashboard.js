@@ -171,6 +171,93 @@
       );
     } catch {}
   }
+  function mountFunding(panel) {
+    panel.classList.add("ct-checkout-host","ct-funding");
+    panel.innerHTML=`<div class="cd-card-heading"><h2>Balansı artır</h2></div>
+      <p role="status" data-bank-status></p>
+      <form data-funding>
+        <label class="cd-field">Məbləğ (₼)<input inputmode="decimal" name="amount" maxlength="8" value="10" required></label>
+        <fieldset class="ct-pay-methods"></fieldset>
+        <div class="ct-bill" aria-live="polite"></div>
+        <button class="cd-button cd-button--primary cd-full" type="submit" disabled>Ödə</button>
+      </form>`;
+    const form=panel.querySelector("form"),amount=form.elements.amount,methods=form.querySelector("fieldset"),
+      bill=form.querySelector(".ct-bill"),pay=form.querySelector("[type=submit]"),notice=panel.querySelector("[data-bank-status]");
+    const path="customer/wallet/topup";
+    let cents,options=[],choice="",timer,seq=0,busy=false,key;
+    const storageKey=n=>"dg-funding:"+summary.customer.id+":"+n;
+    const selected=()=>options.find(m=>m.id===choice);
+    function sync() {
+      const m=selected();
+      form.dataset.checkoutReady=String(!busy && !!m?.available);
+      pay.disabled=form.dataset.checkoutReady!=="true" || !!form.dataset.checkoutLegalLoading;
+      amount.disabled=methods.disabled=busy;
+      pay.setAttribute("aria-busy",String(busy));
+      pay.innerHTML=busy?'<span class="ct-pay-spinner"></span> Gözləyin…':m?icon("lock-keyhole")+" "+money(m.totalCents)+" ödə":"Ödə";
+      if(m) bill.innerHTML=`<div>Balansa əlavə ediləcək <b>${money(cents)}</b></div><div>Komissiya (${m.feeBps/100}%) <b>${money(m.feeCents)}</b></div><div>Ödəniləcək məbləğ <b>${money(m.totalCents)}</b></div>`;
+    }
+    function refresh() {
+      const version=++seq;
+      clearTimeout(timer);
+      options=[];key=null;methods.innerHTML="";bill.textContent="";sync();
+      const match=/^(\d{1,5})(?:[.,](\d{1,2}))?$/.exec(amount.value.trim());
+      cents=match?Number(match[1])*100+Number((match[2]||"").padEnd(2,"0")):0;
+      if(cents<100 || cents>1000000){bill.textContent="1–10 000 ₼ aralığında məbləğ daxil edin.";return;}
+      bill.textContent="Hesablanır…";
+      timer=setTimeout(async()=>{
+        try {
+          const result=await api.request(path+"/quote",{method:"POST",body:{amountCents:cents}});
+          if(version!==seq || !form.isConnected)return;
+          options=result.paymentMethods;
+          choice=selected()?.id || options.find(m=>m.available)?.id || "";
+          methods.innerHTML=window.DigioneCart.paymentCards(options,[],choice,"topupMethod");
+          bill.textContent="";
+          sync();
+        }catch(e){if(version===seq)bill.textContent=e.message;}
+      },300);
+    }
+    amount.oninput=refresh;
+    methods.onchange=e=>{if(e.target.name==="topupMethod"){choice=e.target.value;sync();}};
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      if(busy || pay.disabled || !selected()?.available)return;
+      busy=true;sync();
+      try {
+        key ||= sessionStorage.getItem(storageKey(cents)) || crypto.randomUUID();
+        sessionStorage.setItem(storageKey(cents),key);
+        const data=await api.request(path,{method:"POST",body:{requestKey:key,paymentMethod:choice,amountCents:cents,expectedTotalCents:selected().totalCents}});
+        location.assign(data.redirectUrl || "/balance?topup="+encodeURIComponent(data.id));
+      }catch(err){notice.textContent=err.message;busy=false;sync();}
+    };
+    const url=new URL(location.href),id=url.searchParams.get("topup");
+    if(!id) {refresh();return;}
+    busy=true;sync();
+    notice.textContent="Epoint təsdiqi gözlənilir…";
+    async function poll(attempt=0) {
+      if(!panel.isConnected)return;
+      try {
+        const result=await api.request(path+"/"+encodeURIComponent(id));
+        if(!panel.isConnected)return;
+        if(result.status==="pending"){
+          if(attempt<10) {setTimeout(()=>poll(attempt+1),2500);return;}
+          notice.textContent="Təsdiq hələ gəlməyib. Balansı yoxlamaq üçün səhifəni yeniləyin.";
+        } else {
+          sessionStorage.removeItem(storageKey(result.amountCents));
+          url.searchParams.delete("topup");
+          history.replaceState(history.state,"",url);
+          if(result.status==="paid"){
+            summary=await api.request("customer/summary");
+            wallet();
+            root.querySelector("[data-bank-status]").textContent=money(result.amountCents)+" balansınıza əlavə edildi.";
+            return;
+          }
+          notice.textContent="Ödəniş təsdiqlənmədi.";
+        }
+      }catch(err){notice.textContent=err.message;}
+      busy=false;refresh();
+    }
+    poll();
+  }
   function wallet() {
     document.title = "Balans — Digione.az";
     const simulated = state.walletMode === "demo",
@@ -193,11 +280,7 @@
       root.querySelector('[data-history-mode="demo"]').hidden = true;
     }
     if (!demoAllowed || !simulated) {
-      root.querySelector(".cd-topup").innerHTML =
-        '<div class="cd-card-heading"><h2>Balansı artır</h2></div><p class="pd-alert">Balans artırmaq üçün aktiv ödəniş üsulu hələ qoşulmayıb.</p><p class="cd-help">Aktiv üsul əlavə edildikdə burada göstəriləcək. <a href="/support">Dəstəyə müraciət et →</a></p>' +
-        (demoAllowed
-          ? '<button class="cd-button cd-button--soft" data-wallet-mode="demo">Sınaq pulqabısını aç</button>'
-          : "");
+      mountFunding(root.querySelector(".cd-topup"));
       return;
     }
     root.querySelector("[data-demo-form]").onsubmit = async (e) => {
@@ -974,15 +1057,25 @@
     try {
       const o = await api.request("customer/orders/" + id);
       if (version !== detailToken || !dialog.open) return;
-      dialog.innerHTML = detailContent(o, payment);
-      if(o.gift){
+      const ui=window.DigioneCheckoutResult;
+      if(payment) dialog.innerHTML=detailContent(o,payment);
+      else {
+        dialog.innerHTML=`<header class="dx-head"><span class="dx-symbol">${icon("file-check")}</span><h2>Sifariş qəbzi</h2>${button(icon("x"),'data-cd-close aria-label="Bağla"',"cd-button--soft")}</header>
+          <div class="dx-main ct-checkout-host ct-result-page" data-result-state="${ui.stateFor(o)}">
+            ${ui.receiptMarkup(o,{instructions:summary.paymentInstructions,profile:true})}
+            ${ui.trackingMarkup(o,"DGN-"+o.number)}
+            ${button(icon("x")+" Bağla","data-cd-close","cd-button--soft cd-full")}
+          </div>`;
+        ui.bindReceipt(dialog);
+      }
+      if(payment && o.gift){
         const giftLink=document.createElement("a");
         giftLink.className="cd-button cd-button--soft";
         giftLink.href="/profile?tab=gifts";
         giftLink.textContent="Hədiyyəni idarə et";
         dialog.querySelector(".dx-main").append(giftLink);
       }
-      window.DigioneOrderTools?.decorate(dialog.querySelector("[data-detail-tools]"), o, () => orderModal(id,payment), {showStatus:false});
+      window.DigioneOrderTools?.decorate(dialog.querySelector("[data-detail-tools],[data-result-tools]"), o, () => orderModal(id,payment), {showStatus:false});
       dialog.scrollTop = 0;
       dialog.querySelector("[data-cd-close]").focus({preventScroll:true});
     } catch (e) {
