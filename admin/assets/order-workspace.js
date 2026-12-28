@@ -318,49 +318,132 @@ export async function ordersPage(main, module, id, ctx) {
   await load();
 }
 
-const panel = (title, name, html) =>
-  `<section class="a-panel"><header class="a-panel-header">${icon(name)}<h2>${esc(title)}</h2></header><div class="ow-body">${html}</div></section>`;
+const panel = (title, name, html, extra = "") =>
+  `<section class="a-panel"><header class="a-panel-header">${icon(name)}<h2>${esc(title)}</h2>${extra}</header><div class="ow-body">${html}</div></section>`;
 const pair = (label, value) =>
   `<div class="ow-pair"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
+function copyValue(label, value) {
+  if (value == null || value === "") return "—";
+  const hint = esc(label + " · Kopyala");
+  return `<span class="ow-copy"><bdi>${esc(value)}</bdi><button type="button" aria-label="${hint}" title="${hint}" data-ow-copy>${icon("copy")}</button></span>`;
+}
+function gameAccount(game) {
+  if (!game?.login && !game?.playerId) return "";
+  const field = (label, value) =>
+    `<div><small>${label}</small>${copyValue(label, value)}</div>`;
+  const login = game.login
+    ? `<div><small>Giriş üsulu</small>${esc(game.login.method)}</div>${field("Hesaba giriş ilə yükləmə", game.login.identifier)}`
+    : "";
+  const player = game.playerId
+    ? field("Oyunçu ID", game.playerId) +
+      (game.serverId ? field("Server ID", game.serverId) : "") +
+      (game.nickname
+        ? `<div><small>Oyunçu adı</small>${esc(game.nickname)}</div>`
+        : "") +
+      (game.verified
+        ? `<span class="ow-verified">${icon("badge-check")}Yoxlanılıb</span>`
+        : `<span class="ow-unverified">${icon("clock")}Təsdiq gözləyir</span>`)
+    : "";
+  return `<div class="ow-account">${login}${player}</div>`;
+}
 function product(i, o) {
-  const game = i.game_account;
   const delivered =
     i.delivery === "automatic"
       ? `${i.delivered} / ${i.quantity} kod təhvil verilib`
       : o.completed_at
         ? "Təhvil verilib"
         : "Manual təhvil";
-  return `<div class="ow-item"><img alt="" src="${esc(productImage(i.image))}" width="54" height="54">
-    <div><strong>${esc(i.name)}</strong>${i.variant_name ? `<small>${esc(i.variant_name)}</small>` : ""}
-    <small>${i.quantity} × ${money(i.unit_cents)} · ${esc(delivered)} ${i.delivered_at || o.completed_at ? " · " + date(i.delivered_at || o.completed_at) : ""}</small>
-    ${game?.login ? `<small>Hesaba giriş ilə yükləmə · ${esc(game.login.method)} · ${esc(game.login.identifier)}</small>` : ""}
-    ${game?.playerId ? `<small>Oyunçu ID · ${esc(game.playerId)} ${game.serverId ? " / " + esc(game.serverId) : ""} · ${esc(game.nickname)} · ${game.verified ? "Yoxlanılıb" : "Təsdiq gözləyir"}</small>` : ""}</div>
-    <strong>${money(i.quantity * i.unit_cents)}</strong></div>`;
+  const at = i.delivered_at || o.completed_at;
+  return `<article class="ow-item">
+    <img alt="" src="${esc(productImage(i.image))}" width="54" height="54">
+    <div><h3>${esc(i.name)}</h3>${i.variant_name ? `<small>${esc(i.variant_name)}</small>` : ""}
+      <small>${esc(delivered)}${at ? " · " + date(at) : ""}</small>
+    </div>
+    <div class="ow-price"><strong>${money(i.quantity * i.unit_cents)}</strong><small>${i.quantity} × ${money(i.unit_cents)}</small></div>
+    ${gameAccount(i.game_account)}
+  </article>`;
+}
+function customer(o, allowed) {
+  const initials = (o.customer_name || "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => Array.from(part)[0])
+    .join("")
+    .toLocaleUpperCase("az");
+  return `<div class="ow-person">
+      <span aria-hidden="true">${esc(initials) || icon("user-round")}</span>
+      <div><strong>${esc(o.customer_name)}</strong><small>İstifadəçi ID · ${esc(o.public_id)}</small></div>
+    </div>
+    <div class="ow-contact" aria-label="E-poçt">${icon("mail")}${copyValue("E-poçt", o.customer_email)}</div>
+    <div class="ow-contact" aria-label="Telefon">${icon("phone")}${copyValue("Telefon", o.customer_phone)}</div>
+    ${allowed ? `<a class="a-button" data-route href="${adminPath("customers")}?q=${encodeURIComponent(o.customer_email)}">Müştəri hesabı${icon("arrow-up-right")}</a>` : ""}`;
 }
 function orderStages(o) {
+  // Saving a note also writes history with the same status.
+  const changes = o.history.filter(
+    (row, i) => row.status !== o.history[i - 1]?.status,
+  );
   const stages = [
-    ["pending","Qəbul edildi",o.created_at],
-    ["payment_confirmed","Ödəniş",o.paid_at],
-    ["preparing","Hazırlıq"],
-    ["delivering","Təhvil"],
-    ["completed","Tamamlandı",o.completed_at],
+    ["pending", "Qəbul edildi", o.created_at],
+    ["payment_confirmed", "Ödəniş", o.paid_at],
+    ["preparing", "Hazırlıq"],
+    ["delivering", "Təhvil"],
+    ["completed", "Tamamlandı", o.completed_at],
   ];
-  if (["failed","cancelled"].includes(o.status)) {
-    stages.splice(1,4,[o.status,labels[o.status]]);
-  } else if (["refund_pending","refunded"].includes(o.status)) {
-    const visited = new Set(o.history.map(h=>h.status));
-    for(let n=4;n>=2;n--) if(!visited.has(stages[n][0]) && !stages[n][2]) stages.splice(n,1);
-    stages.push(["refund_pending","Geri ödəniş sorğusu"],["refunded","Geri qaytarıldı"]);
+  if (["failed", "cancelled"].includes(o.status)) {
+    stages.splice(1, 4, [o.status, labels[o.status]]);
+  } else if (["refund_pending", "refunded"].includes(o.status)) {
+    const visited = new Set(o.history.map((h) => h.status));
+    for (let n = 4; n >= 2; n--)
+      if (!visited.has(stages[n][0]) && !stages[n][2]) stages.splice(n, 1);
+    stages.push(
+      ["refund_pending", "Geri ödəniş sorğusu"],
+      ["refunded", "Geri qaytarıldı"],
+    );
   }
-  const active = stages.findIndex(([status])=>status===o.status);
-  return `<ol class="ow-stages" aria-label="Sifarişin mərhələləri">${stages.map(([status,title,at],i)=>{
-    const time=at || o.history.findLast(h=>h.status===status)?.created_at;
-    const completed=i<active && time;
-    const current=i===active;
-    const skipped=i<active && !time;
-    const marker=current ? ["cancelled","failed"].includes(status)?"x":"circle-dot" : completed?"check":skipped?"minus":"clock";
-    return `<li data-step="${current?"current":completed?"done":skipped?"skipped":"waiting"}" ${current?'aria-current="step"':""}><span>${icon(marker)}</span><div>${esc(title)}<small>${time?date(time):skipped?"Keçilib":current?"Cari mərhələ":"—"}</small></div></li>`;
-  }).join("")}</ol>`;
+  const active = stages.findIndex(([status]) => status === o.status);
+  const markers = {
+    pending: "shopping-bag",
+    payment_confirmed: "wallet-cards",
+    preparing: "blocks",
+    delivering: "package-check",
+    completed: "circle-check",
+    refund_pending: "history",
+    refunded: "undo-2",
+    cancelled: "x",
+    failed: "x",
+  };
+  return `<ol class="a-panel ow-stages" aria-label="Sifarişin mərhələləri">${stages
+    .map(([status, title, at], i) => {
+      const time =
+        at || changes.findLast((h) => h.status === status)?.created_at;
+      const current = i === active;
+      const state = current
+        ? "current"
+        : i > active
+          ? "waiting"
+          : time
+            ? "done"
+            : "skipped";
+      const marker =
+        state === "done"
+          ? "check"
+          : state === "skipped"
+            ? "minus"
+            : markers[status];
+      const caption = time
+        ? date(time)
+        : state === "skipped"
+          ? "Keçilib"
+          : current
+            ? "Cari mərhələ"
+            : "Gözlənilir";
+      return `<li data-step="${state}" data-status="${status}" ${current ? 'aria-current="step"' : ""}>
+      <span>${icon(marker)}</span><strong>${esc(title)}</strong><small>${caption}</small>
+    </li>`;
+    })
+    .join("")}</ol>`;
 }
 async function detail(main, id, ctx) {
   const path = "admin/orders/" + encodeURIComponent(id);
@@ -373,7 +456,6 @@ async function detail(main, id, ctx) {
     window.DigioneRuntime?.api(path + "/receipt.pdf") ||
     "/api/" + path + "/receipt.pdf";
   const actions = [
-    `<a class="a-button" href="${adminPath("orders")}" data-route>${icon("arrow-left")}Sifarişlər</a>`,
     ["paid", "refunded"].includes(o.payment_status)
       ? `<a class="a-button" href="${esc(pdf)}" target="_blank" rel="noopener">${icon("file-text")}Qəbzə bax</a>
      <a class="a-button" href="${esc(pdf)}?download=1">${icon("download")}PDF yüklə</a>`
@@ -407,48 +489,74 @@ async function detail(main, id, ctx) {
     <label class="a-field">Administrator qeydi<textarea name="note" rows="4" maxlength="8000" placeholder="Qeyd və ya manual çatdırılmanın təsviri">${esc(o.note)}</textarea></label>
     <button type="submit" class="a-button a-button--primary">${icon("check")}Yadda saxla</button></form>`
     : esc(o.note || "Qeyd yoxdur");
-  const receipt =
-    pair("Ara cəm", money(o.subtotal_cents)) +
-    pair("Endirim", money(o.discount_cents)) +
-    pair("İstifadə olunan bonus", o.bonus_spent + " xal") +
-    (o.family_bonus_spent
-      ? pair("O cümlədən ailə bonusu", o.family_bonus_spent + " xal")
-      : "") +
-    pair("Yekun", money(o.total_cents)) +
-    pair("Qazanılmış bonus", (o.personal || 0) + " xal") +
-    pair(
-      "O cümlədən cashback",
-      o.personal && o.cashback == null ? "—" : (o.cashback || 0) + " xal",
-    ) +
-    pair("Ailə bonusu", (o.family || 0) + " xal");
+  const receipt = `<div class="ow-receipt">
+    ${pair("Ara cəm", money(o.subtotal_cents))}
+    ${pair("Endirim", money(o.discount_cents))}
+    ${o.fee_cents ? pair("Komissiya", money(o.fee_cents)) : ""}
+    ${pair("İstifadə olunan bonus", o.bonus_spent + " xal")}
+    ${o.family_bonus_spent ? pair("O cümlədən ailə bonusu", o.family_bonus_spent + " xal") : ""}
+    <div class="ow-total">Yekun məbləğ<strong>${money(o.total_cents)}</strong></div>
+    <details class="ow-bonus" ${o.personal || o.family ? "open" : ""}>
+      <summary>${icon("gift")}Bonuslar${icon("chevron-down")}</summary>
+      ${pair("Qazanılmış bonus", (o.personal || 0) + " xal")}
+      ${pair("O cümlədən cashback", o.personal && o.cashback == null ? "—" : (o.cashback || 0) + " xal")}
+      ${pair("Ailə bonusu", (o.family || 0) + " xal")}
+    </details>
+  </div>`;
   const emails = o.emails
     ?.map(
       (m) =>
         `<div class="ow-event"><div>${esc((m.subject || m.kind).replaceAll("{{order_id}}", "DGN-" + o.number))}<small>${date(m.sent_at || m.created_at)} · ${m.attempts} cəhd</small></div>${badge(m.status)}</div>`,
     )
     .join("");
+  const provider = {
+    ...methods,
+    fizza: "Fizza Pay",
+    epoint: "Epoint",
+    giftcard: "Hədiyyə kartı",
+  };
   const payments = o.payments
     ?.map(
       (p) =>
-        `<div class="ow-event"><div>${esc(p.reference || p.provider)}<small>${date(p.verified_at)} · ${money(p.amount_cents)}</small></div>${badge(p.status)}</div>`,
+        `<div class="ow-transaction">
+      <div class="ow-event"><div><strong>${money(p.amount_cents)}</strong><small>${date(p.verified_at)}</small></div>${o.payments.length > 1 || p.status !== o.payment_status ? badge(p.status) : ""}</div>
+      <small>${p.reference ? "Əməliyyat nömrəsi" : "Provayder"}</small>
+      ${copyValue("Əməliyyat", p.reference || provider[p.provider] || p.provider)}
+    </div>`,
     )
     .join("");
-  main.innerHTML =
-    ctx.heading(
-      { title: "DGN-" + o.number, icon: "shopping-bag" },
-      actions,
-      date(o.created_at),
-    ) +
-    orderStages(o) +
-    `<div class="ow ow-detail"><div>
-      ${panel("Məhsullar və təhvil", "package-check", `<div class="ow-flags">${badge(o.status)}${o.gift ? `<span>Hədiyyə · ${esc(captions[o.gift.status] || o.gift.status)}</span>` : ""}</div>` + o.items.map((i) => product(i, o)).join("") + receipt)}
-      ${panel("Sifariş tarixçəsi", "history", history)}
-      ${o.emails ? panel("E-poçt bildirişləri", "mail", (emails || "Əlaqəli məktub yoxdur.") + `<a class="a-button" data-route href="${adminPath("mail")}?tab=history&order=${o.id}">${icon("arrow-up-right")}Mail mərkəzində aç</a>`) : ""}
-    </div><div>
-      ${panel("Müştəri", "user-round", pair("Ad", o.customer_name) + pair("İstifadəçi ID", o.public_id) + pair("E-poçt", o.customer_email) + pair("Telefon", o.customer_phone || "—") + (ctx.allowed("customers") ? `<a class="a-button" data-route href="${adminPath("customers")}?q=${encodeURIComponent(o.customer_email)}">${icon("user-round")}Müştəri hesabı</a>`:""))}
-      ${panel("Ödəniş", "wallet-cards", badge(o.payment_status) + pair("Ödəniş üsulu", methods[o.payment_method] || o.payment_method) + (payments || "") + paymentAction)}
+  const count = o.items.reduce((sum, item) => sum + Number(item.quantity), 0);
+  const gift = o.gift
+    ? `<div class="ow-flags">${icon("gift")}Hədiyyə · ${esc(captions[o.gift.status] || o.gift.status)}</div>`
+    : "";
+  main.innerHTML = `<div class="ow-page">
+    <a class="ow-back" href="${adminPath("orders")}" data-route>${icon("arrow-left")}Sifarişlər</a>
+    <header class="ow-heading">
+      <div><h1>DGN-${esc(o.number)}</h1>${badge(o.status)}<time>${icon("clock")}${date(o.created_at)}</time></div>
+      <div class="ow-actions">${actions}</div>
+    </header>
+    ${orderStages(o)}
+    <div class="ow ow-detail"><div>
+      ${panel("Məhsullar və təhvil", "package-check", gift + o.items.map((i) => product(i, o)).join("") + receipt, `<span class="ow-count">${count} ədəd</span>`)}
       ${panel("Status və qeydlər", "file-text", notes)}
-    </div></div>`;
+      ${panel("Sifariş tarixçəsi", "history", history)}
+    </div><div>
+      ${panel("Müştəri", "user-round", customer(o, ctx.allowed("customers")))}
+      ${panel("Ödəniş", "wallet-cards", pair("Ödəniş üsulu", provider[o.payment_method] || o.payment_method) + (payments || "") + paymentAction, badge(o.payment_status))}
+      ${o.emails ? panel("E-poçt bildirişləri", "mail", (emails || "Əlaqəli məktub yoxdur.") + `<a class="a-button" data-route href="${adminPath("mail")}?tab=history&order=${o.id}">${icon("arrow-up-right")}Mail mərkəzində aç</a>`) : ""}
+    </div></div></div>`;
+  main.querySelectorAll("[data-ow-copy]").forEach((control) => {
+    control.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(
+          control.previousElementSibling.textContent,
+        );
+        toast("Kopyalandı.");
+      } catch {
+        toast("Kopyalamaq mümkün olmadı. Mətni seçib kopyalayın.", true);
+      }
+    };
+  });
   if (!editable) return;
   const form = main.querySelector("[data-order-form]");
   form.onsubmit = async (event) => {
