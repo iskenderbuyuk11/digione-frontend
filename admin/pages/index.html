@@ -5,7 +5,7 @@
     <script src="/assets/js/page-loader.js?v=cdfaac1c7394"></script>
     <link rel="stylesheet" href="/assets/css/legal.css?v=a39529a0d772" />
     <script src="/assets/js/legal-client.js?v=896ebe8cd61b" defer></script>
-    <script src="/ui/runtime.js" defer></script>
+    <script src="/ui/runtime.js?v=f7d5b873dfd8" defer></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="robots" content="noindex,nofollow" />
@@ -17,7 +17,7 @@
       href="/ui/developer-access.css?v=174733032310"
     />
     <link rel="stylesheet" href="/ui/panel-security.css?v=1" />
-    <script src="/ui/admin.js?v=114bed118645" type="module"></script>
+    <script src="/ui/admin.js?v=baf95fb033cf" type="module"></script>
     <link rel="stylesheet" href="/ui/mail-center.css?v=1" />
     <link rel="stylesheet" href="/assets/css/brand-logos.css?v=d61012171b64" />
     <script src="/assets/js/branding.js?v=d4dc6e11bd7d" defer></script>
@@ -44,8 +44,10 @@
     <link rel="stylesheet" href="/ui/order-workspace.css?v=1" />
     <link rel="stylesheet" href="/ui/admin-system.css?v=4" />
     <link rel="stylesheet" href="/ui/layout-builder.css?v=1" />
+    <link rel="stylesheet" href="/ui/studio.css?v=49122b459d2a" />
   </head>
   <body class="a-interface">
+    <a class="studio-skip" href="#a-main">Əsas məzmuna keç</a>
     <div class="a-layout" data-layout>
       <aside class="a-sidebar" data-logo-theme="dark" id="a-sidebar" aria-label="İdarəetmə menyusu">
         <button class="a-icon-button a-sidebar-close" type="button" data-command="sidebar" aria-label="Menyunu bağla"><svg aria-hidden="true"><use href="/ui/icons.svg#x"></use></svg></button>
@@ -91,7 +93,7 @@
             aria-controls="a-sidebar"
             aria-expanded="true"
             aria-label="Menyunu aç və ya bağla"
-            title="Menyu"
+
           >
             <svg aria-hidden="true"><use href="/ui/icons.svg#menu"></use></svg>
           </button>
@@ -107,8 +109,9 @@
               aria-label="Paneldə axtar (Ctrl+K)"
               title="Axtar · Ctrl / Cmd + K"
             >
-              <svg><use href="/ui/icons.svg#search"></use></svg>
+              <svg><use href="/ui/icons.svg#search"></use></svg><span>Paneldə axtar</span><kbd>Ctrl K</kbd>
             </button>
+            <button class="a-icon-button studio-inbox" type="button" data-command="notifications" data-header-inbox hidden aria-label="Bildirişlər" title="Bildirişlər"><svg aria-hidden="true"><use href="/ui/icons.svg#messages-square"></use></svg><i hidden></i></button>
             <a class="a-site-link" href="/" data-store-link target="_blank" rel="noopener"
               >Sayta bax<svg aria-hidden="true"><use href="/ui/icons.svg#arrow-up-right"></use></svg></a
             ><button
@@ -146,6 +149,7 @@
           <div class="a-skeleton"></div>
           <div class="a-skeleton a-skeleton--large"></div>
         </main>
+        <nav class="studio-dock" data-mobile-dock aria-label="Sürətli keçidlər"></nav>
         <footer class="a-page-footer">
           Digione.az
           <span>İdarəetmə mərkəzi</span>

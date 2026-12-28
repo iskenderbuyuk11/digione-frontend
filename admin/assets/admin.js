@@ -28,9 +28,9 @@ import {
   navigation,
   commandPalette,
   enhanceRowActions,
-} from "./workspace.js?v=workspace-2";
+} from "./workspace.js?v=a49eac1c27cf";
 import { settingsPage, canLeave } from "./settings.js?v=1c0a2108d137";
-import { renderDashboardPro } from "./dashboard-pro.js?v=workspace-2";
+import { renderDashboardPro } from "./dashboard-pro.js?v=d18c90bad1c0";
 const visibleMeta = (meta) => ({
   ...meta,
   permissionModules: meta.modules,
@@ -410,7 +410,7 @@ async function render() {
     } else if (
       ["products", "categories", "subcategories"].includes(module.id)
     ) {
-      const { catalogPage } = await import("./catalog-workspace.js?v=1");
+      const { catalogPage } = await import("./catalog-workspace.js?v=cd647071dd78");
       if (ctx.current()) await catalogPage(main, heading(module), module, ctx);
     } else await listing(module, version);
     if (version === loadVersion) enhanceRowActions(main);
@@ -902,6 +902,26 @@ async function editor(module, id, version) {
     ) +
     `<form data-editor data-module="${esc(module.id)}" novalidate><div class="a-form-layout"><section class="a-panel a-editor"><div class="a-fields">${fieldsMarkup(module.id === "home" && !id ? { ...module, fields: module.fields.map((f) => (f.key === "kind" ? { ...f, options: ["shelf", "popular", "deals", "advantages"] } : f)) } : module, row.data, editorMeta)}</div><p class="a-form-error" role="alert" data-editor-error hidden></p><div class="a-form-actions">${module.singleton ? "" : `<a class="a-button" href="${route(module.id)}" data-route>${icon("x")}Ləğv et</a>`}<button class="a-button a-button--primary" type="submit" ${write ? "" : "disabled"}>${icon(id ? "check" : "plus")}${id ? "Dəyişiklikləri saxla" : "Əlavə et"}</button></div></section><aside class="a-panel a-preview" data-preview></aside></div></form>`;
   const form = main.querySelector("[data-editor]");
+  if (module.id === "products") {
+    const host = form.querySelector(".a-fields");
+    const fields = [...host.children];
+    const groups = [
+      ["Məhsul", ["name","categoryId","description","image","gallery","familyName","variantLabel","region","currency","variants"]],
+      ["Qiymət və ehtiyat", ["price","oldPrice","costPrice","bonus","stock","lowStockThreshold"]],
+      ["Çatdırılma və abunəlik", ["delivery","deliveryTime","instructions","refundPolicy","loginTopup","playerIdRequirement","isSubscription",...fields.map(f=>f.dataset.field).filter(k=>k.startsWith("subscription"))]],
+      ["Nəşr və axtarış", []],
+    ];
+    for (const [title,keys] of groups) {
+      const members = fields.filter(field => field.parentElement === host && (!keys.length || keys.includes(field.dataset.field)));
+      if (!members.length) continue;
+      const section = document.createElement("fieldset");
+      section.className = "studio-fields";
+      const legend = document.createElement("legend");
+      legend.textContent = title;
+      section.append(legend,...members);
+      host.append(section);
+    }
+  }
   const update = () => {
     let d;
     try {

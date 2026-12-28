@@ -15,9 +15,116 @@ function formatBucket(iso, unit) {
   return d.toLocaleDateString("az-AZ", { day: "2-digit", month: "2-digit", timeZone:"Asia/Baku" });
 }
 
+const reportSections = [
+  ["finance", "Maliyyə"], ["orders", "Sifarişlər"], ["stock", "Məhsul və stok"],
+  ["customers", "Müştərilər"], ["activity", "Son fəaliyyət"],
+];
+
+function spark(series, field) {
+  const values = series.map(point => Number(point[field]));
+  if (values.length < 2 || !values.every(Number.isFinite)) return "";
+  const low = Math.min(...values), span = Math.max(...values) - low;
+  if (!span) return "";
+  const points = values.map((value,i) => `${(i*88/(values.length-1)).toFixed(1)},${(28-24*(value-low)/span).toFixed(1)}`).join(" ");
+  return `<svg class="studio-spark" viewBox="0 0 90 32" aria-hidden="true"><polyline points="${points}" /></svg>`;
+}
+
+function arrangeOverview(main, state, series = []) {
+  const grid = main.querySelector(".ap-kpi-grid");
+  const metrics = [...grid.children];
+  const period = main.querySelector(".ap-period-strip");
+  const hero = document.createElement("section");
+  hero.className = "studio-overview";
+  hero.setAttribute("aria-label","Gəlir icmalı");
+  grid.before(hero);
+  hero.append(metrics[0],period);
+  for (const [index, field] of [[0,"revenue"],[1,"turnover"],[4,"orders"]]) {
+    metrics[index].insertAdjacentHTML("beforeend", spark(series,field));
+  }
+  const sections = [...main.querySelectorAll(".ap-section-label")];
+  const activity = main.querySelector(".ap-charts-secondary:last-child");
+  const controls = document.createElement("nav");
+  controls.className = "studio-reports";
+  controls.setAttribute("aria-label","Analitika bölmələri");
+  grid.after(controls);
+  const panels = reportSections.map(([key,title],index) => {
+    const first = sections[index] || activity;
+    const wrapper = document.createElement("section");
+    wrapper.id = "report-"+key;
+    wrapper.className = "studio-report";
+    wrapper.setAttribute("aria-label",title);
+    first.before(wrapper);
+    let next = first;
+    while(next && next !== sections[index+1] && (index===4 || next!==activity)) {
+      const following = next.nextElementSibling;
+      wrapper.append(next);
+      next = following;
+    }
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = title;
+    button.setAttribute("aria-controls",wrapper.id);
+    controls.append(button);
+    button.onclick = () => select(key);
+    return {key,wrapper,button};
+  });
+  const customers = document.createElement("div");
+  customers.className = "ap-kpi-grid studio-context-metrics";
+  customers.append(metrics[6],metrics[7]);
+  panels[3].wrapper.prepend(customers);
+  const orders = document.createElement("div");
+  orders.className = "studio-order-metric";
+  orders.append(metrics[5]);
+  panels[1].wrapper.prepend(orders);
+  function select(key) {
+    state.dashboardSection = key;
+    for (const panel of panels) {
+      panel.wrapper.hidden = panel.key !== key;
+      panel.button.setAttribute("aria-pressed",String(panel.key===key));
+    }
+  }
+  select(panels.some(p => p.key===state.dashboardSection) ? state.dashboardSection : "finance");
+}
+
+function animateTotals(main, current, orders) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const totals = [
+    [current.revenue, money], [current.turnover, money], [current.netProfit, money],
+    [current.bonusSpent, points], [orders.total, num],
+  ];
+  const nodes = [...main.querySelectorAll(".studio-overview .ap-kpi > strong, .ap-kpi-grid--4 .ap-kpi > strong")];
+  const active = nodes.flatMap((node, index) => {
+    const [amount, format] = totals[index];
+    if (!amount || !Number.isFinite(amount)) return [];
+    const value = document.createElement("span");
+    value.className = "studio-count";
+    value.setAttribute("aria-hidden", "true");
+    node.dataset.finalValue = node.textContent;
+    node.setAttribute("aria-label", node.textContent);
+    node.replaceChildren(value);
+    return [{node, value, amount, format}];
+  });
+  if (!active.length) return;
+  const start = performance.now();
+  function frame(now) {
+    const progress = Math.min(1, Math.max(0, (now-start)/270));
+    for (const {node, value, amount, format} of active) {
+      if (progress === 1) {
+        node.textContent = node.dataset.finalValue;
+        delete node.dataset.finalValue;
+        node.removeAttribute("aria-label");
+      } else {
+        value.textContent = format(Math.round(amount*(1-(1-progress)**3)));
+      }
+    }
+    if (progress < 1 && active[0].node.isConnected) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
 function trendBadge(val, suffix = "əvvəlki dövrlə") {
   if (val === null || val === undefined) {
-    return `<span class="ap-trend ap-trend--flat">Əvvəlki dövr üzrə məlumat yoxdur</span>`;
+    return `<span class="ap-trend ap-trend--flat">Müqayisə üçün məlumat yoxdur</span>`;
   }
   const n = Number(val);
   const cls =
@@ -461,13 +568,17 @@ function wireTooltips(root) {
       tip.style.left = left + "px";
       tip.style.top = top + "px";
     };
-    wrap.addEventListener("mousemove", (e) => {
+    wrap.addEventListener("pointermove", (e) => {
       const hit = e.target.closest(".ap-point-hit");
       if (!hit) {
         tip.hidden = true;
         return;
       }
       show(hit, e.clientX, e.clientY);
+    });
+    wrap.addEventListener("pointerdown", (event) => {
+      const hit = event.target.closest(".ap-point-hit");
+      if (hit) show(hit, event.clientX, event.clientY);
     });
     wrap.addEventListener("mouseleave", () => {
       tip.hidden = true;
@@ -812,7 +923,7 @@ export async function renderDashboardPro({
           <button type="button" class="ap-tab ${productSort === "revenue" ? "is-active" : ""}" data-ap-prod-sort="revenue">Gəlir üzrə (Top 10)</button>
         </div>`,
       )}
-      ${panel("Stok vəziyyətinin statistikası", renderStockStats(prod.stock), `Progress Indicators · Cəmi ${num(prod.stock?.total || 0)} aktiv məhsul`)}
+      ${panel("Stok vəziyyətinin statistikası", renderStockStats(prod.stock), `Cəmi ${num(prod.stock?.total || 0)} aktiv məhsul`)}
     </div>
     <div class="ap-charts-secondary">
       ${panel("Ən populyar kateqoriyalar", renderProductBars(prod.categories, "revenue", "Kateqoriya satışı yoxdur"), "Kateqoriyalar üzrə gəlir və satış sayı")}
@@ -864,7 +975,7 @@ export async function renderDashboardPro({
             "gold",
           )}
         </div>`,
-        "Progress Indicators · Real müştəri bazası üzrə",
+        "Müştəri bazası üzrə",
       )}
     </div>` +
     /* Operational Footer */
@@ -893,6 +1004,8 @@ export async function renderDashboardPro({
       )}
     </div>`;
 
+  arrangeOverview(main, state, ins.series);
+  animateTotals(main, cur, ord);
   wireTooltips(main);
 
   main.querySelectorAll("[data-ap-period]").forEach((btn) => {

@@ -166,6 +166,9 @@ export function navigation(modules, current, unread = 0) {
     savedGroups = JSON.parse(sessionStorage.getItem("dg-admin-groups") || "[]");
   } catch {}
   const collapsed = new Set(Array.isArray(savedGroups) ? savedGroups : []);
+  // A deep link should always reveal its current section.
+  const activeGroup = groups.find(([, , ids]) => ids.includes(current));
+  if (activeGroup) collapsed.delete(activeGroup[0]);
   const item = (m) =>
     `<a class="a-nav-link ${m.id === current ? "is-active" : ""}" href="${adminPath(m.id === "dashboard" ? "" : m.id)}" data-route ${m.id === current ? 'aria-current="page"' : ""} aria-label="${esc(navTitle(m))}" title="${esc(navTitle(m))}">${icon(m.icon)}<span>${esc(navTitle(m))}</span>${m.id === "notifications" ? `<b class="a-nav-count" data-message-count ${unread ? "" : "hidden"}>${unread > 99 ? "99+" : unread}</b>` : ""}</a>`;
   const assigned = new Set(groups.flatMap((g) => g[2]));
@@ -208,6 +211,18 @@ export function navigation(modules, current, unread = 0) {
       sessionStorage.setItem("dg-admin-groups", JSON.stringify([...collapsed]));
     } catch {}
   };
+  const inbox = document.querySelector("[data-header-inbox]");
+  if (inbox) {
+    inbox.hidden = !modules.some(m => m.id === "notifications");
+    inbox.querySelector("i").hidden = !unread;
+    inbox.setAttribute("aria-label", unread ? `Bildirişlər · ${unread} oxunmamış` : "Bildirişlər");
+  }
+  const dock = document.querySelector("[data-mobile-dock]");
+  if (dock) {
+    const shortcuts = ["dashboard","orders","products"].map(id => modules.find(m => m.id === id)).filter(Boolean);
+    dock.innerHTML = shortcuts.map(m => `<a data-route href="${adminPath(m.id === "dashboard" ? "" : m.id)}" ${current === m.id ? 'aria-current="page"' : ""}>${icon(m.icon)}<span>${esc(m.id === "dashboard" ? "İcmal" : navTitle(m))}</span></a>`).join("") +
+      `<button type="button" data-command="search">${icon("search")}Axtar</button>`;
+  }
   const currentModule = modules.find((m) => m.id === current);
   document.querySelector("[data-current-page]").textContent =
     currentModule?.title || "İdarəetmə";
@@ -402,6 +417,8 @@ export function enhanceRowActions(root) {
     .querySelectorAll(".a-row-actions:not([data-menu-ready])")
     .forEach((cell) => {
       const actions = [...cell.querySelectorAll("button")];
+      // Keep the primary command in the row. The overflow contains secondary commands.
+      actions.shift();
       if (!actions.length) return;
       cell.dataset.menuReady = "true";
       const menu = document.createElement("div");
@@ -423,6 +440,7 @@ export function enhanceRowActions(root) {
       toggle.type = "button";
       toggle.className = "a-icon-button";
       toggle.setAttribute("aria-label", "Əməliyyatlar");
+      toggle.title = "Digər əməliyyatlar";
       toggle.setAttribute("popovertarget", menu.id);
       toggle.innerHTML = icon("ellipsis");
       let point;

@@ -8,7 +8,7 @@ import {
   empty,
   categoryLabel,
 } from "./ui.js?v=bfeb11417de5";
-import { enhanceRowActions } from "./workspace.js?v=workspace-2";
+import { enhanceRowActions } from "./workspace.js?v=a49eac1c27cf";
 
 const endpoint = "admin/catalog-workspace/";
 const iconNames = [
