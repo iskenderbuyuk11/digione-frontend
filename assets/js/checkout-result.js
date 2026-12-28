@@ -22,6 +22,8 @@
     paid_attention: ["info", "Ödəniş təsdiqlənib", "Ödəniş alınıb, lakin sifarişin emalı ilə bağlı əlavə yoxlama tələb olunur. Dəstəyə müraciət edə bilərsiniz."],
     checking: ["clock", "Ödəniş yoxlanılır", "Sifarişin ən son statusu serverdən alınır."],
     unknown: ["info", "Sifariş müəyyən edilmədi", "Yenidən ödəniş etməzdən əvvəl sifarişlərinizdə son əməliyyatın statusunu yoxlayın."],
+    fizzaPending: ["clock","Fizza Pay ödənişi yoxlanılır","Ödənişin nəticəsi alındıqda bu səhifə yenilənəcək."],
+    fizzaFailed: ["x","Fizza Pay ödənişi tamamlanmadı","Ətraflı məlumat üçün sifariş nömrəsi ilə dəstəyə müraciət edə bilərsiniz."],
     epointPending: ["clock", "Ödəniş hələ təsdiqlənməyib", "Epoint-dən cavab gözləyirik. Səhifə avtomatik yenilənəcək. Təkrar ödəniş etməyin."],
     epointFailed: ["x", "Ödəniş təsdiqlənmədi", "Bu sifariş üzrə Epoint ödənişi uğursuz oldu. Kartınızdan pul çıxılıbsa, təkrar ödəniş etmədən dəstəyə müraciət edin."],
     error: ["info", "Status yoxlanıla bilmədi", "Ödənişin nəticəsini yenidən yoxlayın. Təkrar ödəniş etməyinizə ehtiyac yoxdur."],
@@ -137,6 +139,8 @@
     const state = stateFor(order), number = "DGN-" + order.number;
     const tracking = trackingMarkup(order, number);
     const heading = order.payment_method === "wallet" && state === "paid" && !celebrate ? "receipt"
+      : order.payment_method === "fizza" && state === "pending" ? "fizzaPending"
+      : order.payment_method === "fizza" && state === "failed" ? "fizzaFailed"
       : order.payment_method === "epoint" && state === "failed" ? "epointFailed"
       : order.payment_method === "epoint" && state === "pending" ? "epointPending" : state;
     const explanation = heading === "epointFailed" ? declined(order.failure_reason) :

@@ -700,7 +700,7 @@
             ...(Object.keys(loginAccounts).length ? {loginAccounts} : {}),
             ...body,
             paymentMethod: selected.id,
-            ...(["wallet","epoint","epoint_widget"].includes(selected.id) ? {expectedTotalCents:approvedTotalCents} : {}),
+            ...(["wallet","epoint","epoint_widget","fizza"].includes(selected.id) ? {expectedTotalCents:approvedTotalCents} : {}),
             ...(Object.keys(gameAccounts).length
               ? {
                   gameAccounts,

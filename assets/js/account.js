@@ -289,7 +289,7 @@
           "",
           "/checkout?order=" + encodeURIComponent(result.order.id),
         );
-        if (result.order.payment_method === "epoint" && result.redirectUrl) {
+        if (["epoint","fizza"].includes(result.order.payment_method) && result.redirectUrl) {
           location.replace(result.redirectUrl);
           return;
         }
