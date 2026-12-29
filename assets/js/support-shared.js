@@ -152,8 +152,65 @@
     new ResizeObserver(update).observe(log);
   }
   const money = (value) => Number(value).toFixed(2).replace(".", ",") + " ₼";
+  const destinations = new Map([
+    ["/profile", ["Profilim", "user-round"]],
+    ["/profile?tab=orders", ["Sifarişlərim", "package-check"]],
+    ["/profile?tab=payments", ["Ödənişlərim", "wallet-cards"]],
+    ["/profile?tab=security", ["Təhlükəsizlik", "lock-keyhole"]],
+    ["/profile?tab=legal", ["Müqavilələr və məxfilik", "shield-check"]],
+    ["/profile?tab=notifications", ["Bildirişlər", "mail"]],
+    ["/profile?tab=rewards", ["Mükafatlarım", "trophy"]],
+    ["/profile?tab=subscriptions", ["Abunəliklərim", "clock"]],
+    ["/profile?tab=family", ["Ailəm", "user-round-plus"]],
+    ["/profile?tab=gifts", ["Hədiyyələrim", "gift"]],
+    ["/profile?tab=game-accounts", ["Oyun hesablarım", "gamepad-2"]],
+    ["/profile?tab=loyalty", ["Hesab səviyyəm", "shield-check"]],
+    ["/balance", ["Balansım", "wallet-cards"]],
+    ["/bonuses", ["Bonuslarım", "badge-percent"]],
+    ["/rewards", ["Mükafatlar", "trophy"]],
+    ["/rewards/wheel", ["Şans çarxı", "gift"]],
+    ["/favorites", ["Favorilərim", "heart"]],
+    ["/cart", ["Səbətim", "shopping-cart"]],
+    ["/checkout", ["Sifarişi tamamla", "shopping-bag"]],
+    ["/login", ["Daxil ol", "user-round"]],
+    ["/register", ["Qeydiyyatdan keç", "user-round-plus"]],
+    ["/forgot-password", ["Şifrəni bərpa et", "lock-keyhole"]],
+    ["/support", ["Dəstək", "headphones"]],
+    ["/melumat", ["Yardım", "headphones"]],
+    ["/haqqimizda", ["Haqqımızda", "file-text"]],
+    ["/legal", ["Hüquqi sənədlər", "file-text"]],
+    ["/kateqoriya", ["Kateqoriyalar", "layout-grid"]],
+    ["/endirimler", ["Endirimlər", "badge-percent"]],
+    ["/populyar", ["Populyar məhsullar", "shopping-bag"]],
+    ["/siralama", ["Liderlər sıralaması", "trophy"]],
+    ["/xeberler", ["Xəbərlər", "newspaper"]],
+  ]);
+  function aiNavigation(body) {
+    const actions = new Map();
+    const origin = window.DigioneRuntime?.storeOrigin || location.origin;
+    // Parse old replies as well as new ones. Only storefront routes can become buttons.
+    const links = /(?<![\p{L}\d_/@.:=-])(?:\[[^\]\n]{1,160}\]\(|[<(`])?(?:(?:https?:\/\/)?(?:www\.)?digione\.az)?(\/[a-z0-9%_-]+(?:\/[a-z0-9%_-]+)*\/?(?:\?tab(?:=| +)[a-z-]+|\?variant=[a-z0-9%_-]+)?)[>)`]?(?![\p{L}\d_@/?&=\\-])/giu;
+    const text = String(body || "").split("\n").map(line =>
+      line.replace(links, (match, raw) => {
+        const path = raw.replace(/\/$/, "").replace(/^\/profil(?=\?|$)/, "/profile")
+          .replace(/^\/profile\?tab +/, "/profile?tab=").replace(/^\/profile\?tab=profile$/, "/profile");
+        let destination = destinations.get(path);
+        if (/^\/legal\/[a-z0-9-]+$/.test(path)) destination = ["Sənədi oxu", "file-text"];
+        if (/^\/category\//.test(path)) destination = ["Kataloqa bax", "layout-grid"];
+        if (/^\/product\//.test(path)) destination = ["Məhsula bax", "shopping-bag"];
+        if (!destination) return match;
+        const [label, symbol] = destination;
+        actions.set(path, `<a class="sc-action" href="${escape(origin + path)}" target="_blank" rel="noopener noreferrer">
+          ${icon(symbol)}<span>${escape(label)}</span>${icon("arrow-up-right")}</a>`);
+        const remainder = line.replace(match, "").trim();
+        if (/^[-•*\s.:!]*$/.test(remainder)) return "";
+        return `“${label}”`;
+      }).replace(/^\s*[-•*:.!]+\s*$/, "")
+    ).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+    return { text, buttons: [...actions.values()].join("") };
+  }
   function productCard(p) {
-    if (!/^\/category\/[^\\\s]+$/.test(p.url)) return "";
+    if (!/^\/(?:category|product)\/[^\\\s]+$/.test(p.url)) return "";
     const href = (window.DigioneRuntime?.storeOrigin || location.origin) + p.url;
     const img = /^[a-z0-9-]+$/.test(p.image || "")
       ? "/assets/images/products/" + p.image + "-400.webp" : asset(p.image);
@@ -202,13 +259,15 @@
       })
       .join("");
     const cards = m.sender === "ai" ? (m.products || []).map(productCard).join("") : "";
-    const text = cards ? (m.displayBody ?? m.body) : m.body;
+    const body = cards ? (m.displayBody ?? m.body) : m.body;
+    const { text, buttons } = m.sender === "ai" ? aiNavigation(body) : { text: body, buttons: "" };
     const stamp = date(m.created_at);
     return `<article class="sc-message ${mine ? "is-mine" : ""} ${cards ? "has-products" : ""}" data-seq="${m.seq}">
       ${picture}<div class="sc-message-content">
         <span class="sc-sender">${escape(name)}</span>
         ${text || files ? `<div class="sc-bubble">${text ? `<p>${escape(text)}</p>` : ""}${files}</div>` : ""}
-        ${cards}
+          ${buttons ? `<div class="sc-actions">${buttons}</div>` : ""}
+          ${cards}
         <div class="sc-meta"><time datetime="${escape(m.created_at)}">${stamp === date(Date.now()) ? "" : stamp + " · "}${time(m.created_at)}</time>
           ${mine ? receipt(m.seq, readSeq, deliveredSeq, aiReadSeq) : ""}
         </div>

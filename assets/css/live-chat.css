@@ -789,6 +789,35 @@
 .sc-read.is-read, .sc-product-info .is-stock { color: #087759; }
 [data-theme="dark"] :is(.sc-read.is-read,.sc-product-info .is-stock) { color: #62e4ac; }
 .sc-message.has-products .sc-message-content { width: min(100%, 350px); }
+.sc-actions {
+  display: grid;
+  gap: 6px;
+  margin-top: 7px;
+  min-width: min(190px, 100%);
+}
+.sc-actions .sc-action {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 16px;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #17140014;
+  border-radius: 13px;
+  background: linear-gradient(115deg, #ffe468, #ffd600);
+  color: #181600;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  transition: box-shadow .18s, transform .18s;
+}
+.sc-action .sc-icon { width: 19px; height: 19px; }
+.sc-action .sc-icon:last-child { width: 16px; height: 16px; }
+.sc-actions .sc-action:hover { transform: translateY(-1px); box-shadow: 0 4px 12px #0002; color: #111; }
+.sc-action:focus-visible { outline: 2px solid var(--sc-text); outline-offset: 2px; }
+.sc-actions .sc-action:active { transform: scale(.98); }
 .sc-product {
   display: grid;
   gap: 12px;
