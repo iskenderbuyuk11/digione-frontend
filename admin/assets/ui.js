@@ -162,6 +162,7 @@ const fieldHints = {
   marqueeBold: "Reklam mətnini qalın şriftlə vurğulayın.",
   marqueeDirection: "Reklam mətninin hərəkət istiqaməti.",
   marqueeActive: "Müştəri saytında reklam zolağının görünməsi.",
+  streamersActive: "Ana səhifədə “Bütün məhsullar” bölməsinin üstündə canlı yayımları göstərir.",
 };
 const fieldIcon = (field) =>
   field.type === "boolean"

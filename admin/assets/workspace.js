@@ -70,7 +70,7 @@ export const settingSections = [
     "appearance",
     "Sayt görünüşü",
     "layout-grid",
-    "Slider və reklam zolağı",
+    "Slider, reklam zolağı və yayımçılar",
     [
       "heroInterval",
       "marqueeSpeed",
@@ -82,6 +82,7 @@ export const settingSections = [
       "marqueeBold",
       "marqueeDirection",
       "marqueeActive",
+      "streamersActive",
     ],
   ],
   [

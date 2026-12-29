@@ -21,14 +21,10 @@
   box-shadow: 7px 0 var(--dg-yellow);
   margin: 0 8px 0 3px;
 }
-.ds-demo {
-  font-size: 11px;
-  font-weight: 700;
+.ds-empty {
+  margin: 0;
+  font-size: 14px;
   color: var(--dg-text-muted);
-  border: 1px solid var(--dg-line);
-  background: var(--dg-surface);
-  border-radius: 20px;
-  padding: 5px 10px;
 }
 .ds-track {
   --gap: clamp(14px, 1.6vw, 26px);
@@ -142,7 +138,6 @@
   .ds-track { grid-auto-columns: min(91%, 390px); scrollbar-width: none; }
   .ds-heading { gap: 8px; margin-bottom: 15px; }
   .ds-heading h2 { font-size: clamp(18px,5.2vw,23px); }
-  .ds-demo { font-size: 10px; padding: 4px 7px; }
 }
 @container (max-width: 370px) {
   .ds-info { padding: 14px 12px 16px; gap: 9px; }

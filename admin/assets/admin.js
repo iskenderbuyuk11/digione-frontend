@@ -23,13 +23,13 @@ import {
   wireFields,
   readFields,
   usesProductPicker,
-} from "./ui.js?v=2";
+} from "./ui.js?v=c164f583d9b4";
 import {
   navigation,
   commandPalette,
   enhanceRowActions,
-} from "./workspace.js?v=a49eac1c27cf";
-import { settingsPage, canLeave } from "./settings.js?v=1c0a2108d137";
+} from "./workspace.js?v=5089949026a9";
+import { settingsPage, canLeave } from "./settings.js?v=df4f257964ff";
 import { renderDashboardPro } from "./dashboard-pro.js?v=d18c90bad1c0";
 const visibleMeta = (meta) => ({
   ...meta,

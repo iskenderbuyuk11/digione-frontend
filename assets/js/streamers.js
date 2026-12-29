@@ -1,31 +1,11 @@
 (() => {
   "use strict";
   const section = document.querySelector(".dg-streams");
-  if (!section) return;
+  if (!section || window.DigioneSite?.settings?.streamersActive !== true) return;
   const track = section.querySelector(".ds-track");
   const products = document.getElementById("all-products");
   // The home editor orders sections with flexbox. Equal order keeps these siblings together.
   section.style.order = products.style.order;
-  const demos = [
-    {
-      name: "DigiPlayer", game: "PUBG Mobile", viewers: 1240, live: true,
-      platform: "YouTube", url: "https://www.youtube.com/results?search_query=PUBG+Mobile&sp=EgJAAQ%3D%3D",
-      thumbnail: "/assets/images/streams/pubg-mobile.webp",
-      avatar: "/assets/images/streams/pubg-mobile-avatar.webp",
-    },
-    {
-      name: "DigiShadow", game: "Valorant", viewers: 856, live: true,
-      platform: "TikTok", url: "https://www.tiktok.com/search/live?q=Valorant",
-      thumbnail: "/assets/images/streams/valorant.webp",
-      avatar: "/assets/images/streams/valorant-avatar.webp",
-    },
-    {
-      name: "DigiLegend", game: "Counter-Strike 2", viewers: 2150, live: true,
-      platform: "Twitch", url: "https://www.twitch.tv/directory/category/counter-strike",
-      thumbnail: "/assets/images/streams/cs2.webp",
-      avatar: "/assets/images/streams/cs2-avatar.webp",
-    },
-  ];
   const platforms = {
     YouTube: {
       domains: ["youtube.com", "youtu.be"],
@@ -76,14 +56,14 @@
     return link;
   }
 
-  function update(streams, demo = false) {
+  function update(streams) {
+    if (!Array.isArray(streams)) return;
     const cards = streams.filter(stream => stream?.live === true).map(card).filter(Boolean);
-    section.querySelector(".ds-demo").hidden = !demo;
     track.replaceChildren(...cards);
-    section.hidden = !cards.length || products.hidden;
+    track.hidden = !cards.length;
+    section.querySelector(".ds-empty").hidden = cards.length > 0;
+    section.hidden = products.hidden;
   }
-  const streams = window.DigioneSite?.streams;
-  if (Array.isArray(streams)) update(streams);
-  else update(demos, true);
+  update(window.DigioneSite.streams ?? []);
   window.DigioneStreams = Object.freeze({ update });
 })();
