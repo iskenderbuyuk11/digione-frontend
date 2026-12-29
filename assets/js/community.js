@@ -293,27 +293,21 @@
       .join("");
     footer.innerHTML = `<div class="dc-footer-grid"><section class="dc-footer-column dc-footer-column--brand" data-footer-column data-expanded="true"><div class="dc-footer-column__heading">${brand ? brand.outerHTML : '<a class="dc-footer-brand" href="./">Digione.az</a>'}<button class="dc-footer-brand-toggle" type="button" aria-label="Digione haqqında bölməsini aç və ya bağla" aria-controls="dc-footer-brand" aria-expanded="true" data-footer-toggle>${icon("chevron-down")}</button></div><div class="dc-footer-column__content" id="dc-footer-brand"><div><p class="dc-footer-about">${escape(data.footer.about)}</p><div class="dc-socials" aria-label="Sosial şəbəkələr">${socials}</div></div></div></section>${data.footer.columns.map((column) => footerColumn(column.id, column.title, `<ul class="dc-footer-links">${column.links.map((link) => `<li>${link.action ? `<button type="button" data-community-action="${escape(link.action)}">${escape(link.label)}</button>` : `<a href="${escape(link.href)}">${escape(link.label)}</a>`}</li>`).join("")}</ul>`)).join("")}
       ${footerColumn("contact", "Əlaqə", `${contact.isSample ? '<span class="dc-footer-sample">Nümunə əlaqə məlumatları</span>' : ""}<div class="dc-footer-contact"><p>${icon("mail")}<span>${escape(contact.email)}</span></p><p>${icon("phone")}<span>${escape(contact.phone)}</span></p><p>${icon("clock")}<span>${escape(contact.hours)}</span></p></div><button class="dc-support-button" type="button" data-community-action="support">${icon("headset")}Canlı dəstək</button>`)}
-      </div><div class="dc-footer-bottom"><p>© 2026 Digione.az. Bütün hüquqlar qorunur.</p><div class="dc-footer-bottom__actions">${
-        data.footer.payments.filter(
-          (payment) =>
-            payment.active &&
-            payment.supported === true &&
-            safeLink(payment.logo),
-        ).length
-          ? `<div class="dc-payment-logos">${data.footer.payments
-              .filter(
-                (payment) =>
-                  payment.active &&
-                  payment.supported === true &&
-                  safeLink(payment.logo),
-              )
-              .map(
-                (payment) =>
-                  `<img src="${escape(payment.logo)}" alt="${escape(payment.name)}" loading="lazy" width="50" height="22">`,
-              )
-              .join("")}</div>`
-          : ""
-      }<a class="dc-payment-brand" href="https://giftcard.az/az" target="_blank" rel="noopener noreferrer" aria-label="Giftcard.az hədiyyə kartları platformasını aç">Giftcard<span>.az</span></a><button class="dc-footer-language" type="button" data-community-action="language" aria-label="Dil seçimi: Azərbaycan dili">${icon("languages")}Azərbaycan dili${icon("chevron-down")}</button><button class="dc-back-top" type="button" aria-label="Səhifənin yuxarısına qayıt" data-community-action="top">${icon("arrow-up")}</button></div></div>`;
+      </div>
+      <div class="dc-footer-bottom">
+        <section class="dc-secure-payments" aria-labelledby="dc-payments-title">
+          <h2 id="dc-payments-title">Təhlükəsiz ödəniş</h2>
+          <div class="dc-payment-logos">
+            <span><img src="/assets/brands/visa.png" alt="Visa" width="52" height="52" loading="lazy"></span>
+            <span><img src="/assets/brands/mastercard.png" alt="Mastercard" width="56" height="56" loading="lazy"></span>
+            <a href="https://giftcard.az/az" target="_blank" rel="noopener noreferrer" aria-label="Giftcard.az hədiyyə kartları platformasını aç">
+              <img src="/assets/brands/giftcard.webp" alt="Giftcard.az" width="54" height="13" loading="lazy">
+            </a>
+          </div>
+        </section>
+        <p>© 2026 Digione.az. Bütün hüquqlar qorunur.</p>
+        <div class="dc-footer-bottom__actions"><button class="dc-footer-language" type="button" data-community-action="language" aria-label="Dil seçimi: Azərbaycan dili">${icon("languages")}Azərbaycan dili${icon("chevron-down")}</button><button class="dc-back-top" type="button" aria-label="Səhifənin yuxarısına qayıt" data-community-action="top">${icon("arrow-up")}</button></div>
+      </div>`;
     // The shared footer also renders on nested category URLs.
     footer.querySelectorAll("a[href]").forEach((link) => {
       const href = link.getAttribute("href");
