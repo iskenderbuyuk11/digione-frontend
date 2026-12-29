@@ -949,3 +949,40 @@ html.lc-scroll-locked body {
   @keyframes lc-screen-enter { from { opacity: .5; transform: translateY(22px); } }
   @keyframes lc-screen-leave { to { opacity: 0; transform: translateY(22px); } }
 }
+
+@media (min-width: 1024px) {
+  .lc-root .lc-launcher {
+    background: linear-gradient(140deg, #ffe875, #ffd600 60%);
+    box-shadow: 0 8px 22px #0003, inset 0 2px 2px #fff7;
+  }
+  .lc-root .lc-launcher:is(:hover,:focus-visible) {
+    box-shadow: 0 10px 26px #0004, 0 0 0 5px #ffd60026;
+  }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .lc-launcher[aria-expanded="false"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 42%, #fff8 50%, transparent 58%) 100% 0 / 320% 100%;
+    animation: lc-sheen 7s ease-in-out infinite;
+    z-index: -1;
+  }
+  .lc-launcher[aria-expanded="false"] > .sc-icon { animation: lc-wave 7s ease-in-out infinite; }
+  .lc-launcher[aria-expanded="false"]::before { animation: lc-ring 7s ease-out infinite; }
+  .lc-launcher[aria-expanded="true"]::before, .lc-launcher[aria-expanded="true"] > .sc-icon { animation: none; }
+  @keyframes lc-sheen { 0%, 74% { background-position: 100% 0; } 90%, 100% { background-position: 0 0; } }
+  @keyframes lc-wave {
+    0%, 73%, 88%, 100% { transform: none; }
+    77% { transform: translateY(-3px) rotate(-12deg); }
+    81% { transform: rotate(10deg); }
+    85% { transform: rotate(-5deg); }
+  }
+  @keyframes lc-ring {
+    0%, 74%, 100% { opacity: 0; transform: scale(.92); }
+    78% { opacity: 1; }
+    95% { opacity: 0; transform: scale(1.32); }
+  }
+}

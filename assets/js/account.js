@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const root = document.querySelector("[data-account]");
-  const path = location.pathname;
+  const path = location.pathname.replace(/\/$/, "");
   if (!root || !["/login", "/register", "/checkout", "/support"].includes(path))
     return;
   const api = window.DigioneApi;
@@ -67,6 +67,12 @@
   }
   async function load() {
     try {
+      if (path === "/support") {
+        renderSupport();
+        const customer = await api.refreshSession();
+        if (customer) supportView(root.querySelector("[data-support-tickets]"));
+        return;
+      }
       const customer = await api.refreshSession();
       if (dedicatedAuth) {
         if (customer) {
@@ -91,13 +97,9 @@
         return;
       }
       summary = await api.request("customer/summary");
-      if (path === "/checkout") {
-        root.classList.add("ct-host", "ct-checkout-host");
-        root.innerHTML = `<div class="ct-page-heading ct-checkout-heading"><div><h1>Sifarişi tamamla<span>.</span></h1><p>Məhsullarını yoxla və ödəniş üsulunu seç.</p></div><a class="ct-text-link" href="/cart">${icon("arrow-left")} Səbətə qayıt</a></div><div data-account-content></div>`;
-      } else
-        root.innerHTML = `<div class="dg-account-top"><div><h1>Müştəri dəstəyi</h1><p>Müraciət göndərin və cavabları burada izləyin.</p></div><a class="dg-account-button dg-account-button--secondary" href="/profile">Şəxsi kabinet</a></div><div data-account-content style="margin-top:24px"></div>`;
-      document.title =
-        (path === "/checkout" ? "Alışı tamamla" : "Dəstək") + " — Digione.az";
+      root.classList.add("ct-host", "ct-checkout-host");
+      root.innerHTML = `<div class="ct-page-heading ct-checkout-heading"><div><h1>Sifarişi tamamla<span>.</span></h1><p>Məhsullarını yoxla və ödəniş üsulunu seç.</p></div><a class="ct-text-link" href="/cart">${icon("arrow-left")} Səbətə qayıt</a></div><div data-account-content></div>`;
+      document.title = "Alışı tamamla — Digione.az";
       const content = root.querySelector("[data-account-content]");
       if (path === "/checkout") {
         const params = new URLSearchParams(location.search);
@@ -127,7 +129,7 @@
             new URLSearchParams(location.search).get("renewal"),
           );
         else checkoutForm(content);
-      } else supportView(content);
+      }
     } catch (e) {
       error(e.message);
     }
@@ -143,6 +145,51 @@
         );
       },
     });
+  }
+  function renderSupport() {
+    document.title = "Dəstək — Digione.az";
+    root.classList.add("dg-help");
+    const next = encodeURIComponent(path + location.search);
+    root.innerHTML = `
+      <section class="dh-hero">
+        <div>
+          <h1>Sənə necə kömək edək?</h1>
+          <p>Sifariş, ödəniş və ya hesabınla bağlı sualını çatda yaz.</p>
+          <button type="button" class="dg-account-button" data-live-chat-open>${icon("message-circle")}Canlı çata qoşul</button>
+          <p class="dh-offline">Canlı çat hazırda bağlıdır.</p>
+        </div>
+        <span class="dh-symbol" aria-hidden="true">${icon("headphones")}</span>
+      </section>
+      <section aria-label="Əlaqə məlumatları" class="dh-contacts"></section>
+      <div data-support-tickets>
+        <section class="dg-account-panel">
+          <h2>Müraciətlərim</h2>
+          <p>Yazılı müraciət göndərmək və əvvəlki cavabları görmək üçün hesabına daxil ol.</p>
+          <a class="dg-account-button dg-account-button--secondary" href="/login?next=${esc(next)}">Daxil ol</a>
+        </section>
+      </div>`;
+    const footer = window.DigioneCommunityData?.footer?.contact;
+    const contact = footer?.isSample ? {} : footer || {};
+    const contacts = root.querySelector(".dh-contacts");
+    function showContacts(company = {}) {
+      const phone = contact.phone || company.phone;
+      const email = contact.email || company.email;
+      contacts.innerHTML = [
+        ["phone", "Telefon", phone, "tel:" + String(phone).replace(/[^+0-9]/g, "")],
+        ["mail", "E-poçt", email, "mailto:" + email],
+        ["clock", "İş saatları", contact.hours],
+        ["map-pin", "Hüquqi ünvan", company.address],
+      ].filter(([, , value]) => value && !/^(?:-|—|n\/a)$/i.test(value.trim()))
+        .map(([symbol, title, value, url]) => {
+          const tag = url ? "a" : "div";
+          return `<${tag} ${url ? `href="${esc(url)}"` : ""}>${icon(symbol)}
+            <span><small>${title}</small>${esc(value)}</span></${tag}>`;
+        }).join("");
+    }
+    showContacts();
+    window.DigioneLegal?.companyDetails?.().then(({company}) => {
+      if (company) showContacts(company);
+    }).catch(() => {});
   }
   function supportView(content) {
     content.innerHTML = `<div class="dg-account-grid"><section class="dg-account-panel"><h2>Dəstək müraciəti</h2><form data-support-form><label>Mövzu<input name="subject" required minlength="3" maxlength="160"></label><label>Mesaj<textarea name="message" required minlength="10" maxlength="8000"></textarea></label><button type="submit" class="dg-account-button">Müraciəti göndər</button></form></section><section class="dg-account-panel"><h2>Müraciətlərim</h2><div data-tickets><p>Yüklənir…</p></div></section></div>`;
