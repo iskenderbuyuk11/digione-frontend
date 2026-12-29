@@ -543,7 +543,7 @@ function rowCells(module, row) {
     case "payments":
       return [
         link("DGN-" + d.number, route("orders", d.order_id)),
-        `${esc({ wallet: "DIGIONE balansı", wallet_refund: "Balansa geri ödəniş" }[d.provider] || d.provider)}<small>${esc(d.reference)}</small>`,
+        `${esc({ wallet: "DIGIONE balansı", wallet_refund: "Balansa geri ödəniş", fizza: "FPay", fizza_refund: "FPay geri ödənişi" }[d.provider] || d.provider)}<small>${esc(d.reference)}</small>`,
         money(d.amount_cents),
         badge(d.status),
         date(d.verified_at),
@@ -599,8 +599,13 @@ function rowActions(module, row) {
   if (module.id === "audit") return ico("eye", "detail", "Detallara bax");
   if (module.id === "sandbox-payments")
     return ico("eye", "detail", "Test ödənişinə bax");
-  if (module.id === "payments")
-    return ico("eye", "payment-order", "Sifarişə bax");
+  if (module.id === "payments") {
+    const legacy = row.payment_method === "fizza" && row.provider === "manual_refund" &&
+      row.status === "refunded" && row.order_payment_status === "refunded";
+    return ico("eye", "payment-order", "Sifarişə bax") +
+      ((legacy || (row.provider === "fizza" && row.status === "paid" && row.order_payment_status === "paid")) && allowed("payments","update")
+        ? `<button class="a-button" type="button" data-order-refund="${esc(row.order_id)}" data-payment-method="fizza" data-manual-fpay="${legacy}" data-refund-amount="${esc(money(row.amount_cents))}">${legacy ? "FPay ilə geri ödənişi tamamla" : "FPay ilə geri qaytar"}</button>` : "");
+  }
   if (module.id === "inventory")
     return ico("layers-2", "stock", "Məhsulun stok kodları");
   if (module.id === "customers")
@@ -697,7 +702,7 @@ async function listing(module, version) {
         ? "Kodları məhsul adı, ID və ya kod izi ilə tapın."
         : undefined,
     ) +
-    `${module.id === "payments" ? '<p class="a-note">Bu bölmə real ödəniş reyestridir. Manual təsdiq yalnız real bank köçürməsi yoxlandıqdan sonra edilməlidir. Bu panel bankdan pul çəkmir və geriödəmə köçürməsi etmir.</p>' : ""}<div class="a-toolbar"><label class="a-filter-search">${icon("search")}<input type="search" value="${esc(state.q)}" placeholder="Bu bölmədə axtar…" aria-label="Cədvəldə axtar" data-filter-q></label>${statuses.length ? `<select data-filter-status aria-label="Status"><option value="">Bütün statuslar</option>${statuses.map((v) => `<option value="${v}" ${state.status === v ? "selected" : ""}>${labels[v]}</option>`).join("")}</select>` : ""}${module.id === "reviews" ? `<select data-filter-rating aria-label="Ulduz filtri"><option value="">Bütün ulduzlar</option>${[1, 2, 3, 4, 5].map((i) => `<option value="${i}" ${state.rating === String(i) ? "selected" : ""}>${i} ulduz</option>`).join("")}</select>` : ""}${canBulk ? `<select data-bulk-action aria-label="Toplu əməliyyat"><option value="">Toplu əməliyyat</option>${allowed(module.id, "update") ? '<option value="publish">Aktiv et</option><option value="hide">Gizlət</option>' : ""}${allowed(module.id, "delete") ? '<option value="delete">Sil</option>' : ""}</select><button class="a-button" type="button" data-command="bulk" disabled>${icon("check")}Tətbiq et <span data-selected-count></span></button>` : ""}${selectable && state.rows.length ? '<label class="a-select-all"><input type="checkbox" data-select-all>Hamısını seç</label>' : ""}<span class="a-count">${data.total || 0} qeyd${module.sortable && allowed(module.id, "update") ? " · sürüklə və ya yuxarı/aşağı düymələri ilə sırala" : ""}</span></div><section class="a-panel">${
+    `${module.id === "payments" ? '<p class="a-note">Bu bölmə real ödəniş reyestridir. Manual təsdiq yalnız real bank köçürməsi yoxlandıqdan sonra edilməlidir. FPay ilə ödənilmiş məbləği buradan karta geri qaytara bilərsiniz.</p>' : ""}<div class="a-toolbar"><label class="a-filter-search">${icon("search")}<input type="search" value="${esc(state.q)}" placeholder="Bu bölmədə axtar…" aria-label="Cədvəldə axtar" data-filter-q></label>${statuses.length ? `<select data-filter-status aria-label="Status"><option value="">Bütün statuslar</option>${statuses.map((v) => `<option value="${v}" ${state.status === v ? "selected" : ""}>${labels[v]}</option>`).join("")}</select>` : ""}${module.id === "reviews" ? `<select data-filter-rating aria-label="Ulduz filtri"><option value="">Bütün ulduzlar</option>${[1, 2, 3, 4, 5].map((i) => `<option value="${i}" ${state.rating === String(i) ? "selected" : ""}>${i} ulduz</option>`).join("")}</select>` : ""}${canBulk ? `<select data-bulk-action aria-label="Toplu əməliyyat"><option value="">Toplu əməliyyat</option>${allowed(module.id, "update") ? '<option value="publish">Aktiv et</option><option value="hide">Gizlət</option>' : ""}${allowed(module.id, "delete") ? '<option value="delete">Sil</option>' : ""}</select><button class="a-button" type="button" data-command="bulk" disabled>${icon("check")}Tətbiq et <span data-selected-count></span></button>` : ""}${selectable && state.rows.length ? '<label class="a-select-all"><input type="checkbox" data-select-all>Hamısını seç</label>' : ""}<span class="a-count">${data.total || 0} qeyd${module.sortable && allowed(module.id, "update") ? " · sürüklə və ya yuxarı/aşağı düymələri ilə sırala" : ""}</span></div><section class="a-panel">${
       state.rows.length
         ? `<div class="a-table-wrap"><table class="a-table a-card-table" role="table" aria-label="${esc(module.title)}"><thead role="rowgroup"><tr role="row">${selectable ? '<th scope="col">Seçim</th>' : ""}${module.sortable ? '<th scope="col">Sıra</th>' : ""}${columns
             .map((c) => `<th scope="col">${esc(c)}</th>`)
@@ -1023,25 +1028,28 @@ async function editor(module, id, version) {
     }
   };
 }
-async function paymentDialog(orderId = "", refund = false, wallet = false) {
+async function paymentDialog(orderId = "", refund = false, method = "", amount = "", legacy = false) {
+  const wallet = method === "wallet";
+  const fpay = refund && method === "fizza";
   return modal(
-    refund ? (wallet?"Balansa geri qaytar":"Geri ödənişi təsdiqlə") : "Manual ödənişi təsdiqlə",
-    `<p>${refund ? wallet ? "Məbləğ müştərinin DIGIONE pul balansına qaytarılacaq. Bank köçürməsi tələb olunmur." : "Balansla ödənilmiş sifarişlər balansa qaytarılır. Bank ödənişləri üçün əvvəlcə provayderdə geri ödənişi həyata keçirin." : "Yalnız real ödənişi bank və ya provayderdə yoxladıqdan sonra təsdiqləyin. Bu əməliyyat pul çəkmir."}</p><label>Sifariş ID-si<input data-payment-order value="${esc(orderId)}" ${orderId ? "readonly" : ""}></label><label>${wallet?"Geri ödənişin səbəbi":refund?"Səbəb / bank istinadı":"Bank / provayder istinadı"}<input data-payment-reference maxlength="200"></label><label><input type="checkbox" data-payment-confirmed> Real əməliyyatı yoxlamışam və təsdiq edirəm.</label>`,
+    fpay ? "FPay ilə karta geri qaytar" : refund ? (wallet?"Balansa geri qaytar":"Geri ödənişi təsdiqlə") : "Manual ödənişi təsdiqlə",
+    `<p>${fpay ? `Sifariş məbləği ${esc(amount)} təşkil edir. FPay kartdan tutulan məbləği, varsa komissiya ilə birlikdə, tam geri qaytaracaq.` : refund ? wallet ? "Məbləğ müştərinin DIGIONE pul balansına qaytarılacaq. Bank köçürməsi tələb olunmur." : "Balansla ödənilmiş sifarişlər balansa qaytarılır. Bank ödənişləri üçün əvvəlcə provayderdə geri ödənişi həyata keçirin." : "Yalnız real ödənişi bank və ya provayderdə yoxladıqdan sonra təsdiqləyin. Bu əməliyyat pul çəkmir."}</p><label>Sifariş ID-si<input data-payment-order value="${esc(orderId)}" ${orderId ? "readonly" : ""}></label><label>${wallet || fpay?"Geri ödənişin səbəbi":refund?"Səbəb / bank istinadı":"Bank / provayder istinadı"}<input data-payment-reference maxlength="200"></label><label><input type="checkbox" data-payment-confirmed> ${legacy ? "Əvvəlki manual qeydi yoxladım. Müştəriyə ayrıca köçürmə edilməyib. FPay ilə karta geri qaytarılmasını təsdiq edirəm." : "Real əməliyyatı yoxlamışam və təsdiq edirəm."}</label>`,
     [
       { label: "Ləğv et" },
       {
-        label: refund ? wallet?"Balansa qaytar":"Geri ödənişi təsdiqlə" : "Ödənişi təsdiqlə",
+        label: fpay ? "Karta geri qaytar" : refund ? wallet?"Balansa qaytar":"Geri ödənişi təsdiqlə" : "Ödənişi təsdiqlə",
         style: "a-button--primary",
         run: async (d) => {
-          await api("admin/payments/" + (refund ? "refund" : "confirm"), {
+          const result = await api("admin/payments/" + (refund ? "refund" : "confirm"), {
             method: "POST",
             body: {
               orderId: d.querySelector("[data-payment-order]").value,
               reference: d.querySelector("[data-payment-reference]").value,
               confirmed: d.querySelector("[data-payment-confirmed]").checked,
+              settleManualFpay: legacy,
             },
           });
-          toast("Təsdiqlənmiş əməliyyat serverdə qeydə alındı.");
+          toast(result.message || "Təsdiqlənmiş əməliyyat serverdə qeydə alındı.");
           render();
         },
       },
@@ -1600,7 +1608,9 @@ document.addEventListener("click", async (e) => {
       return paymentDialog(
         refund.dataset.orderRefund,
         true,
-        refund.dataset.paymentMethod === "wallet",
+        refund.dataset.paymentMethod,
+        refund.dataset.refundAmount,
+        refund.dataset.manualFpay === "true",
       );
     const notify = e.target.closest("[data-order-notify]");
     if (notify)

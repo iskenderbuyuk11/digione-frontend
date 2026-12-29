@@ -468,8 +468,8 @@ async function detail(main, id, ctx) {
     payment && o.payment_status === "paid"
       ? button(
           "history",
-          wallet ? "Balansa geri qaytar" : "Geri ödənişi qeyd et",
-          `data-order-refund="${o.id}" data-payment-method="${esc(o.payment_method)}"`,
+          wallet ? "Balansa geri qaytar" : o.payment_method === "fizza" ? "FPay ilə geri qaytar" : "Geri ödənişi qeyd et",
+          `data-order-refund="${o.id}" data-payment-method="${esc(o.payment_method)}" data-refund-amount="${esc(money(o.total_cents))}"`,
         )
       : payment &&
           !wallet &&
